@@ -20,6 +20,7 @@ const server=http.createServer((req,res)=>{
  await p.goto(web?'http://127.0.0.1:'+server.address().port+'/':require('url').pathToFileURL(root+'/FAF-Lite.html').href);
  if(web){await p.waitForFunction(()=>document.querySelector('#offline').innerText.includes('ready'));await ctx.setOffline(true);await p.goto('http://127.0.0.1:'+server.address().port+'/index.html');}
  console.log(web,await p.locator('#modal-menu').innerText());
+ assert.equal(await p.getAttribute('#menu-other','href'),'https://faf.checkcheck.my/');assert.match(await p.innerText('#menu-other'),/网页版/);
  await p.click('#menu-cards');
  assert.equal(98,await p.evaluate(async()=>{const imgs=Array.from(document.querySelectorAll('#card-list img.art-img'));await Promise.all(imgs.map(i=>i.decode()));return imgs.length}));
  await p.evaluate(()=>document.querySelector('#modal-cards').hidden=true);

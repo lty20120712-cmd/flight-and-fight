@@ -767,6 +767,10 @@ body { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 .menu-card { position: relative; }
 .menu-version { position: absolute; left: 14px; bottom: 10px; font-size: 12px; color: #9a9a9a; user-select: text; }
 
+/* 主菜单里去另一个版本的链接 */
+.menu-other { margin: 12px 0 18px; text-align: center; font-size: 14px; }
+.menu-other a { display: inline-block; padding: 6px 10px; color: #2b62c4; }
+
 /* 上报问题 */
 .small { font-size: 12px; }
 #report-text { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid #c5ccd8; border-radius: 8px; resize: vertical; }

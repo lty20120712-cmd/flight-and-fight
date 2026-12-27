@@ -487,6 +487,8 @@ function saveReport(b) {
 
 // 只发游戏页面要用的文件；源码、测试、上报的问题这些不给下载
 const PAGE_FILES = PUBLIC ? /^(index\.html|sim\.html|sw\.js|(js|css|img)\/.+)$/ : /^(index\.html|sim\.html|sw\.js|(js|css|img|card-art|design)\/.+)$/;
+// 页面里写的是本地版的图标（翠）；网站上换成网页版的（青羽）
+const webIcons = (html) => html.replaceAll('img/local/hisui', 'img/online/aohane').replace('img/local/manifest.json', 'img/online/manifest.json').replace('content="FAF 本地"', 'content="FAF 联机"');
 function sendFile(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
   const file = path.normalize(path.join(ROOT, url === '/' ? 'index.html' : url));
@@ -500,11 +502,11 @@ function sendFile(req, res, url) {
     const cache = !PUBLIC ? 'no-store' : /^img\/cards\/.+\.jpg$/.test(rel) && /[?&]v=/.test(req.url) ? 'public, max-age=31536000, immutable' : 'no-cache';
     const head = { 'Content-Type': type, 'Cache-Control': cache, ETag: etag };
     if (PUBLIC && req.headers['if-none-match'] && req.headers['if-none-match'].replace(/^W\//, '') === etag) { res.writeHead(304, head); return res.end(); }
-    if (req.method === 'HEAD') { res.writeHead(200, { ...head, 'Content-Length': st.size }); return res.end(); }
     fs.readFile(file, (e, data) => {
       if (e) { res.writeHead(404); return res.end('Not found'); }
-      res.writeHead(200, head);
-      res.end(data);
+      if (PUBLIC && rel.endsWith('.html')) data = Buffer.from(webIcons(data.toString('utf8')));
+      res.writeHead(200, { ...head, 'Content-Length': data.length });
+      res.end(req.method === 'HEAD' ? undefined : data);
     });
   });
 }

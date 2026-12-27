@@ -1,7 +1,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const sharp = require('sharp');
 const game = path.resolve(__dirname,'../game');
-const VERSION = '1.0.0 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
+const VERSION = '1.0.1 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
 const out = path.resolve(__dirname,'../outputs/FAF-Lite');
 const read = f => fs.readFileSync(path.join(game,f),'utf8').replace(/\r\n/g,'\n');
 const write = (f,data) => {const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,data)};
@@ -71,6 +71,7 @@ function markup(){
  .replaceAll('飞行棋 · 卡片版','FAF · 单机版').replace('Flying Chess · Card Edition','FAF · Solo')
  .replace('你是红方，其他颜色由电脑或真AI 来下','你执红方。电脑可离线对战，真 AI 需要联网和密钥。')
  .replace('You play Red; the other colors are computers or Real AIs','Play Red offline against computers. Real AI needs internet and a key.')
+ .replace('href="https://lite.checkcheck.my/" data-en="Go to the solo version (works offline) →">去单机版（能离线玩）→','href="https://faf.checkcheck.my/" data-en="Go to the online version (play with others) →">去网页版（能联机）→')
  .replace('重新读取','读取模型').replace('data-en="Reload"','data-en="Load models"')
  .replace(/每个颜色可以由真人.*?版本要一样）。/,'你执红方，其他颜色可选电脑、真 AI 或不参加。').replace(/^.*<b>(?:联机房间|Rooms)<\/b>.*\n/gm,'')
  .replace('联机的房主能用，不用开调试模式。踢出真人、真AI、外部玩家后，这个颜色由电脑代打，被踢的人不能再回到房间；踢出电脑','要开调试模式。踢出真 AI 后，这个颜色由电脑代打；踢出电脑')

@@ -64,6 +64,13 @@ test('公网模式：卡面都是小图，能缓存', async (pub) => {
   const a = await ask(pub, '/js/engine.js');
   assert.strictEqual((await ask(pub, '/js/engine.js', { headers: { 'if-none-match': a.headers.etag } })).code, 304);
 });
+test('图标：本地版用翠，网站用青羽', async (pub, loc) => {
+  for (const [s, yes, no] of [[pub, 'img/online/aohane', 'img/local/'], [loc, 'img/local/hisui', 'img/online/']]) for (const u of ['/', '/sim.html']) {
+    const html = (await ask(s, u)).body;
+    assert(html.includes(yes) && !html.includes(no), u);
+    for (const [, f] of html.matchAll(/href="(img\/[^"]+)"/g)) assert.strictEqual((await ask(s, '/' + f)).code, 200, f);
+  }
+});
 const LOCAL_API = ['/api/codex/status', '/api/claude/status', '/api/agent/status'];
 test('公网模式：本机接口全关', async (pub) => {
   for (const u of LOCAL_API) assert.strictEqual((await ask(pub, u, { headers: { 'x-fxq': '1' } })).code, 404, u);
