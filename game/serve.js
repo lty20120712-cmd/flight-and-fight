@@ -489,7 +489,14 @@ function saveReport(b) {
 const PAGE_FILES = PUBLIC ? /^(index\.html|sim\.html|sw\.js|(js|css|img)\/.+)$/ : /^(index\.html|sim\.html|sw\.js|(js|css|img|card-art|design)\/.+)$/;
 // 页面里写的是本地版的图标（翠）；网站上换成网页版的（青羽）
 const webIcons = (html) => html.replaceAll('img/local/hisui', 'img/online/aohane').replace('img/local/manifest.json', 'img/online/manifest.json').replace('content="FAF 本地"', 'content="FAF 联机"');
+// iOS “添加到主屏幕”会自己找这些固定的地址；faf-*、180.png 这些是以前放在同一个网址上的 Lite 版的图标，手机可能还记着
+function iconFile(url) {
+  const m = url.match(/^\/(?:apple-touch-icon(?:-\d+x\d+)?(?:-precomposed)?|(?:faf-(?:kaen-)?)?(180|192|512)|faf-(?:kaen-)?(maskable))\.png$/);
+  if (!m && url !== '/favicon.ico') return null;
+  return `/img/${PUBLIC ? 'online/aohane' : 'local/hisui'}-${!m ? 32 : m[2] ? 512 : m[1] || 180}.png`;
+}
 function sendFile(req, res, url) {
+  url = iconFile(url) || url;
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
   const file = path.normalize(path.join(ROOT, url === '/' ? 'index.html' : url));
   const rel = path.relative(ROOT, file).split(path.sep).join('/');

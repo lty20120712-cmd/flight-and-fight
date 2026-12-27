@@ -1,7 +1,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const sharp = require('sharp');
 const game = path.resolve(__dirname,'../game');
-const VERSION = '1.0.1 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
+const VERSION = '1.0.2 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
 const out = path.resolve(__dirname,'../outputs/FAF-Lite');
 const read = f => fs.readFileSync(path.join(game,f),'utf8').replace(/\r\n/g,'\n');
 const write = (f,data) => {const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,data)};
@@ -119,6 +119,8 @@ async function build(){
    // Keep previously installed shortcuts working.
    write('web/'+name.replace('kaen-',''),bytes);
    if([180,192,512].includes(n))write('web/'+n+'.png',bytes);
+   // iOS“添加到主屏幕”会自己找这两个固定的名字
+   if(n===180){for(const f of ['apple-touch-icon.png','apple-touch-icon-precomposed.png'])write('web/'+f,bytes);files.push('apple-touch-icon.png');}
    files.push(name);
    if(n>=192)icons.push({src:name,sizes:n+'x'+n,type:'image/png',purpose:mask?'maskable':'any'});
  }
@@ -133,7 +135,7 @@ async function build(){
  const simPage=read('sim.html');
  const sim={css:read('css/sim.css'),body:simPage.slice(simPage.indexOf('<header'),simPage.indexOf('<script')),js:[read('js/sim.js'),read('js/sim-ui.js')],worker:read('js/sim-worker.js').replace(/^importScripts.*$/m,'')};
  for(const web of [true,false]){
-   const head=web?'<link rel="icon" sizes="32x32" href="./faf-kaen-32.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./faf-kaen-180.png"><meta name="apple-mobile-web-app-title" content="FAF"><meta name="theme-color" content="#172848">':'<link rel="icon" href="data:image/png;base64,'+fs.readFileSync(path.join(out,'web/faf-kaen-32.png')).toString('base64')+'">';
+   const head=web?'<link rel="icon" sizes="32x32" href="./faf-kaen-32.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="FAF"><meta name="theme-color" content="#172848">':'<link rel="icon" href="data:image/png;base64,'+fs.readFileSync(path.join(out,'web/faf-kaen-32.png')).toString('base64')+'">';
    const init='window.fafWorker=URL.createObjectURL(new Blob(['+JSON.stringify(worker)+'],{type:"text/javascript"}));window.fafArt='+JSON.stringify(web?art:inline)+';window.fafSim='+JSON.stringify(sim).replace(/<\/(script|style)/gi,'<\\/$1')+';'+fs.readFileSync(path.join(__dirname,'sim-open.js'),'utf8');
    const local=`for(const [id,b] of Object.entries(fafArt))fafArt[id]=URL.createObjectURL(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'image/jpeg'}));`;
    const status=web?fs.readFileSync(path.join(__dirname,'install.js'),'utf8'):"document.getElementById('offline').textContent='离线资源已内置 · Offline';";

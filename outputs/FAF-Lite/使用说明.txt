@@ -1,4 +1,4 @@
-FAF 单机版 v1.0.1 lite
+FAF 单机版 v1.0.2 lite
 
 快速试玩
 解压后用支持本地 HTML 和 JavaScript 的浏览器打开 FAF-Lite.html。游戏资源全部内置。电脑或安卓可以先试这个版本。文件管理器的预览窗口可能无法运行脚本，iPhone 和 iPad 推荐下方的主屏幕版。

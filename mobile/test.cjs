@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const root=path.resolve(__dirname,'../outputs/FAF-Lite');
 const server=http.createServer((req,res)=>{
  const f=req.url==='/'?'index.html':req.url.slice(1);
- if(!/^(cards\/\w+.jpg|index.html|sw.js|faf-kaen-(?:\d+|maskable)\.png|manifest.webmanifest)$/.test(f))return res.writeHead(404).end();
+ if(!/^(cards\/\w+.jpg|index.html|sw.js|apple-touch-icon.png|faf-kaen-(?:\d+|maskable)\.png|manifest.webmanifest)$/.test(f))return res.writeHead(404).end();
  res.setHeader('Content-Type',({html:'text/html',js:'text/javascript',webmanifest:'application/manifest+json',jpg:'image/jpeg',png:'image/png'})[f.split('.').pop()]);
  res.end(fs.readFileSync(path.join(root,'web',f)));
 });

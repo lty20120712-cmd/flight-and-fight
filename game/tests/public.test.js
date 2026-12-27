@@ -71,6 +71,17 @@ test('图标：本地版用翠，网站用青羽', async (pub, loc) => {
     for (const [, f] of html.matchAll(/href="(img\/[^"]+)"/g)) assert.strictEqual((await ask(s, '/' + f)).code, 200, f);
   }
 });
+test('图标：iOS 会找的固定地址、旧 Lite 的图标地址都有', async (pub, loc) => {
+  for (const [s, dir] of [[pub, 'online/aohane'], [loc, 'local/hisui']]) {
+    const names = { 'apple-touch-icon': 180, 'apple-touch-icon-precomposed': 180, 'apple-touch-icon-120x120-precomposed': 180, 'faf-kaen-180': 180, 'faf-180': 180, 180: 180, 'faf-kaen-192': 192, 'faf-kaen-maskable': 512 };
+    for (const [n, size] of Object.entries(names)) {
+      const r = await ask(s, `/${n}.png`), want = await ask(s, `/img/${dir}-${size}.png`);
+      assert(r.code === 200 && r.headers['content-type'] === 'image/png' && r.body === want.body, n);
+    }
+    assert.strictEqual((await ask(s, '/favicon.ico')).headers['content-type'], 'image/png');
+    for (const u of ['/181.png', '/faf-1.png', '/apple-touch-icon.png/x']) assert.strictEqual((await ask(s, u)).code, 404, u);
+  }
+});
 const LOCAL_API = ['/api/codex/status', '/api/claude/status', '/api/agent/status'];
 test('公网模式：本机接口全关', async (pub) => {
   for (const u of LOCAL_API) assert.strictEqual((await ask(pub, u, { headers: { 'x-fxq': '1' } })).code, 404, u);
