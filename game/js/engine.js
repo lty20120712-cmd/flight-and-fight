@@ -28,7 +28,7 @@
   const ENTRY = 49;       // 本色跑道入口（外圈上）
   const LANE_START = 50;  // 跑道 L1
   /** 版本号：主版本.卡片批次.小改动（第二位要先和用户确认，最后一位小改动自己加） */
-  const VERSION = '1.0-pre2';
+  const VERSION = '1.0.0';
   const FINISH = 55;      // 终点格
   const LAP = 100;        // 150..152：外圈相对第 50..52 格
   const FOREIGN = 200;    // 别家跑道

@@ -61,6 +61,7 @@ function ui(){
 }
 function markup(){
  let h=read('index.html');
+ h=h.replace(/  <!-- online-icons -->[\s\S]*?<!-- \/online-icons -->\n/,'');
  h=cut(h,'      <!-- 局域网房间','      <p id="setup-error"');
  h=cut(h,'  <!-- 局域网联机：选择房间','  <!-- 规则 -->');
  h=cut(h,'  <!-- 上报问题','  <!-- 游戏中的确认');

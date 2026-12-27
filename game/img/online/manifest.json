@@ -1,0 +1,13 @@
+{
+  "name": "FAF · 联机版",
+  "short_name": "FAF 联机",
+  "start_url": "../../",
+  "scope": "../../",
+  "display": "standalone",
+  "theme_color": "#1156dd",
+  "background_color": "#e9edf3",
+  "icons": [
+    {"src":"aohane-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"aohane-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}
