@@ -1,6 +1,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const sharp = require('sharp');
 const game = path.resolve(__dirname,'../game');
+const VERSION = '0.15.5 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
 const out = path.resolve(__dirname,'../outputs/FAF-Lite');
 const read = f => fs.readFileSync(path.join(game,f),'utf8').replace(/\r\n/g,'\n');
 const write = (f,data) => {const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,data)};
@@ -54,7 +55,7 @@ function ui(){
  .replaceAll("'modal-rooms', ",'').replaceAll("'modal-report', ",'')
  .replace("$('llm-search').oninput = renderLLMList;",`$('llm-search').oninput = () => {llmPick=null; $('llm-picked').textContent='—';renderLLMList()};`)
  .replace("if (!id) { st.textContent", "if (!id || !/^[^\\s/:]+\\/[^\\s]+$/.test(id)) { st.textContent")
- .replace("v.textContent = 'v'","v.textContent = 'FAF Lite · v'");
+ .replace("v.textContent = 'v'","v.textContent = 'FAF · v'");
  return s;
 }
 function markup(){
@@ -62,7 +63,7 @@ function markup(){
  h=cut(h,'      <!-- 局域网房间','      <p id="setup-error"');
  h=cut(h,'  <!-- 局域网联机：选择房间','  <!-- 规则 -->');
  h=cut(h,'  <!-- 上报问题','  <!-- 游戏中的确认');
- h=cut(h,'      <h3 data-en="Local Codex','      <h3 data-en="OpenRouter');
+ h=cut(h,'      <div id="llm-local">','      <h3 data-en="OpenRouter');
  h=cut(h,'      <p class="muted" data-en="The key','      <div class="row-inline llm-row">API',`      <p class="muted" data-en="Online only. Your key stays in memory. Requests send game data and chat to OpenRouter.">仅真 AI 需要联网。密钥只在本次打开期间保留。对局信息和聊天会发给 OpenRouter。</p>\n`);
  return h.replace(/^.*(?:data-play="hotseat"|data-play="lan"|id="btn-report"|id="menu-report"|id="menu-sim"|llm-remember|js\/net.js).*\n/gm,'')
  .replaceAll('飞行棋 · 卡片版','FAF · 单机版').replace('Flying Chess · Card Edition','FAF · Solo')
@@ -115,10 +116,10 @@ async function build(){
  }
  write('web/manifest.webmanifest',JSON.stringify({name:'FAF · 单机版',short_name:'FAF',start_url:'./index.html',scope:'./',display:'standalone',background_color:'#172848',theme_color:'#172848',icons}));
  const scripts={ui:ui(),llm:llm()};
- const worker=['engine','ai','tactics','strategy','strategy-worker'].map(n=>read('js/'+n+'.js').replace(/^importScripts.*$/m,'')).join('\n;\n');
+ const worker=['engine','ai','tactics','strategy','strategy-worker'].map(n=>read('js/'+n+'.js').replace(/^importScripts.*$/m,'').replace(/const VERSION = '[^']+'/,"const VERSION = '"+VERSION+"'")).join('\n;\n');
  scripts.ui=scripts.ui.replace("!window.Worker || location.protocol === 'file:'","!window.Worker").replace("new Worker('js/strategy-worker.js')","new Worker(window.fafWorker)");
  const page=markup().replace(/<script src="js\/(\w+).js"><\/script>/g,(_,n)=>{
-   const code=scripts[n]||read('js/'+n+'.js'); new Function(code);
+   const code=(scripts[n]||read('js/'+n+'.js')).replace(/const VERSION = '[^']+'/,"const VERSION = '"+VERSION+"'"); new Function(code);
    return '<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script>';
  });
  for(const web of [true,false]){

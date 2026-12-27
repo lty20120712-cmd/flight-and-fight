@@ -2,6 +2,8 @@
 // 默认端口 8080；被占用（比如 Steam 会占 8080）就自动换下一个
 // 另外提供本机 Codex 和 Claude Code 接口（真AI 用你自己 Codex / Claude 的额度）：只接受本机、本页面发来的请求。
 // 局域网联机：同一个 Wi-Fi 里的手机、iPad 打开窗口里显示的局域网地址就能玩；房间接口只接受局域网内的请求。
+// 放到公网：node game/serve.js --public（见 README 的“放到网站上”）。只监听本机端口，前面要有 Nginx / Caddy 负责 HTTPS；
+// 本机 Codex、Claude Code、外部玩家、上报问题这些接口在公网模式里全部关掉。
 const http = require('http');
 const fs = require('fs');
 const os = require('os');
@@ -11,9 +13,11 @@ const crypto = require('crypto');
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 8080;
-const OPEN = process.argv.includes('--open');
+const PUBLIC = process.argv.includes('--public') || process.env.FXQ_PUBLIC === '1';
+const HOST = process.env.HOST || (PUBLIC ? '127.0.0.1' : undefined);   // 公网模式只让同一台机器上的反向代理连进来
+const OPEN = !PUBLIC && process.argv.includes('--open');
 const { createRooms } = require('./rooms.js');
-const rooms = createRooms();
+const rooms = createRooms(PUBLIC ? { digits: 6, maxRooms: 200 } : {});
 let actualPort = PORT;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 
@@ -26,7 +30,7 @@ const cardart = require('./tools/cardart.js');
 function cardArtIndex() {
   const out = {};
   let src = {};
-  try { src = cardart.pickSources(); } catch (e) { /* 没有 card-art 文件夹（比如部署的服务器上）：只用小图 */ }
+  if (!PUBLIC) try { src = cardart.pickSources(); } catch (e) { /* 没有 card-art 文件夹（比如部署的服务器上）：只用小图 */ }
   const man = cardart.readManifest();
   for (const [no, m] of Object.entries(man)) {
     const file = path.join(cardart.OUT_DIR, `${no}.jpg`);
@@ -42,7 +46,7 @@ function cardArtIndex() {
 }
 /** 后台把新加、换过的原图做成小图（只在 Windows 上能做） */
 function buildCardArt() {
-  if (process.platform !== 'win32') return;
+  if (PUBLIC || process.platform !== 'win32') return;
   const p = spawn(process.execPath, [path.join(ROOT, 'tools', 'cardart.js')], { windowsHide: true, stdio: 'ignore' });
   p.on('error', () => { /* 做不了就一直用原图 */ });
 }
@@ -108,7 +112,7 @@ async function codexStatus() {
 // 整局记忆：每名真AI 一个 Codex 会话，放在各自的空目录里；之后用 codex exec resume 接着这个会话说
 const SESS_ROOT = path.join(os.tmpdir(), 'fxq-codex-sessions');
 const sessionDirs = new Map();   // 会话 id -> 工作目录
-try {   // 启动时清掉一天前的旧目录
+if (!PUBLIC) try {   // 启动时清掉一天前的旧目录
   for (const d of fs.readdirSync(SESS_ROOT)) {
     const p = path.join(SESS_ROOT, d);
     if (Date.now() - fs.statSync(p).mtimeMs > 86400000) fs.rm(p, { recursive: true, force: true }, () => {});
@@ -176,7 +180,7 @@ const CLAUDE_SYSTEM = '你在玩一个桌游（飞行棋）。不要用任何工
 // 所有对局会话都在同一个空目录里开，Claude Code 把它们存在 ~/.claude/projects/ 下同一个文件夹
 const CLAUDE_DIR = path.join(os.tmpdir(), 'fxq-claude');
 let claudeRunning = 0;
-try {   // 启动时清掉一天前的旧会话记录
+if (!PUBLIC) try {   // 启动时清掉一天前的旧会话记录
   const proj = path.join(os.homedir(), '.claude', 'projects', CLAUDE_DIR.replace(/[^a-zA-Z0-9]/g, '-'));
   for (const f of fs.readdirSync(proj)) {
     const p = path.join(proj, f);
@@ -292,8 +296,12 @@ function agentStatus() {
   };
 }
 
+/** 请求是反向代理转来的吗？代理在同一台机器上时，来源地址都是 127.0.0.1，不能当成“本机”或“局域网” */
+const proxied = (req) => ['x-forwarded-for', 'x-real-ip', 'x-forwarded-host', 'x-forwarded-proto', 'forwarded', 'via'].some((h) => req.headers[h] !== undefined);
 /** 只接受本机发来的、本页面（带自定义请求头，别的网站跨域发不了）的请求 */
 function trusted(req) {
+  if (PUBLIC || proxied(req)) return false;
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host || '')) return false;
   const ip = req.socket.remoteAddress || '';
   if (!/^(::1|127\.|::ffff:127\.)/.test(ip)) return false;
   if (req.headers['x-fxq'] !== '1') return false;
@@ -308,6 +316,8 @@ function sendJson(res, code, obj) {
 function readBody(req, max = 400000) {
   return new Promise((resolve, reject) => {
     let b = '';
+    req.setEncoding('utf8');   // 汉字可能被切在两段数据中间
+    req.on('close', () => reject(new Error('连接断了')));
     req.on('data', (d) => { b += d; if (b.length > max) { reject(new Error('太大了')); req.destroy(); } });
     req.on('end', () => { try { resolve(JSON.parse(b || '{}')); } catch (e) { reject(new Error('不是 JSON')); } });
   });
@@ -328,16 +338,33 @@ function lanUrls() {
 }
 /** 只接受本机和局域网（私有地址）发来的请求 */
 function fromLan(req) {
+  if (proxied(req)) return false;
   const ip = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
   return /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd][0-9a-f]{2}:|fe80:)/i.test(ip);
 }
+// 公网模式：每个来源地址限制请求次数（反向代理要把真实地址写进 X-Real-IP）
+const hits = new Map();   // “种类 地址” -> { n, until }
+function limited(req, kind, max) {
+  const peer = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+  const ip = (/^(127\.|::1$)/.test(peer) && req.headers['x-real-ip']) || peer;
+  const key = kind + ' ' + ip;
+  const now = Date.now();
+  let h = hits.get(key);
+  if (!h || h.until <= now) { h = { n: 0, until: now + 60000 }; hits.set(key, h); }
+  return ++h.n > max;
+}
+if (PUBLIC) setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (h.until <= now) hits.delete(k); }, 60000).unref();
+const LIMITS = { '/api/rooms/create': 10, '/api/rooms/join': 20 };   // 每分钟；别的房间接口合起来 3000 次
+
 async function handleRooms(req, res, url, query) {
-  if (!fromLan(req)) return sendJson(res, 403, { error: '只接受局域网内的请求' });
+  if (PUBLIC) {
+    if (limited(req, 'all', 3000) || (LIMITS[url] && limited(req, url, LIMITS[url]))) return sendJson(res, 429, { error: '操作太频繁，过一分钟再试' });
+  } else if (!fromLan(req)) return sendJson(res, 403, { error: '只接受局域网内的请求' });
   // 会改东西的请求要带自定义请求头：别的网站跨域发不了
   if (req.method === 'POST' && req.headers['x-fxq'] !== '1') return sendJson(res, 403, { error: '请求不对' });
   try {
-    if (url === '/api/net/info') return sendJson(res, 200, { lan: lanUrls(), port: actualPort });
-    if (url === '/api/rooms' && req.method === 'GET') return sendJson(res, 200, { rooms: rooms.list() });
+    if (url === '/api/net/info') return sendJson(res, 200, PUBLIC ? { public: true, lan: [] } : { lan: lanUrls(), port: actualPort });
+    if (url === '/api/rooms' && req.method === 'GET') return sendJson(res, 200, { rooms: PUBLIC ? [] : rooms.list() });   // 公网上不列房间，凭房间号加入
     if (url === '/api/rooms/events' && req.method === 'GET') {
       const token = query.get('token');
       rooms.check(token);   // 不在房间里就报错，不建连接
@@ -361,6 +388,7 @@ async function handleRooms(req, res, url, query) {
 }
 
 async function handleApi(req, res, url) {
+  if (PUBLIC) return sendJson(res, 404, { error: '没有这个接口' });
   if (!trusted(req)) return sendJson(res, 403, { error: '只接受本机游戏页面的请求' });
   try {
     if (url === '/api/codex/status' && req.method === 'GET') return sendJson(res, 200, await codexStatus());
@@ -419,18 +447,41 @@ function saveReport(b) {
   return { ok: true, id: path.basename(dir) };
 }
 
+// 只发游戏页面要用的文件；源码、测试、上报的问题这些不给下载
+const PAGE_FILES = PUBLIC ? /^(index\.html|sim\.html|(js|css|img)\/.+)$/ : /^(index\.html|sim\.html|(js|css|img|card-art|design)\/.+)$/;
+function sendFile(req, res, url) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+  const file = path.normalize(path.join(ROOT, url === '/' ? 'index.html' : url));
+  const rel = path.relative(ROOT, file).split(path.sep).join('/');
+  const type = TYPES[path.extname(file).toLowerCase()];
+  if (!PAGE_FILES.test(rel) || /(^|\/)\./.test(rel) || !type) { res.writeHead(404); return res.end('Not found'); }
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404); return res.end('Not found'); }
+    // 卡面小图的网址带着版本（?v=），可以一直缓存；别的文件每次问一下有没有变
+    const etag = `"${st.size}-${Math.round(st.mtimeMs)}"`;
+    const cache = !PUBLIC ? 'no-store' : /^img\/cards\/.+\.jpg$/.test(rel) && /[?&]v=/.test(req.url) ? 'public, max-age=31536000, immutable' : 'no-cache';
+    const head = { 'Content-Type': type, 'Cache-Control': cache, ETag: etag };
+    if (PUBLIC && req.headers['if-none-match'] && req.headers['if-none-match'].replace(/^W\//, '') === etag) { res.writeHead(304, head); return res.end(); }
+    if (req.method === 'HEAD') { res.writeHead(200, { ...head, 'Content-Length': st.size }); return res.end(); }
+    fs.readFile(file, (e, data) => {
+      if (e) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, head);
+      res.end(data);
+    });
+  });
+}
+
 const server = http.createServer((req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  let url;
+  try { url = decodeURIComponent(req.url.split('?')[0]); } catch (e) { url = '\0'; }   // 比如 /%：不是合法网址
+  if (url.includes('\0')) { res.writeHead(400); return res.end('Bad request'); }
   if (url.startsWith('/api/rooms') || url === '/api/net/info') return handleRooms(req, res, url, new URLSearchParams(req.url.split('?')[1] || ''));
   if (url.startsWith('/api/')) return handleApi(req, res, url);
   if (url === '/card-art/index.json') return sendJson(res, 200, cardArtIndex());
-  const file = path.normalize(path.join(ROOT, url === '/' ? 'index.html' : url));
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-    res.end(data);
-  });
+  return sendFile(req, res, url);
 });
 /** 这个端口上 127.0.0.1 或 ::1 已经有程序在听吗？（Steam 只占 127.0.0.1:8080，Node 照样能在 IPv6 上启动，浏览器却可能连到 Steam） */
 function taken(port) {
@@ -449,8 +500,9 @@ async function listen(port, triesLeft) {
     if (e.code === 'EADDRINUSE' && triesLeft > 0) { console.log(`端口 ${port} 被别的程序占用了，换 ${port + 1}`); listen(port + 1, triesLeft - 1); }
     else { console.error('启动失败：' + e.message); process.exit(1); }
   });
-  server.listen(port, () => {
+  server.listen({ port, host: HOST }, () => {
     actualPort = port;
+    if (PUBLIC) { console.log(`飞行棋已启动（公网模式）：反向代理请转到 http://${HOST}:${port}`); return; }
     const url = `http://localhost:${port}`;
     const lan = lanUrls();
     console.log(`飞行棋已启动： ${url}`);
@@ -463,5 +515,5 @@ async function listen(port, triesLeft) {
     }
   });
 }
-listen(PORT, 20);
+listen(PORT, PUBLIC ? 0 : 20);   // 公网模式不换端口：换了反向代理就找不到了
 buildCardArt();

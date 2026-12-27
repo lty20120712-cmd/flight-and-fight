@@ -150,7 +150,7 @@
       <div class="menu-list">
         <button class="menu-btn" data-play="single"><b data-en="Single player">单机游戏</b><small data-en="You play Red; the other colors are computers or Real AIs">你是红方，其他颜色由电脑或真AI 来下</small></button>
         <button class="menu-btn" data-play="hotseat"><b data-en="Hot seat">热座模式</b><small data-en="Several players take turns on this device">几个人轮流用这一台设备</small></button>
-        <button class="menu-btn" data-play="lan" id="menu-lan"><b data-en="LAN game">局域网联机</b><small id="menu-lan-sub"></small></button>
+        <button class="menu-btn" data-play="lan" id="menu-lan"><b class="net-title" data-en="LAN game">局域网联机</b><small id="menu-lan-sub"></small></button>
         <button class="menu-btn" id="menu-sim"><b data-en="Simulation">模拟对弈</b><small data-en="Computers play many games by themselves, then you see the statistics">让电脑自己下很多局，看胜率、特性、卡片等数据</small></button>
       </div>
       <div class="modal-actions">
@@ -165,12 +165,18 @@
   <!-- 局域网联机：选择房间 -->
   <div id="modal-rooms" class="modal" hidden>
     <div class="modal-card">
-      <h2 data-en="LAN game">局域网联机</h2>
+      <h2 class="net-title" data-en="LAN game">局域网联机</h2>
       <label class="row-inline nick-row"><span data-en="Your name">你的名字</span>
         <input id="net-nick" class="name-input" maxlength="8" placeholder="玩家" data-en-ph="Player"></label>
       <p id="net-lan" class="muted lobby-hint"></p>
-      <h3 data-en="Rooms (tap one to join)">房间（点一下加入）</h3>
-      <div id="room-list" class="room-list"></div>
+      <div id="room-lan">
+        <h3 data-en="Rooms (tap one to join)">房间（点一下加入）</h3>
+        <div id="room-list" class="room-list"></div>
+      </div>
+      <form id="room-code" class="row-inline" hidden><label for="room-code-in" data-en="Room number">房间号</label>
+        <input id="room-code-in" class="name-input" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="123456">
+        <button type="submit" class="primary" data-en="Join">加入</button>
+      </form>
       <p id="rooms-error" class="error"></p>
       <div class="modal-actions">
         <button id="rooms-back" class="ghost" style="margin-right:auto" data-en="Back">返回</button>
@@ -570,6 +576,7 @@
       <h2 data-en="🤖 Real AI settings">🤖 真AI 设置</h2>
       <p class="muted" data-en="Pick a model and test the connection. A model that passes can be given any seat in &quot;New game&quot; and plays as a real player: it reads the rules and card texts, looks at what it can see, and thinks before deciding. Every Real AI decision is one model call, about one to two hundred per game.">选一个模型并测试连接。通过测试的模型可以在“新游戏”里分配给任意一方，它会作为真实玩家来对战：读规则和卡片说明，看自己能看到的局面，想清楚再做决定。
         每次轮到真AI 做决定都会调用一次模型，一局里一个真AI 大约要调用一两百次。</p>
+      <div id="llm-local">
       <h3 data-en="Local Codex (uses your own Codex quota)">本机 Codex（用你自己 Codex 的额度）</h3>
       <p class="muted" data-en-html="Open the game with <code>node game/serve.js</code>. The server runs <code>codex exec</code> on this computer (read-only sandbox, an empty temp folder, answers only, no file changes) with the account and quota you signed in to Codex with. Higher thinking effort is slower and uses more quota; &quot;low&quot; or &quot;medium&quot; is best for games.">要用 <code>node game/serve.js</code> 打开游戏。服务器在本机跑 <code>codex exec</code>（只读沙箱、临时空目录，只让它回答，不让它动文件），用你在 Codex 里登录的账号和额度。思考强度越高越慢、越耗额度，对战建议“低”或“中”。</p>
       <div class="row-inline llm-row">
@@ -602,6 +609,7 @@
         <button id="agent-check" class="ghost" data-en="Check">检测</button>
         <button id="agent-add" class="primary" data-en="Add to available models">加到可用的模型</button>
         <span id="agent-info" class="muted"></span>
+      </div>
       </div>
       <h3 data-en="OpenRouter (API key, billed at the model's price)">OpenRouter（用 API key，按模型价格扣费）</h3>
       <p class="muted" data-en="The key is stored only in this computer's browser and sent only to OpenRouter.">key 只保存在这台电脑的浏览器里，只发给 OpenRouter。</p>

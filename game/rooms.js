@@ -4,11 +4,13 @@
 const crypto = require('crypto');
 
 const MAX_MEMBERS = 4;
+const MAX_BACKLOG = 8 * 1024 * 1024;   // 一个成员积压这么多没收走的消息就断开，让他重连后重新同步
 const GRACE_MS = 30000;        // 房主断线这么久没回来，房间解散；开局前的客人断线这么久，移出房间
 
 const cleanName = (v) => String(v || '').replace(/[<>&"'`]/g, '').trim().slice(0, 8);
 
-function createRooms({ grace = GRACE_MS } = {}) {
+/** digits 房间号位数；maxRooms 同时最多几个房间 */
+function createRooms({ grace = GRACE_MS, digits = 4, maxRooms = Infinity } = {}) {
   const rooms = new Map();     // 房间号 -> room
   const byToken = new Map();   // token -> { room, m }
   let nextPid = 1;
@@ -18,6 +20,7 @@ function createRooms({ grace = GRACE_MS } = {}) {
 
   function write(m, obj) {
     if (!m.res) return false;
+    if (m.res.writableLength > MAX_BACKLOG) { m.res.destroy(); return false; }
     try { m.res.write(`data: ${JSON.stringify(obj)}\n\n`); return true; } catch (e) { return false; }
   }
   const tell = (room, obj) => room.members.forEach((m) => write(m, obj));
@@ -25,7 +28,7 @@ function createRooms({ grace = GRACE_MS } = {}) {
 
   function newId() {
     for (;;) {
-      const id = String(1000 + crypto.randomInt(9000));
+      const id = String(10 ** (digits - 1) + crypto.randomInt(9 * 10 ** (digits - 1)));
       if (!rooms.has(id)) return id;
     }
   }
@@ -64,6 +67,7 @@ function createRooms({ grace = GRACE_MS } = {}) {
       return [...rooms.values()].map((r) => ({ id: r.id, host: (r.members.find((m) => m.host) || {}).name || '', n: r.members.length, max: MAX_MEMBERS, started: r.started }));
     },
     create(name) {
+      if (rooms.size >= maxRooms) throw new Error('房间太多了，过一会儿再试');
       const room = { id: newId(), started: false, members: [] };
       rooms.set(room.id, room);
       const m = newMember(room, name, true);

@@ -16,6 +16,7 @@ node game/tests/strategy.test.js
 node game/tests/llm.test.js
 node game/tests/rooms.test.js
 node game/tests/sim.test.js
+node game/tests/public.test.js
 ```
 
 打开后是主菜单，三种玩法：
@@ -23,6 +24,16 @@ node game/tests/sim.test.js
 - **单机游戏**：你是红方，其他颜色选电脑、真AI 或不参加。
 - **热座模式**：几个人轮流用一台设备。大家看同一块屏幕，所以不能勾“卡片隐藏”。
 - **局域网联机**：同一个 Wi‑Fi 里的手机、平板、电脑一起玩（见下一节）。
+
+## v1.0-pre1（2026-12-27）能放到网站上
+
+- `serve.js` 加了公网模式：`node game/serve.js --public`。本机 Codex、Claude Code、外部玩家、上报问题的接口全部关掉，真AI 只能用 OpenRouter（每个人填自己的 key）。用法见“放到网站上”。
+- 网站上联机：房间号改成 6 位，不公开列出房间，凭房间号加入；同时最多 200 个房间，按来源地址限制请求次数。界面上的说法跟着变。局域网玩法不变。
+- 修正：访问 `/%` 这种不合法的网址会让整个服务器退出。
+- 修正：前面有反向代理时，外面来的请求会被当成本机请求。
+- 修正：`game` 文件夹里的源码、问题上报都能被下载；现在只给页面要用的文件。
+- 修正：较长的消息分段到达时，个别汉字可能变成乱码。
+- Lite 版从这一版起有自己的版本号（写在 `mobile/build.cjs`），现在是 0.15.5 lite。
 
 ## v0.15.7（2026-12-23）削弱守旧者
 
@@ -246,6 +257,37 @@ node game/tools/arena.js 10 easy,master 14500 classic,faf 6
 - 这一版所有对局数据都会发到每台设备，懂行的人用开发者工具能看到别人的隐藏卡。
 - 手机单独玩单机也要先从电脑上的 serve.js 打开页面（或以后的网站）；直接打开 index.html 文件不能联机。
 
+## 放到网站上
+
+服务器要有 Node.js，只需要上传这些：`index.html`、`sim.html`、`serve.js`、`rooms.js`、`js/`、`css/`、`img/`、`tools/cardart.js`。
+
+1. 运行 `node game/serve.js --public`（端口用环境变量 `PORT` 改，默认 8080）。它只监听 `127.0.0.1`，外面连不进来；端口被占用时直接报错，不会换端口。正式使用要设成系统服务，让它开机启动、出错后自动重启。
+2. 用 Nginx 或 Caddy 负责域名和 HTTPS，转到这个端口。Nginx 的例子（证书另外配）：
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;   # 必须有：限制次数靠它分清是谁
+    client_max_body_size 2m;
+    gzip on;
+    gzip_types text/css text/javascript application/json image/svg+xml;
+}
+location /api/rooms/events {                   # 联机收消息的长连接
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+    access_log off;                            # 网址里有座位凭证，不写进日志
+}
+```
+
+房间只存在内存里：重启服务器，所有房间都会解散。对局在房主的浏览器里跑，房主离开或断线超过 30 秒，房间也会解散。
+
 ## 文件
 
 | 文件 | 作用 |
@@ -270,6 +312,7 @@ node game/tools/arena.js 10 easy,master 14500 classic,faf 6
 | `design/card-styles.html` | 卡面风格对比稿（已选定 C 卡通贴纸） |
 | `tests/engine.test.js` | 规则测试（规则文档 3 张图 + 每张卡片） |
 | `tests/llm.test.js` | 真AI 测试（假的模型回答，不联网） |
+| `tests/public.test.js` | 服务器测试：公网模式、本机模式的接口和文件权限 |
 | `tests/rooms.test.js` | 局域网房间测试（不开端口） |
 
 ## 引擎怎么用

@@ -134,7 +134,8 @@
   let netInfo = null;        // 服务器给的局域网地址；null 表示不能联机
   const REMOTE_WAIT = 30000; // 客人掉线这么久，轮到他时由电脑代打
   const TIMED = { react: false, tradeOffer: false, tradeRaise: null, tradeCounter: false };   // 客人那边 10 秒倒计时的提问：太久没回音按“不用”
-  const SERVER_EN = { '没有这个房间': 'No such room', '这个房间已经开始游戏了': 'That room has already started', '房间满了（最多 4 人）': 'The room is full (4 players at most)', '不在房间里（房间可能已经解散）': 'Not in the room (it may have been closed)', '只有房主能开始游戏': 'Only the host can start the game', '只接受局域网内的请求': 'Only requests from the local network are accepted' };
+  const SERVER_EN = { '没有这个房间': 'No such room', '这个房间已经开始游戏了': 'That room has already started', '房间满了（最多 4 人）': 'The room is full (4 players at most)', '不在房间里（房间可能已经解散）': 'Not in the room (it may have been closed)', '只有房主能开始游戏': 'Only the host can start the game', '只接受局域网内的请求': 'Only requests from the local network are accepted', '操作太频繁，过一分钟再试': 'Too many requests; try again in a minute', '房间太多了，过一会儿再试': 'Too many rooms right now; try again later' };
+  const onWeb = () => !!(netInfo && netInfo.public);   // 页面来自网站（serve.js --public），不是家里的电脑
   const netErr = (e) => (EN() && SERVER_EN[e.message]) || e.message;
 
   const svg = $('board');
@@ -3133,7 +3134,7 @@
     }
     if (state.rules.debug) log(L('🛠 调试模式：在对局记录上面的输入框里输命令。/back (回合数) 回到你掷骰子之前；/effect (颜色或飞机) [卡片] (轮数) 加效果；/card (颜色) [卡片] (张数) and …… 给卡；/discard (颜色) [第几张,……|all] 弃牌；/tp [飞机] [格子] 传送。卡片写编号（7、B5），颜色写 r/b/y/g（不写就是你自己），飞机写 r1~g4，灵魂出窍的灵魂加 s（r1s）。',
       '🛠 Debug Mode: type commands in the box above the game log. /back (turns) goes back to before you roll; /effect (color or plane) [card] (rounds) adds an effect; /card (color) [card] (count) and … gives cards; /discard (color) [position,…|all] discards; /tp [plane] [cell] teleports. Cards are ids (7, B5); colors are r/b/y/g (leave it out for yourself); planes are r1–g4, add s for a Soul Projection ghost (r1s).'), 'dbg');
-    if (role) log(L(`🌐 局域网对局：${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join('、')}。你是 ${who(myColor)}。`, `🌐 LAN game: ${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join(', ')}. You are ${who(myColor)}.`), 'sys');
+    if (role) log(L(`🌐 ${onWeb() ? '联机' : '局域网'}对局：${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join('、')}。你是 ${who(myColor)}。`, `🌐 ${onWeb() ? 'Online' : 'LAN'} game: ${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join(', ')}. You are ${who(myColor)}.`), 'sys');
   }
 
   // ======================== 弹窗 ========================
@@ -3287,7 +3288,7 @@
       E.ORDER.forEach((c) => { if (c !== 'red' && setup.seats[c] === 'human') setup.seats[c] = 'ai'; });
     }
     if (lan && !guest) autoAssign();
-    $('setup-title').textContent = lan ? L(`局域网房间 ${room.id}`, `LAN room ${room.id}`) : playMode === 'single' ? L('单机游戏', 'Single player') : L('热座模式', 'Hot seat');
+    $('setup-title').textContent = lan ? (onWeb() ? L(`联机房间 ${room.id}`, `Online room ${room.id}`) : L(`局域网房间 ${room.id}`, `LAN room ${room.id}`)) : playMode === 'single' ? L('单机游戏', 'Single player') : L('热座模式', 'Hot seat');
     const rows = $('setup-rows');
     rows.innerHTML = '';
     E.ORDER.forEach((c) => {
@@ -3400,7 +3401,8 @@
     }).join('');
     const url = netInfo && netInfo.lan && netInfo.lan[0] ? (/^(localhost|127\.|\[::1\])/.test(location.hostname) ? netInfo.lan[0] : location.origin) : location.origin;
     $('lobby-hint').innerHTML = role === 'host'
-      ? L(`别的设备连同一个 Wi‑Fi，用浏览器打开 <b>${escH(url)}</b>，选“局域网联机”，点房间 <b>${escH(room.id)}</b> 加入（最多 4 人）。“玩家”座位数要和房间人数一样。`, `Other devices on the same Wi‑Fi open <b>${escH(url)}</b> in a browser, choose "LAN game" and tap room <b>${escH(room.id)}</b> (4 players at most). The number of "Player" seats must equal the number of people in the room.`)
+      ? onWeb() ? L(`把房间号 <b>${escH(room.id)}</b> 发给朋友。朋友打开 <b>${escH(url)}</b>，选“联机”，输入房间号加入（最多 4 人）。“玩家”座位数要和房间人数一样。你关掉页面或断线超过 30 秒，房间就会解散。`, `Send room number <b>${escH(room.id)}</b> to your friends. They open <b>${escH(url)}</b>, choose "Online game" and enter it (4 players at most). The number of "Player" seats must equal the number of people in the room. The room closes if you leave the page or stay offline for over 30 seconds.`)
+        : L(`别的设备连同一个 Wi‑Fi，用浏览器打开 <b>${escH(url)}</b>，选“局域网联机”，点房间 <b>${escH(room.id)}</b> 加入（最多 4 人）。“玩家”座位数要和房间人数一样。`, `Other devices on the same Wi‑Fi open <b>${escH(url)}</b> in a browser, choose "LAN game" and tap room <b>${escH(room.id)}</b> (4 players at most). The number of "Player" seats must equal the number of people in the room.`)
       : L('等房主设置规则、开始游戏…', 'Waiting for the host to set the rules and start…');
     // 每个玩家座位上是谁：房主可以用下拉框换人
     document.querySelectorAll('#setup-rows .setup-row').forEach((row, k) => {
@@ -3560,6 +3562,7 @@
     renderLLMList();
     openModal('modal-llm');
     if (!llmAll) loadLLMModels();
+    if (!localInfo.codex && onWeb()) return;   // 网站上没有本机 Codex 这些
     if (!localInfo.codex) checkLocal('codex');
     if (!localInfo.claude) checkLocal('claude');
     checkAgent();
@@ -3703,8 +3706,17 @@
     refreshMenu();
   }
   function refreshMenu() {
+    const web = onWeb();
+    document.querySelectorAll('.net-title').forEach((n) => {
+      n.dataset.zh = web ? '联机' : '局域网联机';
+      n.dataset.en = web ? 'Online game' : 'LAN game';
+      n.textContent = L(n.dataset.zh, n.dataset.en);
+    });
+    $('room-lan').hidden = web;
+    $('room-code').hidden = !web;
+    $('llm-local').hidden = web;
     $('menu-lan').disabled = !netInfo;
-    $('menu-lan-sub').textContent = netInfo ? L('同一个 Wi‑Fi 里的手机、平板、电脑一起玩', 'Phones, tablets and computers on the same Wi‑Fi play together')
+    $('menu-lan-sub').textContent = web ? L('建一个房间，把房间号发给朋友一起玩', 'Open a room and send its number to your friends') : netInfo ? L('同一个 Wi‑Fi 里的手机、平板、电脑一起玩', 'Phones, tablets and computers on the same Wi‑Fi play together')
       : L('要在电脑上用“启动游戏.bat”打开游戏，才能联机', 'Open the game with "启动游戏.bat" on a computer to play over LAN');
   }
   document.querySelectorAll('#modal-menu .menu-btn[data-play]').forEach((b) => {
@@ -3728,8 +3740,9 @@
     const url = netInfo && netInfo.lan && netInfo.lan[0];
     $('net-lan').innerHTML = url ? L(`别的设备连同一个 Wi‑Fi，用浏览器打开 <b>${escH(/^(localhost|127\.|\[::1\])/.test(location.hostname) ? url : location.origin)}</b> 就能加入。`, `Other devices on the same Wi‑Fi can join by opening <b>${escH(/^(localhost|127\.|\[::1\])/.test(location.hostname) ? url : location.origin)}</b> in a browser.`) : '';
     openModal('modal-rooms');
-    refreshRooms();
     clearInterval(roomsTimer);
+    if (onWeb()) return;   // 网站上不列房间，凭房间号加入
+    refreshRooms();
     roomsTimer = setInterval(() => { if ($('modal-rooms').hidden) clearInterval(roomsTimer); else refreshRooms(); }, 2000);
   }
   async function refreshRooms() {
@@ -3748,12 +3761,17 @@
       box.appendChild(b);
     });
   }
+  $('room-code').onsubmit = (e) => {
+    e.preventDefault();
+    const id = $('room-code-in').value.replace(/\D/g, '');
+    if (id.length === 6) joinRoom(id); else $('rooms-error').textContent = L('房间号是 6 位数字', 'The room number has 6 digits');
+  };
   $('rooms-back').onclick = () => { closeModal('modal-rooms'); openMenu(); };
   $('rooms-create').onclick = async () => {
     try { enterRoom('host', await NET.create(nickOf())); } catch (e) { $('rooms-error').textContent = netErr(e); }
   };
   async function joinRoom(id) {
-    try { enterRoom('guest', await NET.join(id, nickOf())); } catch (e) { $('rooms-error').textContent = netErr(e); refreshRooms(); }
+    try { enterRoom('guest', await NET.join(id, nickOf())); } catch (e) { $('rooms-error').textContent = netErr(e); if (!onWeb()) refreshRooms(); }
   }
   /** 进入房间：连上服务器的消息通道，打开设置窗口（房主可改、客人只读） */
   function enterRoom(kind, r) {
