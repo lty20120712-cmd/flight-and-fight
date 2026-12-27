@@ -108,7 +108,7 @@
     renderSetup(); renderOut();
     const feed = (w) => { if (me.next < me.plan.length) w.postMessage(me.plan[me.next++]); };
     for (let k = 0; k < Math.min(Number(cfg.threads), me.plan.length); k++) {
-      const w = new Worker('js/sim-worker.js');
+      const w = new Worker(window.fafSimWorker || 'js/sim-worker.js');
       me.workers.push(w);
       w.onerror = (e) => { if (job !== me) return; fatal = e.message || L('后台线程启动失败', 'A worker failed to start'); finish(true); };
       w.onmessage = ({ data }) => {

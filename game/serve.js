@@ -1,10 +1,12 @@
 // 本地服务器：node game/serve.js（加 --open 自动打开浏览器；也可以双击“启动游戏.bat”）
 // 默认端口 8080；被占用（比如 Steam 会占 8080）就自动换下一个
 // 另外提供本机 Codex 和 Claude Code 接口（真AI 用你自己 Codex / Claude 的额度）：只接受本机、本页面发来的请求。
+// 互联网联机：浏览器发到本机的 /api/online/…，由这里转给网站（环境变量 FXQ_ONLINE 可以换网址）。Codex、Claude 这些仍然只在本机跑。
 // 局域网联机：同一个 Wi-Fi 里的手机、iPad 打开窗口里显示的局域网地址就能玩；房间接口只接受局域网内的请求。
 // 放到公网：node game/serve.js --public（见 README 的“放到网站上”）。只监听本机端口，前面要有 Nginx / Caddy 负责 HTTPS；
 // 本机 Codex、Claude Code、外部玩家、上报问题这些接口在公网模式里全部关掉。
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -18,6 +20,7 @@ const HOST = process.env.HOST || (PUBLIC ? '127.0.0.1' : undefined);   // 公网
 const OPEN = !PUBLIC && process.argv.includes('--open');
 const { createRooms } = require('./rooms.js');
 const rooms = createRooms(PUBLIC ? { digits: 6, maxRooms: 200 } : {});
+const { VERSION } = require('./js/engine.js');
 let actualPort = PORT;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 
@@ -343,10 +346,11 @@ function fromLan(req) {
   return /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd][0-9a-f]{2}:|fe80:)/i.test(ip);
 }
 // 公网模式：每个来源地址限制请求次数（反向代理要把真实地址写进 X-Real-IP）
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';   // 代理不在 127.0.0.1（比如在另一个容器里），而且只有代理连得进来
 const hits = new Map();   // “种类 地址” -> { n, until }
 function limited(req, kind, max) {
   const peer = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
-  const ip = (/^(127\.|::1$)/.test(peer) && req.headers['x-real-ip']) || peer;
+  const ip = ((TRUST_PROXY || /^(127\.|::1$)/.test(peer)) && req.headers['x-real-ip']) || peer;
   const key = kind + ' ' + ip;
   const now = Date.now();
   let h = hits.get(key);
@@ -363,7 +367,7 @@ async function handleRooms(req, res, url, query) {
   // 会改东西的请求要带自定义请求头：别的网站跨域发不了
   if (req.method === 'POST' && req.headers['x-fxq'] !== '1') return sendJson(res, 403, { error: '请求不对' });
   try {
-    if (url === '/api/net/info') return sendJson(res, 200, PUBLIC ? { public: true, lan: [] } : { lan: lanUrls(), port: actualPort });
+    if (url === '/api/net/info') return sendJson(res, 200, PUBLIC ? { public: true, lan: [], version: VERSION } : { lan: lanUrls(), port: actualPort, version: VERSION, online: ONLINE.origin });
     if (url === '/api/rooms' && req.method === 'GET') return sendJson(res, 200, { rooms: PUBLIC ? [] : rooms.list() });   // 公网上不列房间，凭房间号加入
     if (url === '/api/rooms/events' && req.method === 'GET') {
       const token = query.get('token');
@@ -375,16 +379,50 @@ async function handleRooms(req, res, url, query) {
     }
     if (req.method !== 'POST') return sendJson(res, 404, { error: '没有这个接口' });
     const b = await readBody(req);
-    if (url === '/api/rooms/create') return sendJson(res, 200, rooms.create(b.name));
-    if (url === '/api/rooms/join') return sendJson(res, 200, rooms.join(b.id, b.name));
+    if (url === '/api/rooms/create') return sendJson(res, 200, rooms.create(b.name, b));
+    if (url === '/api/rooms/join') return sendJson(res, 200, rooms.join(b.id, b.name, b));
     if (url === '/api/rooms/check') return sendJson(res, 200, rooms.check(b.token));
-    if (url === '/api/rooms/send') return sendJson(res, 200, rooms.send(b.token, b.to, b.msgs));
+    if (url === '/api/rooms/send') return sendJson(res, 200, rooms.send(b.token, b.to, b.msgs, b.n));
     if (url === '/api/rooms/start') return sendJson(res, 200, rooms.start(b.token));
+    if (url === '/api/rooms/kick') return sendJson(res, 200, rooms.kick(b.token, b.pid));
     if (url === '/api/rooms/leave') return sendJson(res, 200, rooms.leave(b.token));
     return sendJson(res, 404, { error: '没有这个接口' });
   } catch (e) {
     return sendJson(res, 400, { error: e.message || String(e) });
   }
+}
+
+// ======================== 互联网联机：转给网站 ========================
+const ONLINE = new URL(process.env.FXQ_ONLINE || 'https://faf.checkcheck.my');
+const onlineLib = ONLINE.protocol === 'http:' ? http : https;
+const onlineAgent = new onlineLib.Agent({ keepAlive: true });
+/** 只转房间接口，只转请求体和必要的请求头；消息流（events）断开时两边一起断 */
+function handleOnline(req, res, url) {
+  const m = /^\/api\/online\/(net\/info|rooms|rooms\/(?:events|create|join|check|send|start|leave|kick))$/.exec(url);
+  if (PUBLIC || !m) return sendJson(res, 404, { error: '没有这个接口' });
+  if (!fromLan(req)) return sendJson(res, 403, { error: '只接受局域网内的请求' });
+  if (req.method === 'POST' ? req.headers['x-fxq'] !== '1' : req.method !== 'GET') return sendJson(res, 403, { error: '请求不对' });
+  const stream = m[1] === 'rooms/events';
+  const q = req.url.indexOf('?');
+  const headers = { 'User-Agent': 'FAF', Accept: stream ? 'text/event-stream' : 'application/json' };
+  if (req.method === 'POST') {
+    Object.assign(headers, { 'Content-Type': 'application/json', 'x-fxq': '1' });
+    if (req.headers['content-length']) headers['Content-Length'] = req.headers['content-length'];
+  }
+  const fail = () => { if (!res.headersSent) sendJson(res, 502, { error: '连不上互联网联机服务器' }); else res.destroy(); };
+  const up = onlineLib.request(new URL('/api/' + m[1] + (q < 0 ? '' : req.url.slice(q)), ONLINE), { method: req.method, headers, agent: stream ? undefined : onlineAgent }, (r) => {
+    const type = String(r.headers['content-type'] || '');
+    if (!/^(application\/json|text\/event-stream)/.test(type)) { r.resume(); return fail(); }
+    res.writeHead(r.statusCode, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    r.on('error', fail);
+    r.on('aborted', fail);
+    r.pipe(res);
+  });
+  // 消息流每 15 秒有一次心跳：45 秒没动静就是断了
+  up.setTimeout(stream ? 45000 : 15000, () => up.destroy(new Error('timeout')));
+  up.on('error', fail);
+  res.on('close', () => up.destroy());
+  if (req.method === 'POST') req.pipe(up); else up.end();
 }
 
 async function handleApi(req, res, url) {
@@ -448,7 +486,7 @@ function saveReport(b) {
 }
 
 // 只发游戏页面要用的文件；源码、测试、上报的问题这些不给下载
-const PAGE_FILES = PUBLIC ? /^(index\.html|sim\.html|(js|css|img)\/.+)$/ : /^(index\.html|sim\.html|(js|css|img|card-art|design)\/.+)$/;
+const PAGE_FILES = PUBLIC ? /^(index\.html|sim\.html|sw\.js|(js|css|img)\/.+)$/ : /^(index\.html|sim\.html|sw\.js|(js|css|img|card-art|design)\/.+)$/;
 function sendFile(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
   const file = path.normalize(path.join(ROOT, url === '/' ? 'index.html' : url));
@@ -479,6 +517,7 @@ const server = http.createServer((req, res) => {
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch (e) { url = '\0'; }   // 比如 /%：不是合法网址
   if (url.includes('\0')) { res.writeHead(400); return res.end('Bad request'); }
   if (url.startsWith('/api/rooms') || url === '/api/net/info') return handleRooms(req, res, url, new URLSearchParams(req.url.split('?')[1] || ''));
+  if (url.startsWith('/api/online/')) return handleOnline(req, res, url);
   if (url.startsWith('/api/')) return handleApi(req, res, url);
   if (url === '/card-art/index.json') return sendJson(res, 200, cardArtIndex());
   return sendFile(req, res, url);

@@ -1,7 +1,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const sharp = require('sharp');
 const game = path.resolve(__dirname,'../game');
-const VERSION = '0.15.5 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
+const VERSION = '1.0.0 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
 const out = path.resolve(__dirname,'../outputs/FAF-Lite');
 const read = f => fs.readFileSync(path.join(game,f),'utf8').replace(/\r\n/g,'\n');
 const write = (f,data) => {const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,data)};
@@ -44,7 +44,7 @@ function ui(){
  s=cut(s,'    if (!llmAll) { box.innerHTML','    const list =',`    if (!llmAll) { box.textContent = L('输入密钥后点“读取模型”，或直接输入模型 ID 测试。','Enter a key and load models or test a model ID.'); return; }
 `);
  s=cut(s,"    if (playMode === 'lan') {\n      try { await NET.start()", "    try {\n      localStorage");
- s=s.replace(/^.*(?:LLM\.isAgent|llm-remember|'menu-sim'|refreshMenu\(\)|openRooms\(\); \}|meta: hostMeta\(\)|if \(!llmAll\) loadLLMModels).*\n/gm,'')
+ s=s.replace(/^.*(?:LLM\.isAgent|llm-remember|refreshMenu\(\)|openRooms\(\); \}|meta: hostMeta\(\)|if \(!llmAll\) loadLLMModels).*\n/gm,'')
  .replace("  function renderLLMModels()", "  function saveKey() { LLM.saveCfg({ key: $('llm-key').value.trim() }); }\n  function renderLLMModels()")
  .replace("    llmAll = null;\n    renderLLMList();",`    saveKey();
     if (!LLM.getCfg().key) { $('llm-status').textContent=L('请先输入密钥','Enter a key first'); return; }
@@ -55,6 +55,7 @@ function ui(){
  .replaceAll("'modal-rooms', ",'').replaceAll("'modal-report', ",'')
  .replace("$('llm-search').oninput = renderLLMList;",`$('llm-search').oninput = () => {llmPick=null; $('llm-picked').textContent='—';renderLLMList()};`)
  .replace("if (!id) { st.textContent", "if (!id || !/^[^\\s/:]+\\/[^\\s]+$/.test(id)) { st.textContent")
+ .replace("location.href = 'sim.html'","window.fafSimOpen()")
  .replace("v.textContent = 'v'","v.textContent = 'FAF · v'");
  return s;
 }
@@ -65,15 +66,20 @@ function markup(){
  h=cut(h,'  <!-- 上报问题','  <!-- 游戏中的确认');
  h=cut(h,'      <div id="llm-local">','      <h3 data-en="OpenRouter');
  h=cut(h,'      <p class="muted" data-en="The key','      <div class="row-inline llm-row">API',`      <p class="muted" data-en="Online only. Your key stays in memory. Requests send game data and chat to OpenRouter.">仅真 AI 需要联网。密钥只在本次打开期间保留。对局信息和聊天会发给 OpenRouter。</p>\n`);
- return h.replace(/^.*(?:data-play="hotseat"|data-play="lan"|id="btn-report"|id="menu-report"|id="menu-sim"|llm-remember|js\/net.js).*\n/gm,'')
+ return h.replace(/^.*(?:data-play="hotseat"|data-play="lan"|data-play="net"|id="btn-report"|id="menu-report"|llm-remember|js\/net.js).*\n/gm,'')
  .replaceAll('飞行棋 · 卡片版','FAF · 单机版').replace('Flying Chess · Card Edition','FAF · Solo')
  .replace('你是红方，其他颜色由电脑或真AI 来下','你执红方。电脑可离线对战，真 AI 需要联网和密钥。')
  .replace('You play Red; the other colors are computers or Real AIs','Play Red offline against computers. Real AI needs internet and a key.')
  .replace('重新读取','读取模型').replace('data-en="Reload"','data-en="Load models"')
- .replace(/每个颜色可以由真人.*?局域网联机。/,'你执红方，其他颜色可选电脑、真 AI 或不参加。')
- .replace('局域网里所有人都看得见；','').replace(/；热座模式不能用卡片隐藏.*?能开|热座模式不能用。|；局域网里[^。]*/g,'')
- .replace(/Each color can be played.*?over LAN\./,'You play Red against computers or Real AIs.')
- .replace('Everyone in a LAN game sees it, and ','').replace(/; Hidden Cards isn't available.*?only|; on LAN[^.]+|; in a LAN room[^.]+| Not available in hot seat\./g,'')
+ .replace(/每个颜色可以由真人.*?版本要一样）。/,'你执红方，其他颜色可选电脑、真 AI 或不参加。').replace(/^.*<b>(?:联机房间|Rooms)<\/b>.*\n/gm,'')
+ .replace('联机的房主能用，不用开调试模式。踢出真人、真AI、外部玩家后，这个颜色由电脑代打，被踢的人不能再回到房间；踢出电脑','要开调试模式。踢出真 AI 后，这个颜色由电脑代打；踢出电脑')
+ .replace('for the host of a room, with or without Debug Mode. After removing a human, Real AI or outside player, the computer plays that color and the person can\'t return to the room;','Debug Mode only. After removing a Real AI, the computer plays that color;')
+ .replace('单机、热座、联机的房主都能用，不用开','不用开').replace('Works in single player, hot seat and for the host of a room, with or without Debug Mode.','Debug Mode isn\'t needed.')
+ .replace(/联机时先按原来的人[^。]*。/,'').replace(/In a room, seats go[^.]*\. /,'').replace('（单机、联机的房主能开，默认不勾）','（默认不勾）').replace('(single player, or the host of a room; off by default)','(off by default)')
+ .replace('联机时所有人都看得见；','').replace('；联机时只有房主能用命令','').replace('; in a room only the host can use them','').replace(/；联机时[^。]*/g,'').replace(/; in a room[^.]+/g,'')
+ .replace(/；热座模式不能用卡片隐藏和调试模式|热座模式不能用。/g,'')
+ .replace(/Each color can be played.*?versions match\)\./,'You play Red against computers or Real AIs.')
+ .replace('Everyone in the room sees it, and ','').replace(/; Hidden Cards and Debug Mode aren't available in hot seat| Not available in hot seat\./g,'')
  .replace('<div class="menu-list">','<div class="menu-list"><small id="offline" role="status"></small>')
  .replace('<link rel="stylesheet" href="css/style.css">',()=>'<style>'+read('css/style.css')+'\n#offline{color:var(--muted);font-size:12px}.llm-row{flex-wrap:wrap}#llm-picked,.llm-chip{overflow-wrap:anywhere}#llm-list{height:auto;max-height:25vh}#llm-key,#llm-search{font-size:16px}</style>');
 }
@@ -120,14 +126,16 @@ async function build(){
  scripts.ui=scripts.ui.replace("!window.Worker || location.protocol === 'file:'","!window.Worker").replace("new Worker('js/strategy-worker.js')","new Worker(window.fafWorker)");
  const page=markup().replace(/<script src="js\/(\w+).js"><\/script>/g,(_,n)=>{
    const code=(scripts[n]||read('js/'+n+'.js')).replace(/const VERSION = '[^']+'/,"const VERSION = '"+VERSION+"'"); new Function(code);
-   return '<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script>';
+   return '<script data-js="'+n+'">'+code.replace(/<\/script/gi,'<\\/script')+'</script>';
  });
+ const simPage=read('sim.html');
+ const sim={css:read('css/sim.css'),body:simPage.slice(simPage.indexOf('<header'),simPage.indexOf('<script')),js:[read('js/sim.js'),read('js/sim-ui.js')],worker:read('js/sim-worker.js').replace(/^importScripts.*$/m,'')};
  for(const web of [true,false]){
    const head=web?'<link rel="icon" sizes="32x32" href="./faf-kaen-32.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./faf-kaen-180.png"><meta name="apple-mobile-web-app-title" content="FAF"><meta name="theme-color" content="#172848">':'<link rel="icon" href="data:image/png;base64,'+fs.readFileSync(path.join(out,'web/faf-kaen-32.png')).toString('base64')+'">';
-   const init='window.fafWorker=URL.createObjectURL(new Blob(['+JSON.stringify(worker)+'],{type:"text/javascript"}));window.fafArt='+JSON.stringify(web?art:inline)+';';
+   const init='window.fafWorker=URL.createObjectURL(new Blob(['+JSON.stringify(worker)+'],{type:"text/javascript"}));window.fafArt='+JSON.stringify(web?art:inline)+';window.fafSim='+JSON.stringify(sim).replace(/<\/(script|style)/gi,'<\\/$1')+';'+fs.readFileSync(path.join(__dirname,'sim-open.js'),'utf8');
    const local=`for(const [id,b] of Object.entries(fafArt))fafArt[id]=URL.createObjectURL(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'image/jpeg'}));`;
    const status=web?fs.readFileSync(path.join(__dirname,'install.js'),'utf8'):"document.getElementById('offline').textContent='离线资源已内置 · Offline';";
-   write(web?'web/index.html':'FAF-Lite.html',page.replace('</head>',()=>head+'</head>').replace('<script>',()=>'<script>'+init+(web?'':local)+status+'</script>\n<script>'));
+   write(web?'web/index.html':'FAF-Lite.html',page.replace('</head>',()=>head+'</head>').replace('<script data-js=',()=>'<script>'+init+(web?'':local)+status+'</script>\n<script data-js='));
  }
  const hash=crypto.createHash('sha256');
  for(const f of files)hash.update(fs.readFileSync(path.join(out,'web',f)));

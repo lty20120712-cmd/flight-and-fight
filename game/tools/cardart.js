@@ -6,7 +6,7 @@
  *   node game/tools/cardart.js all      全部重做
  *
  * 选图规则和服务器一样：文件名以卡片编号开头（4.png、B1-xxx.webp），以 _ 开头的不用，
- * 同一个编号有几张时用最新改过的那张。原图删掉了，对应的小图也删掉。
+ * 同一个编号有几张时用最新改过的那张。原图删掉了，小图默认留着；加 --prune 才删。
  * 做好的小图记在 img/cards/index.json（编号 → 原图文件名和大小），服务器靠它判断小图是不是最新的。
  * 缩图用 Windows 自带的 System.Drawing（PowerShell），别的系统上跑不了，服务器会直接用原图。
  */
@@ -81,8 +81,10 @@ function build(all) {
     man[no] = { src: v.file, size: v.size };
     if (all || !same) jobs.push({ no, src: path.join(SRC_DIR, v.file), dst });
   }
-  // 原图没了：小图也删掉
-  const gone = Object.keys(old).filter((no) => !src[no]);
+  // 找不到原图的小图默认留着：从 GitHub 下载的版本只有小图，没有原图。确实不要了，用 --prune 删
+  const lost = Object.keys(old).filter((no) => !src[no]);
+  const gone = process.argv.includes('--prune') ? lost : [];
+  if (!gone.length) lost.forEach((no) => { man[no] = old[no]; });
   for (const no of gone) fs.rmSync(path.join(OUT_DIR, `${no}.jpg`), { force: true });
   if (jobs.length) resize(jobs);
   const sorted = Object.fromEntries(Object.keys(man).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map((k) => [k, man[k]]));

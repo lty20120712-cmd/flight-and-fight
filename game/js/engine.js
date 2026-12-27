@@ -28,7 +28,7 @@
   const ENTRY = 49;       // 本色跑道入口（外圈上）
   const LANE_START = 50;  // 跑道 L1
   /** 版本号：主版本.卡片批次.小改动（第二位要先和用户确认，最后一位小改动自己加） */
-  const VERSION = '1.0-pre1';
+  const VERSION = '1.0-pre2';
   const FINISH = 55;      // 终点格
   const LAP = 100;        // 150..152：外圈相对第 50..52 格
   const FOREIGN = 200;    // 别家跑道
@@ -3871,6 +3871,17 @@
     yield* endTurn(s, out);
   }
 
+  /** 房主用 /ban 踢出电脑：和血量归 0 一样算淘汰；正轮到它就直接结束它的回合 */
+  function* actBan(s, out, a) {
+    const c = a.color;
+    if (!['start', 'roll', 'move'].includes(s.phase)) throw new Error('现在不能淘汰玩家');
+    if (playerIndex(s, c) < 0 || isOut(s, c)) throw new Error('这名玩家不在对局里');
+    const mine = currentColor(s) === c;
+    if (s.rules.hp) s.hp[c] = 0;
+    yield* killPlayer(s, out, c, null, 'ban');
+    if (s.phase !== 'over' && mine) yield* endTurn(s, out);
+  }
+
   function* dispatch(s, out, a) {
     if (s.phase === 'over') throw new Error('对局已结束');
     switch (a.type) {
@@ -3879,6 +3890,7 @@
       case 'play': yield* actPlay(s, out, a); break;
       case 'roll': yield* actRoll(s, out, a); break;
       case 'move': yield* actMove(s, out, a); break;
+      case 'ban': yield* actBan(s, out, a); break;
       default: throw new Error('未知行动 ' + a.type);
     }
     if (s.financeDue && s.phase !== 'over') yield* financeFlush(s, out);
@@ -3903,7 +3915,7 @@
    * job.state 是执行中的新状态。
    */
   // ---------------- 调试模式：斜杠命令 ----------------
-  // 只在单机、勾了“调试模式”时由界面调用。命令直接改对局状态，不走出牌流程：不开无懈窗口、不占卡池、不触发落点。
+  // 只在勾了“调试模式”时由界面调用（单机，或联机的房主）。命令直接改对局状态，不走出牌流程：不开无懈窗口、不占卡池、不触发落点。
   // 出错时抛出 DebugError，带中英文说明，指出哪一项不对。
   class DebugError extends Error {
     constructor(zh, en) { super(zh); this.zh = zh; this.en = en; this.debug = true; }
@@ -3931,8 +3943,8 @@
     'armor', 'nimble', 'quick', 'spirit', 'soulUp', 'coinDrip', 'teamwork', 'slump', 'hub', 'despair', 'bounty', 'lastDance', 'spite', 'link']);
   /** 不按轮数计时的效果（回合内有效 / 一直有效） */
   const DBG_UNTIMED = new Set(['invest', 'ascend', 'rage', 'spirit']);
-  const DBG_HELP_ZH = '可用命令：/back、/effect、/card、/discard、/tp';
-  const DBG_HELP_EN = 'Commands: /back, /effect, /card, /discard, /tp';
+  const DBG_HELP_ZH = '可用命令：/back、/effect、/card、/discard、/tp、/ban、/save、/read';
+  const DBG_HELP_EN = 'Commands: /back, /effect, /card, /discard, /tp, /ban, /save, /read';
 
   /**
    * 解析并执行一条调试命令。me 是输入命令的玩家（“自己”）。
@@ -4171,6 +4183,6 @@
     asleep, isHidden, hasFx, fxOn, canUseCards, canReact, dirOf, rollChoice, diceFx, trapAt, crossedLane, DICE_FX,
     clone, createGame, currentColor, legalMoves, canPlayCards, cardOptions, impact,
     TRAITS, TRAIT_IDS, TRAIT_SHOW, SURPRISE_EVERY, SAFE_EVERY, PATIENT_ROUND, FINANCE_AT, BAN_N, DOUBLE_N, BOATS_PLANE, WIND_MAX, traitOf, hasTrait, handMax, pieWait, takeoffRoll, dieRange, dieValues, boatsPlane, boardItems, windMax,
-    start, resolve, applyRoll, applyMove, debugCmd, DBG_FX,
+    start, resolve, applyRoll, applyMove, debugCmd, DBG_FX, colorOf: (t) => DBG_COLORS[String(t || '').toLowerCase()] || null,
   };
 });

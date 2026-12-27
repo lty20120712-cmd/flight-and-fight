@@ -106,7 +106,7 @@
     traits: true,    // 启用特性卡
     ban: true,       // 卡片随机 Ban
     sketch: false,   // 使用简笔画卡面（不用 card-art 的卡面图）
-    debug: false,    // 调试模式：对局记录下面能输斜杠命令（只有单机能开）
+    debug: false,    // 调试模式：能输改局面的斜杠命令（单机，或联机的房主）
   };   // 规则每次打开都是默认值，不记住上次的选择
   let selCard = null;        // 选中的手牌序号
   let handColor = null;      // 手牌区正在显示谁的牌
@@ -116,17 +116,19 @@
   let storeView = false;      // 玩家在商店里：整个逛店期间弹窗不关，每次提问原地刷新        // 当前提问弹窗的关闭函数
   let viewerColor = null;    // 卡片隐藏：最近操作的那位玩家（几名玩家轮流用一台电脑时）
 
-  // ======================== 模式与局域网联机 ========================
-  // 局域网：对局在房主的浏览器里跑（规则、电脑、真AI 都在房主这边）；客人只显示房主发来的状态，
+  // ======================== 模式与联机 ========================
+  // 局域网、互联网只差房间在哪台服务器上，玩法一样：对局在房主的浏览器里跑（规则、电脑、真AI 都在房主这边）；客人只显示房主发来的状态，
   // 自己的操作（掷骰、走棋、用卡、回答提问）发给房主执行。服务器（serve.js）只管房间和转发。
   const NET = window.FXQ.NET;
-  let playMode = 'single';   // 'single' 单机 / 'hotseat' 热座 / 'lan' 局域网
+  let playMode = 'single';   // 'single' 单机 / 'hotseat' 热座 / 'lan' 联机（局域网、互联网都是）
+  let netKind = 'lan';       // 联机：'lan' 局域网 / 'net' 互联网
   let role = null;           // 局域网：'host' 房主 / 'guest' 客人；单机、热座是 null
   let myColor = null;        // 局域网：本机玩家的颜色
   let inGame = false;        // 正在一局里（主菜单、房间等待时不算）
   let room = { id: '', pid: '', members: [], started: false };   // 服务器发来的房间信息
   let assign = {};           // 房主：“玩家”座位 -> 成员 pid
   let seatOf = {};           // 房主：对局里由客人操作的颜色 -> pid
+  let awaySeat = {};         // 房主：退出了但还能回来的客人 pid -> 颜色
   const offSince = {};       // pid -> 掉线的时间
   let netMeta = {};          // 客人：每个座位是谁在下 {kind, model, off}
   let guestSetup = null;     // 客人：房主发来的设置（只读）
@@ -134,9 +136,13 @@
   let netInfo = null;        // 服务器给的局域网地址；null 表示不能联机
   const REMOTE_WAIT = 30000; // 客人掉线这么久，轮到他时由电脑代打
   const TIMED = { react: false, tradeOffer: false, tradeRaise: null, tradeCounter: false };   // 客人那边 10 秒倒计时的提问：太久没回音按“不用”
-  const SERVER_EN = { '没有这个房间': 'No such room', '这个房间已经开始游戏了': 'That room has already started', '房间满了（最多 4 人）': 'The room is full (4 players at most)', '不在房间里（房间可能已经解散）': 'Not in the room (it may have been closed)', '只有房主能开始游戏': 'Only the host can start the game', '只接受局域网内的请求': 'Only requests from the local network are accepted', '操作太频繁，过一分钟再试': 'Too many requests; try again in a minute', '房间太多了，过一会儿再试': 'Too many rooms right now; try again later' };
+  const SERVER_EN = { '没有这个房间': 'No such room', '这个房间已经开始游戏了': 'That room has already started', '房间满了（最多 4 人）': 'The room is full (4 players at most)', '不在房间里（房间可能已经解散）': 'Not in the room (it may have been closed)', '只有房主能开始游戏': 'Only the host can start the game', '只接受局域网内的请求': 'Only requests from the local network are accepted', '操作太频繁，过一分钟再试': 'Too many requests; try again in a minute', '房间太多了，过一会儿再试': 'Too many rooms right now; try again later', '你被房主移出了这个房间': 'The host removed you from this room', '连不上互联网联机服务器': 'Can\'t reach the online server', '只有房主能踢人': 'Only the host can remove players', '这个人不在房间里': 'That person is not in the room' };
   const onWeb = () => !!(netInfo && netInfo.public);   // 页面来自网站（serve.js --public），不是家里的电脑
-  const netErr = (e) => (EN() && SERVER_EN[e.message]) || e.message;
+  const netErr = (e) => {
+    if (!EN()) return e.message;
+    const v = /^版本不同：房间是 (.+)，你是 (.+)。/.exec(e.message);
+    return v ? `Different versions: the room is ${v[1]}, you have ${v[2]}. Reload the page or update the game` : SERVER_EN[e.message] || e.message;
+  };
 
   const svg = $('board');
   const pieces = {};         // color -> [{g, rot, x, y, h}]
@@ -194,17 +200,23 @@
   }
   let thinking = null;       // 正在等模型回答的玩家
   /** 等模型回答：期间界面显示“思考中”，不让别的操作插进来 */
-  async function think(c, fn) {
-    const was = busy;
+  let thinkStop = null;      // 房主踢出正在想的真AI：不等它了
+  async function think(c, fn, instead = () => null) {
+    const was = busy, myGen = gen;
     busy = true;
     thinking = c;
     toGuests({ t: 'think', c });
     if (state) renderSide();
-    try { return await fn(); } finally {
+    const stop = new Promise((r) => { thinkStop = () => r(true); });
+    const mine = thinkStop;
+    try { return await Promise.race([fn(), stop.then(instead)]); } finally {
+      if (thinkStop === mine) thinkStop = null;
+      if (myGen === gen) {   // 回溯、读档以后，这一次想的就不算了
       thinking = null;
       toGuests({ t: 'think', c: null });
       busy = was;
       if (state) renderSide();
+      }
     }
   }
   /** 规则要点（从规则窗口取文字）；经典模式不给血量那一节 */
@@ -241,6 +253,7 @@
     // 真AI 的想法不显示：它会提到自己的手牌，开了“卡片隐藏”就等于把牌亮出来了
     onThought: () => {},
     onFallback: (c, why, gaveUp) => {
+      if (!state || !inGame || !LLM.seatInfo(c)) return;   // 已经被踢出，或者不在对局里了
       log(L(`⚠️ ${who(c)} 的真AI${gaveUp ? '连续出错，本局剩下的由电脑代打' : '这一步出错，由电脑代打'}：${escH(why)}`, `⚠️ ${who(c)}'s Real AI ${gaveUp ? 'failed repeatedly; the computer plays for it for the rest of the game' : 'failed this step; the computer played it'}: ${escH(why)}`), 'bad');
       toast(L(`${NAME(c)}的真AI出错：${why}`, `${NAME(c)}'s Real AI failed: ${why}`));
       if (gaveUp && state) renderSide();
@@ -909,7 +922,7 @@
         case 'dead':
           renderSide();
           pieces[ev.color].forEach((pc2) => pc2.g.classList.add('dead'));
-          toast(L(`💀 ${NAME(ev.color)}血量归 0，失败了`, `💀 ${NAME(ev.color)} is at 0 HP and is out`));
+          toast(ev.src === 'ban' ? L(`🚫 ${NAME(ev.color)}被房主淘汰了`, `🚫 The host eliminated ${NAME(ev.color)}`) : L(`💀 ${NAME(ev.color)}血量归 0，失败了`, `💀 ${NAME(ev.color)} is at 0 HP and is out`));
           await sleep(1300);
           break;
         case 'supply': flash(markPos(ev.at), '#3b6fb6'); break;
@@ -1282,7 +1295,7 @@
         case 'holdCancel': log(`${who(ev.color)} 的「坚守」和身上的「小刀」一起消失`, 'sys'); break;
         case 'refresh': log(`${fxOwner(ev.effect)}${cardTag(ev.effect.card)}不叠加，刷新持续时间`, 'sys'); break;
         case 'discardMany': log(`${who(ev.color)} 丢掉了 ${ev.cards.map(cardTag).join('')}`, 'sys'); break;
-        case 'dead': li = null; log(`💀 ${who(ev.color)} 血量归 0，失败`, 'bad'); break;
+        case 'dead': li = null; log(ev.src === 'ban' ? `🚫 ${who(ev.color)} 被房主淘汰，不再参加对局` : `💀 ${who(ev.color)} 血量归 0，失败`, 'bad'); break;
         case 'basicDeal': log(`每人再发 ${ev.n} 张基础卡`, 'sys'); break;
         case 'shopOpen': li = null; log(`🏛️ 卡片交易所（第 ${ev.round} 轮后）促销${ev.hpCost ? `，每张另扣 ${ev.hpCost} 血` : ''}：${ev.offers.map((c, k) => cardTag(c) + `原价 ${E.CARDS[c].value} 现价 ${ev.costs[k]}`).join(' ')}；拼点顺序：${ev.order.map((c) => NAME(c)).join(' → ')}`); break;
         case 'buy': log(`🛒 ${who(ev.color)} ${ev.promo ? '促销' : ''}买了${cardTag(ev.card)}，${ev.free ? '用「免费主义」没付钱' : `花 ${ev.cost} 金币`}${ev.hpCost ? `，扣 ${ev.hpCost} 血` : ''}`, 'sys'); break;
@@ -1475,7 +1488,7 @@
         case 'holdCancel': log(`${who(ev.color)}'s "Hold Fast" and the "Knife" on them both disappear`, 'sys'); break;
         case 'refresh': log(`${fxOwner(ev.effect)}${cardTag(ev.effect.card)} doesn't stack: duration refreshed`, 'sys'); break;
         case 'discardMany': log(`${who(ev.color)} discarded${ev.cards.map(cardTag).join(',')}`, 'sys'); break;
-        case 'dead': li = null; log(`💀 ${who(ev.color)} is at 0 HP and is out`, 'bad'); break;
+        case 'dead': li = null; log(ev.src === 'ban' ? `🚫 The host eliminated ${who(ev.color)} from the game` : `💀 ${who(ev.color)} is at 0 HP and is out`, 'bad'); break;
         case 'basicDeal': log(`Everyone gets ${ev.n} more basic card${s(ev.n)}`, 'sys'); break;
         case 'shopOpen': li = null; log(`🏛️ Card Exchange promotion (after round ${ev.round})${ev.hpCost ? `, ${ev.hpCost} HP each` : ''}:${ev.offers.map((c, k) => cardTag(c) + ` ${ev.costs[k]} (was ${E.CARDS[c].value})`).join(',')}; roll-off order: ${ev.order.map((c) => NAME(c)).join(' → ')}`); break;
         case 'buy': log(`🛒 ${who(ev.color)} ${ev.promo ? 'bought on promotion' : 'bought'}${cardTag(ev.card)}, ${ev.free ? 'paying nothing (Freebie)' : `for ${ev.cost} coin${s(ev.cost)}`}${ev.hpCost ? ` and ${ev.hpCost} HP` : ''}`, 'sys'); break;
@@ -1535,7 +1548,7 @@
   fetch('card-art/index.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then((j) => {
     cardArt = j || {};
     if (!Object.keys(cardArt).length) return;
-    buildCardList();
+    if (!$('modal-cards').hidden) buildCardList();
     if (state) { renderSide(); renderHand(); }
   }).catch(() => { /* 直接打开 index.html 时读不到，照样用简笔画 */ });
   /** 勾了“使用简笔画卡面”：对局里看这局的规则，没开局时看设置 */
@@ -1543,7 +1556,7 @@
   const artUrl = (k) => (sketchFaces() ? null : cardArt[String(k.no).toUpperCase()] || null);
 
   /** 卡面。card 为 null 时画一张看不见的卡（灰色问号）；vis 在右上角贴一张隐藏/公开贴纸（出牌、得卡的弹出展示不贴） */
-  function cardEl(card, { big = false, cls = '', vis = null } = {}) {
+  function cardEl(card, { big = false, cls = '', vis = null, lazy = false } = {}) {
     if (card === null) {
       const b = document.createElement('div');
       b.className = `card back${big ? ' big' : ''}${cls ? ' ' + cls : ''}`;
@@ -1560,7 +1573,7 @@
     if (img) {
       // 有卡面图：图铺满整张卡，编号和卡名浮在上面
       d.classList.add('has-img');
-      d.innerHTML = `<img class="art-img" src="${img}" alt="" draggable="false"><span class="no">${k.no}</span><span class="nm">${nm}</span>`;
+      d.innerHTML = `<img class="art-img"${lazy && !window.fafArt ? ' loading="lazy"' : ''} src="${img}" alt="" draggable="false"><span class="no">${k.no}</span><span class="nm">${nm}</span>`;
     } else {
       const art = typeof card === 'string' && window.FXQ.Art ? window.FXQ.Art.svg(card) : null;
       d.innerHTML = `<span class="no">${k.no}</span><span class="ic">${k.icon}</span>`
@@ -1981,7 +1994,7 @@
   async function answerAsk(q) {
     noteViewer(q.player);
     if (isRemote(q.player)) return remoteAsk(q.player, q);
-    if (isLLM(q.player)) return think(q.player, () => LLM.answer(state, q));
+    if (isLLM(q.player)) return think(q.player, () => LLM.answer(state, q), () => aiAnswer(q));
     if (!isHuman(q.player)) {
       await sleep(q.kind === 'react' ? 250 : 350);
       return localAI(q.player).answer(state, q);
@@ -2368,6 +2381,8 @@
     freeTimer = setTimeout(hideFreeBanner, 10000);
   }
   function hideFreeBanner() { clearTimeout(freeTimer); const b = $('free-banner'); if (b) b.hidden = true; }
+  /** 换局面时：横幅还开着就当点了 × */
+  function dropBanner() { const b = $('free-banner'); if (b && !b.hidden) { const x = b.querySelector('button.ghost'); if (x) x.click(); else hideFreeBanner(); } }
   /** 除你武器：和免费主义一样的横幅，只有 5 秒；点“使用”算用，点 × 或时间到算不用 */
   function disarmBanner(q) {
     return new Promise((done) => {
@@ -2764,6 +2779,7 @@
       if (max < 1) n = 0;   // 金币付不起 1 步：走 0 步
       else if (isHuman(color)) {
         n = await windAsk(color, max);
+        if (myGen !== gen) return;
         if (!n) { busy = false; renderSide(); return; }
       } else if (isRemote(color)) {
         n = await remoteAsk(color, { kind: 'rollWind', player: color, max });
@@ -2809,12 +2825,13 @@
       let v;
       if (isHuman(color)) {
         v = await ask({ title: `${ICON.whim} ${CN('whim')}`, text: L('选择这次掷骰的点数：', 'Choose the value of this roll:'), choices: E.dieValues(state, color).map((n) => ({ label: String(n), value: n, cls: 'primary big-num' })) });
+        if (myGen !== gen) return;
         if (!v) { busy = false; renderSide(); return; }
       } else if (isRemote(color)) {
         v = await remoteAsk(color, { kind: 'rollWhim', player: color });
         if (myGen !== gen) return;
         if (!v) { busy = false; toSeat(color, { t: 'err', msg: '' }); toGuests({ t: 'idle' }); renderSide(); return; }
-      } else v = isLLM(color) ? await think(color, () => LLM.chooseRoll(state)) : await computerChoice('chooseRoll');
+      } else v = isLLM(color) ? await think(color, () => LLM.chooseRoll(state), () => AI.chooseRoll(state)) : await computerChoice('chooseRoll');
       if (myGen !== gen) return;
       drawDice(v);
       busy = false;
@@ -2876,6 +2893,7 @@
 
   function next() {
     if (role === 'guest') return clientNext();
+    if (flushQueued()) return;
     noteSnap();
     renderSide();
     setHighlights();
@@ -2938,9 +2956,11 @@
 
   // ======================== 聊天与调试命令 ========================
   // 对局记录上面的输入框：普通文字是聊天（局域网里大家都看得见，真AI 也能在对局记录里读到）；
-  // 以 / 开头的是调试命令，只在单机、勾了“调试模式”时能用。
+  // 以 / 开头的是命令：/save /read（单机、热座、联机的房主）、/ban（联机的房主）随时能用；
+  // 改局面的 /back /effect /card /discard /tp 要勾“调试模式”（单机，或联机的房主）。
   let snaps = [];            // 调试模式：每次轮到你、掷骰子之前存一份 {turnNo, round, color, state, live, log}
-  const debugOn = () => !!(state && state.rules.debug && playMode === 'single' && !role);
+  const debugOn = () => !!(state && state.rules.debug && role !== 'guest' && playMode !== 'hotseat');
+  const canBan = () => role === 'host' || debugOn();
   /** 谁在说话：局域网是本机玩家；单机是你；热座是当前（或最近操作的）真人 */
   function chatColor() {
     if (!state) return null;
@@ -2954,9 +2974,9 @@
   function renderChat() {
     const inp = $('chat-input');
     inp.disabled = !state || !inGame;
-    inp.placeholder = !state ? '' : debugOn()
-      ? L('说点什么，或输入命令：/back /effect /card /discard /tp', 'Say something, or a command: /back /effect /card /discard /tp')
-      : L('说点什么，按回车发送', 'Say something, press Enter to send');
+    const cmds = (debugOn() ? '/back /effect /card /discard /tp ' : '') + '/save /read' + (canBan() ? ' /ban' : '');
+    inp.placeholder = !state ? '' : role === 'guest' ? L('说点什么，按回车发送', 'Say something, press Enter to send')
+      : L(`说点什么，或输入命令：${cmds}`, `Say something, or a command: ${cmds}`);
   }
   const sayLine = (c, text) => log(`💬 ${c ? who(c) : L('旁观', 'Spectator')}${L('：', ': ')}${escH(text)}`, 'say');
   /** 调试模式：轮到你、还没出卡掷骰时存一份，/back 回到这里 */
@@ -2994,19 +3014,11 @@
     if (n > list.length) throw { zh: `最多只能回溯 ${list.length} 回合`, en: `You can go back at most ${list.length} turn${list.length === 1 ? '' : 's'}` };
     const k = list.length - n, snap = list[k];
     snaps.length = k + 1;
-    gen++;
-    busy = false;
-    selCard = null;
-    waitingRemote = null;
-    if (targeting) endTargeting(null);
-    storeView = false;
-    storeGains = null;
-    closeAsk();
-    $('modal-ask').hidden = true;
-    thinking = null;
-    if (computerWorker && computerWorker.cancel) computerWorker.cancel();
-    $('dice').classList.remove('rolling');
+    haltFlow();
+    // 座位现在是谁在下不跟着回溯（有人退出、回来、被踢出）
+    const now = Object.fromEntries(state.players.map((p) => [p.color, p.type]));
     state = E.clone(snap.state);
+    state.players.forEach((p) => { p.type = now[p.color]; });
     snap.live = state;
     lastDice = null;
     $('log').innerHTML = snap.log;
@@ -3015,27 +3027,222 @@
     renderMarks();
     return snap;
   }
+  /** 停下正在进行的一切（动画、提问、计算、等人），准备换一个局面 */
+  function haltFlow() {
+    gen++;
+    busy = false;
+    selCard = null;
+    waitingRemote = null;
+    queuedAct = null;
+    readyQ.clear();
+    if (pendingAsk) settleAsk(null);
+    if (targeting) endTargeting(null);
+    storeView = false;
+    storeGains = null;
+    closeAsk();
+    dropBanner();
+    closePreview();
+    $('modal-ask').hidden = true;
+    closeModal('modal-win');
+    winHeld = false;
+    if (thinkStop) thinkStop();
+    thinking = null;
+    if (computerWorker && computerWorker.cancel) computerWorker.cancel();
+    $('dice').classList.remove('rolling');
+  }
+
+  // ---------- /save、/read：存在这个浏览器里 ----------
+  const SAVE_KEY = 'fxq.save.';
+  const MAX_SAVES = 20;
+  /** 全部存档，新的在前 */
+  function allSaves() {
+    const out = [];
+    try {
+      for (let k = 0; k < localStorage.length; k++) {
+        const key = localStorage.key(k);
+        if (!key.startsWith(SAVE_KEY)) continue;
+        try { const s = JSON.parse(localStorage.getItem(key)); if (s && s.state && Array.isArray(s.state.players)) out.push({ ...s, name: key.slice(SAVE_KEY.length) }); } catch (e) { /* 坏掉的不算 */ }
+      }
+    } catch (e) { /* 浏览器不给存 */ }
+    return out.sort((a, b) => b.at - a.at);
+  }
+  const saveName = (v) => String(v || '').replace(/[<>&"'`]/g, '').trim().slice(0, 20);
+  function saveGame(name) {
+    const saves = allSaves();
+    if (saves.length >= MAX_SAVES && !saves.some((s) => s.name === name)) throw { zh: `已经有 ${MAX_SAVES} 份存档，用已有的名字覆盖：${saves.map((s) => s.name).join('、')}`, en: `There are already ${MAX_SAVES} saves; overwrite one of these names: ${saves.map((s) => s.name).join(', ')}` };
+    const pids = { ...awaySeat };
+    Object.entries(seatOf).forEach(([c, pid]) => { pids[pid] = c; });
+    const s = {
+      v: E.VERSION, at: Date.now(), round: state.round, me: chatColor(), rid: room.id, pids, names: { ...gameNames }, state, dice: lastDice, llm: LLM.exportSeats(),
+      log: [...$('log').children].slice(0, 400).map((li) => li.outerHTML).join(''),
+    };
+    try { localStorage.setItem(SAVE_KEY + name, JSON.stringify(s)); } catch (e) { throw { zh: '浏览器存不下（空间满了，或者不允许存储）', en: 'The browser can\'t store it (storage is full or blocked)' }; }
+    log(L(`💾 已存档“${escH(name)}”（第 ${s.round} 轮），存在这个浏览器里。用 <span class="cmd">/read ${escH(name)}</span> 读回来`, `💾 Saved as "${escH(name)}" (round ${s.round}) in this browser. Load it with <span class="cmd">/read ${escH(name)}</span>`), 'dbg');
+  }
+  /** 读档时谁坐哪个座位。联机：先按原来的人，再按名字，剩下的人补空座位，再不够就接手电脑的座位 */
+  function readSeats(s, players) {
+    const type = Object.fromEntries(players.map((p) => [p.color, p.type]));
+    const names = { ...s.names };
+    if (!role) {
+      if (playMode === 'single') { const me = type[s.me] ? s.me : players[0].color; players.forEach((p) => { if (p.type === 'human' && p.color !== me) p.type = 'ai'; if (p.color === me) p.type = 'human'; }); }
+      return { names, my: null, seat: {}, away: {} };
+    }
+    const got = {};   // pid -> 颜色
+    const free = (c) => type[c] && !Object.values(got).includes(c);
+    const give = (pick) => room.members.forEach((m) => { if (got[m.pid]) return; const c = pick(m); if (c && free(c)) got[m.pid] = c; });
+    if (s.rid === room.id) give((m) => (m.host ? s.me : s.pids[m.pid]));
+    give((m) => E.ORDER.find((c) => type[c] === 'human' && names[c] === m.name && free(c)));
+    give((m) => (m.host ? s.me : null));
+    give(() => E.ORDER.find((c) => type[c] === 'human' && free(c)));
+    give(() => E.ORDER.find((c) => type[c] === 'ai' && free(c) && !E.isOut(s.state, c)));
+    if (room.members.some((m) => !got[m.pid])) throw { zh: `这份存档只有 ${players.length} 个座位，房间里的人坐不下`, en: `This save has only ${players.length} seats, not enough for everyone in the room` };
+    players.forEach((p) => { if (p.type === 'human') p.type = 'ai'; });
+    const seat = {}, away = {};
+    let my = null;
+    room.members.forEach((m) => {
+      const c = got[m.pid], p = players.find((x) => x.color === c);
+      names[c] = m.name;
+      if (m.left) { away[m.pid] = c; p.type = 'ai'; return; }
+      p.type = 'human';
+      if (m.host) my = c; else seat[c] = m.pid;
+    });
+    return { names, my, seat, away };
+  }
+  function readGame(name) {
+    const saves = allSaves();
+    if (!saves.length) throw { zh: '还没有存档，先用 /save 存一份', en: 'No saves yet; make one with /save' };
+    const s = name ? saves.find((x) => x.name === name) : saves[0];
+    if (!s) throw { zh: `没有叫“${name}”的存档。现有：${saves.map((x) => x.name).join('、')}`, en: `No save named "${name}". Saves: ${saves.map((x) => x.name).join(', ')}` };
+    const st = E.clone(s.state);
+    const seats = readSeats(s, st.players);
+    // 存档里的真AI：这台设备上还能用的接着下，不能用的换成电脑
+    const c0 = LLM.getCfg();
+    const lost = [];
+    const llm = (s.llm || []).filter((x) => {
+      const p = st.players.find((q) => q.color === x.color);
+      if (!p || p.type !== 'llm') return false;
+      if (c0.models.some((m) => m.id === x.model) && (c0.key || (LLM.isLocal && LLM.isLocal(x.model)))) return true;
+      lost.push(x.color);
+      return false;
+    });
+    st.players.forEach((p) => { if (p.type === 'llm' && !llm.some((x) => x.color === p.color)) p.type = 'ai'; });
+    st.levels = { ...Object.fromEntries(st.players.map((p) => [p.color, 'normal'])), ...st.levels };
+    if (playMode === 'hotseat') { st.rules.hidden = false; st.rules.debug = false; }
+    haltFlow();
+    queued = [];
+    state = st;
+    gameNames = seats.names;
+    seatOf = seats.seat;
+    awaySeat = seats.away;
+    myColor = seats.my;
+    LLM.restoreSeats(llm);
+    viewerColor = null;
+    const h = st.players.find((p) => p.type === 'human');
+    noteViewer(myColor || (h ? h.color : null));
+    snaps = [];
+    lastDice = s.dice === undefined ? null : s.dice;
+    $('log').innerHTML = s.log || '';
+    logSeq = Math.max(logSeq, ...[...$('log').children].map((li) => Number(li.dataset.seq) || 0));
+    clearGhost();
+    createPieces();
+    renderMarks();
+    renderChat();
+    const when = new Date(s.at).toLocaleString(EN() ? 'en' : 'zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    log(L(`📂 已读取存档“${escH(s.name)}”（${when} 存的，第 ${s.round} 轮）${s.v !== E.VERSION ? `。存档来自 v${escH(s.v)}，规则可能有变化` : ''}`, `📂 Loaded "${escH(s.name)}" (saved ${when}, round ${s.round})${s.v !== E.VERSION ? `. It was made in v${escH(s.v)}; rules may have changed` : ''}`), 'dbg');
+    if (lost.length) log(L(`${lost.map(who).join('、')} 原来的真AI 现在用不了，换成普通电脑`, `The Real AI of ${lost.map(who).join(', ')} isn't available now; a Normal computer plays instead`), 'sys');
+    if (role === 'host') {
+      tellGuests(`📂 房主读取了存档，回到第 ${s.round} 轮`, `📂 The host loaded a save: back to round ${s.round}`);
+      syncAll();
+    }
+    next();
+  }
+
+  // ---------- /ban：踢出玩家 ----------
+  let queued = [];           // 正在结算时输入的 /ban、/save：这一步结束后再做
+  /** 做完排队的命令；开始了一个新行动就返回 true */
+  function flushQueued() {
+    if (busy || !state || !inGame) return false;
+    for (const q of queued.filter((x) => x.save)) { try { saveGame(q.save); } catch (err) { cmdFail(`💾 ${escH(q.save)}`, err); } }
+    queued = queued.filter((x) => x.ban && !E.isOut(state, x.ban) && playerOf(x.ban).type === 'ai');
+    if (!queued.length || !['start', 'roll', 'move'].includes(state.phase)) return false;
+    const c = queued.shift().ban;
+    if (targeting) endTargeting(null);
+    closeAsk();
+    runAction({ type: 'ban', color: c });
+    return true;
+  }
+  function banPlayer(arg) {
+    const c = E.colorOf(arg);
+    if (!c) throw { zh: arg ? `“${arg}”不是颜色，写 r、b、y、g` : '要写颜色：/ban r、b、y、g', en: arg ? `"${arg}" is not a color; use r, b, y or g` : 'Give a color: /ban r, b, y or g' };
+    const p = playerOf(c);
+    if (!p) throw { zh: '这个颜色没有参加对局', en: 'That color is not in this game' };
+    if (state.phase === 'over') throw { zh: '对局已经结束了', en: 'The game is over' };
+    if (role ? c === myColor : p.type === 'human') throw { zh: '不能踢自己', en: 'You can\'t remove yourself' };
+    const away = Object.keys(awaySeat).find((pid) => awaySeat[pid] === c);
+    const pid = seatOf[c] || away;
+    if (p.type !== 'ai' || pid) {
+      // 真人、真AI、外部玩家：换成电脑；退出了还没回来的人：不能再回来
+      const wasLLM = p.type === 'llm';
+      p.type = 'ai';
+      state.levels = { ...state.levels, [c]: (state.levels || {})[c] || 'normal' };
+      if (wasLLM) { LLM.dropSeat(c); if (thinking === c && thinkStop) thinkStop(); }
+      delete seatOf[c];
+      if (away) delete awaySeat[away];
+      if (pid) NET.kick(pid).catch((e) => log(L('踢人没成功：', 'Couldn\'t remove them: ') + escH(netErr(e)), 'bad'));
+      log(L(`🚫 ${who(c)} 被房主踢出，由电脑代打`, `🚫 The host removed ${who(c)}; the computer plays for them`), 'sys');
+      if (role === 'host') tellGuests(`🚫 ${NAME(c)} 被房主踢出，由电脑代打`, `🚫 The host removed ${NAME(c)}; the computer plays for them`);
+      seatToComputer(c);
+      return;
+    }
+    if (E.isOut(state, c)) throw { zh: '这名玩家已经不在对局里了', en: 'That player is already out' };
+    if (!queued.some((x) => x.ban === c)) queued.push({ ban: c });
+    if (busy || !flushQueued()) log(L(`🚫 ${who(c)} 会在这一步结束后被淘汰`, `🚫 ${who(c)} will be eliminated when this step ends`), 'dbg');
+  }
+  /** 一个座位换成电脑以后：没答的问题、没做的操作由电脑接着来 */
+  function seatToComputer(c) {
+    if (queuedAct && queuedAct.c === c) queuedAct = null;
+    if (pendingAsk && pendingAsk.c === c) settleAsk(aiAnswer(pendingAsk.q));
+    if (role === 'host') toGuests({ t: 'meta', meta: hostMeta() });
+    if (waitingRemote === c && !busy) { waitingRemote = null; next(); } else renderSide();
+  }
+
+  function cmdFail(echo, err) {
+    if (!err.zh) { console.error(err); err = { zh: err.message, en: err.message }; }
+    log(`${echo}${L('：', ': ')}${escH(L(err.zh, err.en))}`, 'bad');
+    toast(L(err.zh, err.en));
+    return false;
+  }
   function runCommand(text) {
     const me = chatColor();
     const echo = `🛠 <span class="cmd">${escH(text)}</span>`;
+    if (role === 'guest') return cmdFail(echo, { zh: '只有房主能用命令', en: 'Only the host can use commands' });
+    const own = /^[/／]\s*(save|read|ban)(?:\s+(.*))?$/i.exec(text);
+    if (own) {
+      const cmd = own[1].toLowerCase(), arg = (own[2] || '').trim();
+      try {
+        if (cmd === 'save') {
+          const name = saveName(arg) || '1';
+          if (busy) { queued.push({ save: name }); log(`${echo}${L('：这一步结束后存档', ': it will be saved when this step ends')}`, 'dbg'); } else saveGame(name);
+        } else if (cmd === 'read') readGame(saveName(arg));
+        else if (!canBan()) throw { zh: '/ban 只有联机的房主能用（单机要开调试模式）', en: '/ban is for the host of a room (or Debug Mode in single player)' };
+        else banPlayer(arg);
+      } catch (err) { return cmdFail(echo, err); }
+      return true;
+    }
     if (!debugOn()) {
-      log(`${echo}${L('：', ': ')}${L('调试模式没开，不能用命令（单机开局时在“规则选择”里勾“调试模式”）', 'Debug Mode is off, so commands don\'t work (tick "Debug Mode" in Rule options when starting a single-player game)')}`, 'bad');
-      return false;
+      return cmdFail(echo, { zh: `调试模式没开，现在只能用 /save、/read${canBan() ? '、/ban' : ''}。别的命令要在开局时的“规则选择”里勾“调试模式”`, en: `Debug Mode is off: only /save, /read${canBan() ? ', /ban' : ''} work. For the others, tick "Debug Mode" in Rule options before starting` });
     }
     let r;
     try {
       r = E.debugCmd(state, text, me);
       if (r.res.cmd !== 'back' && (busy || targeting)) throw { zh: '正在结算，等这一步结束再输入（/back 随时能用）', en: 'Something is resolving; wait for it to finish (/back works any time)' };
-    } catch (err) {
-      if (!err.zh) { console.error(err); err = { zh: err.message, en: err.message }; }
-      log(`${echo}${L('：', ': ')}${escH(L(err.zh, err.en))}`, 'bad');
-      toast(L(err.zh, err.en));
-      return false;
-    }
+    } catch (err) { return cmdFail(echo, err); }
+    if (role === 'host') tellGuests(`🛠 房主用了命令 ${text}`, `🛠 The host used ${text}`);
     if (r.res.cmd === 'back') {
       let snap;
-      try { snap = debugBack(r.res.n); } catch (err) { log(`${echo}${L('：', ': ')}${escH(L(err.zh, err.en))}`, 'bad'); toast(L(err.zh, err.en)); return false; }
+      try { snap = debugBack(r.res.n); } catch (err) { return cmdFail(echo, err); }
       log(`⏪ ${L(`回溯 ${r.res.n} 回合：回到第 ${snap.round} 轮 ${who(snap.color)} 掷骰子之前`, `Went back ${r.res.n} turn${r.res.n === 1 ? '' : 's'}: round ${snap.round}, before ${who(snap.color)} rolls`)}`, 'dbg');
+      if (role === 'host') syncAll();
       next();
       return true;
     }
@@ -3048,6 +3255,7 @@
     if (last && last.live === prev && state.phase === 'start' && last.turnNo === state.turnNo) Object.assign(last, { state: E.clone(state), live: state, log: $('log').innerHTML });
     layoutPieces(false);
     syncGhosts();
+    if (role === 'host') syncAll();
     next();
     return true;
   }
@@ -3077,6 +3285,8 @@
     speed = setup.speed;
     gameNames = {};
     seatOf = {};
+    awaySeat = {};
+    queued = [];
     myColor = null;
     if (playMode === 'lan') {
       // 玩家座位用房间成员的名字；房主自己那个座位是本机，其余由客人操作
@@ -3091,7 +3301,7 @@
     LLM.startGame(players.filter((p) => p.type === 'llm').map((p) => ({ color: p.color, model: setup.llmModel[p.color], ctx: (LLM.getCfg().models.find((m) => m.id === setup.llmModel[p.color]) || {}).ctx || 0 })));
     thinking = null;
     viewerColor = null;
-    state = E.createGame({ players, mode: setup.mode, hidden: playMode === 'hotseat' ? false : setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits && setup.mode !== 'faf', ban: setup.ban, sketch: setup.sketch, debug: playMode === 'single' && setup.debug, preview: true });
+    state = E.createGame({ players, mode: setup.mode, hidden: playMode === 'hotseat' ? false : setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits && setup.mode !== 'faf', ban: setup.ban, sketch: setup.sketch, debug: playMode !== 'hotseat' && setup.debug, preview: true });
     state.levels = { ...setup.levels };
     // 大师电脑每局随机一种性格（含常规打法），不公开；其余难度不带偏好
     const styles = Object.keys(window.FXQ.Strategy.STYLES);
@@ -3132,9 +3342,9 @@
       + (hidden ? '开局、宝箱、到达终点、补偿得到的卡别人看不见（🔒），其余得到的卡公开（👁）。' : ''), 'sys');
     players.filter((p) => p.type === 'llm').forEach((p) => log(`🤖 ${who(p.color)} 由真AI 控制：${escH(llmLine(p))}`, 'sys'));
     }
-    if (state.rules.debug) log(L('🛠 调试模式：在对局记录上面的输入框里输命令。/back (回合数) 回到你掷骰子之前；/effect (颜色或飞机) [卡片] (轮数) 加效果；/card (颜色) [卡片] (张数) and …… 给卡；/discard (颜色) [第几张,……|all] 弃牌；/tp [飞机] [格子] 传送。卡片写编号（7、B5），颜色写 r/b/y/g（不写就是你自己），飞机写 r1~g4，灵魂出窍的灵魂加 s（r1s）。',
+    if (state.rules.debug && role !== 'guest') log(L('🛠 调试模式：在对局记录上面的输入框里输命令。/back (回合数) 回到你掷骰子之前；/effect (颜色或飞机) [卡片] (轮数) 加效果；/card (颜色) [卡片] (张数) and …… 给卡；/discard (颜色) [第几张,……|all] 弃牌；/tp [飞机] [格子] 传送。卡片写编号（7、B5），颜色写 r/b/y/g（不写就是你自己），飞机写 r1~g4，灵魂出窍的灵魂加 s（r1s）。',
       '🛠 Debug Mode: type commands in the box above the game log. /back (turns) goes back to before you roll; /effect (color or plane) [card] (rounds) adds an effect; /card (color) [card] (count) and … gives cards; /discard (color) [position,…|all] discards; /tp [plane] [cell] teleports. Cards are ids (7, B5); colors are r/b/y/g (leave it out for yourself); planes are r1–g4, add s for a Soul Projection ghost (r1s).'), 'dbg');
-    if (role) log(L(`🌐 ${onWeb() ? '联机' : '局域网'}对局：${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join('、')}。你是 ${who(myColor)}。`, `🌐 ${onWeb() ? 'Online' : 'LAN'} game: ${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join(', ')}. You are ${who(myColor)}.`), 'sys');
+    if (role) log(L(`🌐 ${netKind === 'net' ? '互联网' : '局域网'}对局：${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join('、')}。你是 ${who(myColor)}。`, `🌐 ${netKind === 'net' ? 'Online' : 'LAN'} game: ${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join(', ')}. You are ${who(myColor)}.`), 'sys');
   }
 
   // ======================== 弹窗 ========================
@@ -3153,7 +3363,7 @@
     askHeld = false;
     $('modal-ask').hidden = false;
   }
-  function showWin() {
+  function popWin() {
     if (covered()) { winHeld = true; return; }
     winHeld = false;
     openModal('modal-win');
@@ -3182,6 +3392,7 @@
       $('confirm-text').textContent = text;
       $('confirm-yes').textContent = yes;
       $('confirm-no').textContent = no;
+      $('confirm-no').hidden = !no;
       const done = (v) => { $('modal-confirm').hidden = true; $('confirm-yes').onclick = null; $('confirm-no').onclick = null; resolve(v); };
       $('confirm-yes').onclick = () => done(true);
       $('confirm-no').onclick = () => done(false);
@@ -3288,7 +3499,7 @@
       E.ORDER.forEach((c) => { if (c !== 'red' && setup.seats[c] === 'human') setup.seats[c] = 'ai'; });
     }
     if (lan && !guest) autoAssign();
-    $('setup-title').textContent = lan ? (onWeb() ? L(`联机房间 ${room.id}`, `Online room ${room.id}`) : L(`局域网房间 ${room.id}`, `LAN room ${room.id}`)) : playMode === 'single' ? L('单机游戏', 'Single player') : L('热座模式', 'Hot seat');
+    $('setup-title').textContent = lan ? (netKind === 'net' ? L(`互联网房间 ${room.id}`, `Online room ${room.id}`) : L(`局域网房间 ${room.id}`, `LAN room ${room.id}`)) : playMode === 'single' ? L('单机游戏', 'Single player') : L('热座模式', 'Hot seat');
     const rows = $('setup-rows');
     rows.innerHTML = '';
     E.ORDER.forEach((c) => {
@@ -3358,12 +3569,12 @@
     $('opt-ban').disabled = guest;
     $('opt-sketch').checked = !!S.sketch;
     $('opt-sketch').disabled = guest;
-    // 调试模式只有单机能开
-    const solo = playMode === 'single';
-    if (!solo) setup.debug = false;
-    $('opt-debug').checked = solo && !!setup.debug;
-    $('opt-debug').disabled = !solo;
-    $('opt-debug-note').textContent = solo ? L('在对局记录上面的输入框里输斜杠命令：回溯、加效果、给卡、弃牌、传送', 'Type slash commands in the box above the game log: go back, add effects, give or discard cards, teleport') : L('只有单机能开', 'Single player only');
+    // 调试模式：单机、联机的房主能开；热座不能
+    if (hot) setup.debug = false;
+    $('opt-debug').checked = !hot && !!S.debug;
+    $('opt-debug').disabled = guest || hot;
+    $('opt-debug-note').textContent = hot ? L('热座模式不能用', 'Not available in hot seat')
+      : L('在对局记录上面的输入框里输斜杠命令：回溯、加效果、给卡、弃牌、传送', 'Type slash commands in the box above the game log: go back, add effects, give or discard cards, teleport') + (lan ? L('。只有房主能用命令', '. Only the host can use commands') : '');
     rulesSummary();
     $('opt-speed').disabled = guest;
     $('btn-llm').hidden = guest;
@@ -3397,11 +3608,15 @@
     $('lobby-members').innerHTML = room.members.map((m) => {
       const c = colorOfPid(m.pid);
       return `<li>${m.host ? '👑 ' : ''}<b>${escH(m.name)}</b>${m.pid === room.pid ? L('（你）', ' (you)') : ''}${m.online ? '' : ` <span class="muted">${L('掉线', 'offline')}</span>`}`
-        + (c ? ` <span class="seat-dot" style="--pc:${B.HEX[c]};--pt:${TEXT[c]}">${DEFAULT_NAME(c)}</span>` : ` <span class="muted">${L('还没有座位', 'no seat yet')}</span>`) + '</li>';
+        + (c ? ` <span class="seat-dot" style="--pc:${B.HEX[c]};--pt:${TEXT[c]}">${DEFAULT_NAME(c)}</span>` : ` <span class="muted">${L('还没有座位', 'no seat yet')}</span>`)
+        + (role === 'host' && !m.host ? ` <button class="ghost kick" data-pid="${escH(m.pid)}">${L('踢出', 'Remove')}</button>` : '') + '</li>';
     }).join('');
-    const url = netInfo && netInfo.lan && netInfo.lan[0] ? (/^(localhost|127\.|\[::1\])/.test(location.hostname) ? netInfo.lan[0] : location.origin) : location.origin;
+    $('lobby-members').querySelectorAll('.kick').forEach((b) => {
+      b.onclick = async () => { b.disabled = true; try { await NET.kick(b.dataset.pid); } catch (e) { $('setup-error').textContent = netErr(e); b.disabled = false; } };
+    });
+    const url = netKind === 'net' ? (onWeb() ? location.origin : (netInfo && netInfo.online) || '') : netInfo && netInfo.lan && netInfo.lan[0] ? (/^(localhost|127\.|\[::1\])/.test(location.hostname) ? netInfo.lan[0] : location.origin) : location.origin;
     $('lobby-hint').innerHTML = role === 'host'
-      ? onWeb() ? L(`把房间号 <b>${escH(room.id)}</b> 发给朋友。朋友打开 <b>${escH(url)}</b>，选“联机”，输入房间号加入（最多 4 人）。“玩家”座位数要和房间人数一样。你关掉页面或断线超过 30 秒，房间就会解散。`, `Send room number <b>${escH(room.id)}</b> to your friends. They open <b>${escH(url)}</b>, choose "Online game" and enter it (4 players at most). The number of "Player" seats must equal the number of people in the room. The room closes if you leave the page or stay offline for over 30 seconds.`)
+      ? netKind === 'net' ? L(`把房间号 <b>${escH(room.id)}</b> 发给朋友。朋友打开 <b>${escH(url)}</b>（或者用自己电脑上同版本的游戏），选“互联网联机”，输入房间号加入（最多 4 人）。“玩家”座位数要和房间人数一样。你关掉页面或断线超过 30 秒，房间就会解散。`, `Send room number <b>${escH(room.id)}</b> to your friends. They open <b>${escH(url)}</b> (or the same version of the game on their own computer), choose "Online game" and enter it (4 players at most). The number of "Player" seats must equal the number of people in the room. The room closes if you leave the page or stay offline for over 30 seconds.`)
         : L(`别的设备连同一个 Wi‑Fi，用浏览器打开 <b>${escH(url)}</b>，选“局域网联机”，点房间 <b>${escH(room.id)}</b> 加入（最多 4 人）。“玩家”座位数要和房间人数一样。`, `Other devices on the same Wi‑Fi open <b>${escH(url)}</b> in a browser, choose "LAN game" and tap room <b>${escH(room.id)}</b> (4 players at most). The number of "Player" seats must equal the number of people in the room.`)
       : L('等房主设置规则、开始游戏…', 'Waiting for the host to set the rules and start…');
     // 每个玩家座位上是谁：房主可以用下拉框换人
@@ -3448,7 +3663,7 @@
   function sendLobby() {
     if (role !== 'host' || inGame) return;
     NET.send('all', {
-      t: 'lobby', mode: setup.mode, hidden: setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits, ban: setup.ban, sketch: setup.sketch, speed: setup.speed, seats: { ...setup.seats }, assign: { ...assign },
+      t: 'lobby', mode: setup.mode, hidden: setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits, ban: setup.ban, sketch: setup.sketch, debug: setup.debug, speed: setup.speed, seats: { ...setup.seats }, assign: { ...assign },
       levels: { ...setup.levels },
       models: Object.fromEntries(E.ORDER.map((c) => [c, setup.seats[c] === 'llm' ? LLM.shortName(setup.llmModel[c]) : ''])),
     });
@@ -3461,7 +3676,7 @@
       if (id === 'opt-traits') setup.traits = $(id).checked;
       if (id === 'opt-ban') setup.ban = $(id).checked;
       if (id === 'opt-sketch') setup.sketch = $(id).checked;
-      if (id === 'opt-debug') setup.debug = playMode === 'single' && $(id).checked;
+      if (id === 'opt-debug') setup.debug = playMode !== 'hotseat' && $(id).checked;
       rulesSummary();
       if (id === 'opt-speed') setup.speed = Number($(id).value);
       sendLobby();
@@ -3497,7 +3712,7 @@
     if (setup.mode !== 'faf') setup.traits = $('opt-traits').checked;
     setup.ban = $('opt-ban').checked;
     setup.sketch = $('opt-sketch').checked;
-    setup.debug = playMode === 'single' && $('opt-debug').checked;
+    setup.debug = playMode !== 'hotseat' && $('opt-debug').checked;
     if (playMode === 'lan') {
       try { await NET.start(); } catch (e) { $('setup-error').textContent = netErr(e); return; }
     }
@@ -3666,13 +3881,14 @@
       document.querySelectorAll('#opt-mode button').forEach((x) => x.classList.toggle('on', x === b));
       traitOption(setup, false);
       rulesSummary();
+      sendLobby();
     };
   });
   $('btn-new').onclick = async () => {
     if (inGame && state && state.phase !== 'over') {
       const text = role === 'host' ? L('你是房主：退出后房间解散，所有人的这局都会结束。', 'You are the host: leaving closes the room and ends the game for everyone.')
-        : role === 'guest' ? L('退出房间后，你的座位由电脑代打。', 'After you leave, the computer plays your seat.')
-          : L('这局还没下完，退出后不能接着下。', 'This game isn\'t finished; you can\'t come back to it.');
+        : role === 'guest' ? L('退出房间后，你的座位由电脑代打。对局还在时，可以从联机页面回来。', 'After you leave, the computer plays your seat. While the game is still on, you can come back from the join page.')
+          : L('这局还没下完。想以后接着下，先在对局记录的输入框里输 /save 存档。', 'This game isn\'t finished. To continue it later, type /save in the game log box first.');
       const v = await confirmBox(L('返回到主菜单？', 'Back to the main menu?'), text, L('退出', 'Leave'), L('取消', 'Cancel'));
       if (!v) return;
     }
@@ -3707,23 +3923,20 @@
   }
   function refreshMenu() {
     const web = onWeb();
-    document.querySelectorAll('.net-title').forEach((n) => {
-      n.dataset.zh = web ? '联机' : '局域网联机';
-      n.dataset.en = web ? 'Online game' : 'LAN game';
-      n.textContent = L(n.dataset.zh, n.dataset.en);
-    });
-    $('room-lan').hidden = web;
-    $('room-code').hidden = !web;
+    const needBat = L('要在电脑上用“启动游戏.bat”打开游戏，才能联机', 'Open the game with "启动游戏.bat" on a computer to play with others');
     $('llm-local').hidden = web;
-    $('menu-lan').disabled = !netInfo;
-    $('menu-lan-sub').textContent = web ? L('建一个房间，把房间号发给朋友一起玩', 'Open a room and send its number to your friends') : netInfo ? L('同一个 Wi‑Fi 里的手机、平板、电脑一起玩', 'Phones, tablets and computers on the same Wi‑Fi play together')
-      : L('要在电脑上用“启动游戏.bat”打开游戏，才能联机', 'Open the game with "启动游戏.bat" on a computer to play over LAN');
+    $('menu-lan').disabled = !netInfo || web;
+    $('menu-lan-sub').textContent = web ? L('只有电脑上的本地版能用', 'Only in the version installed on a computer') : netInfo ? L('同一个 Wi‑Fi 里的手机、平板、电脑一起玩', 'Phones, tablets and computers on the same Wi‑Fi play together') : needBat;
+    $('menu-net').disabled = !netInfo;
+    $('menu-net-sub').textContent = netInfo ? L('不在一起也能玩：建一个房间，把房间号发给朋友', 'Play from anywhere: open a room and send its number to your friends') : needBat;
+    $('menu-version').textContent = 'v' + E.VERSION + (web ? ' online' : '');
   }
   document.querySelectorAll('#modal-menu .menu-btn[data-play]').forEach((b) => {
     b.onclick = () => {
       closeModal('modal-menu');
       playMode = b.dataset.play;
       role = null;
+      if (playMode === 'net') { playMode = 'lan'; netKind = 'net'; } else netKind = 'lan';
       if (playMode === 'lan') openRooms(); else openSetup();
     };
   });
@@ -3736,14 +3949,41 @@
   $('net-nick').value = (() => { try { return localStorage.getItem('fxq.nick') || ''; } catch (e) { return ''; } })();
   $('net-nick').addEventListener('input', () => { try { localStorage.setItem('fxq.nick', cleanName($('net-nick').value)); } catch (e) { /* 存不了 */ } });
   function openRooms() {
+    const web = netKind === 'net';
+    NET.use(netKind, onWeb());
     $('rooms-error').textContent = '';
-    const url = netInfo && netInfo.lan && netInfo.lan[0];
-    $('net-lan').innerHTML = url ? L(`别的设备连同一个 Wi‑Fi，用浏览器打开 <b>${escH(/^(localhost|127\.|\[::1\])/.test(location.hostname) ? url : location.origin)}</b> 就能加入。`, `Other devices on the same Wi‑Fi can join by opening <b>${escH(/^(localhost|127\.|\[::1\])/.test(location.hostname) ? url : location.origin)}</b> in a browser.`) : '';
+    $('rooms-title').textContent = web ? L('互联网联机', 'Online game') : L('局域网联机', 'LAN game');
+    $('room-lan').hidden = web;
+    $('room-code').hidden = !web;
+    const url = !web && netInfo && netInfo.lan && netInfo.lan[0];
+    $('net-lan').innerHTML = web ? L('新建房间后把房间号发给朋友，或者输入朋友给你的房间号。网页版和电脑上的本地版可以在同一个房间里，版本要一样。', 'Open a room and send its number to your friends, or enter the number a friend gave you. The website and the version on a computer can share a room; the versions must match.') : url ? L(`别的设备连同一个 Wi‑Fi，用浏览器打开 <b>${escH(/^(localhost|127\.|\[::1\])/.test(location.hostname) ? url : location.origin)}</b> 就能加入。`, `Other devices on the same Wi‑Fi can join by opening <b>${escH(/^(localhost|127\.|\[::1\])/.test(location.hostname) ? url : location.origin)}</b> in a browser.`) : '';
     openModal('modal-rooms');
+    refreshSaved();
     clearInterval(roomsTimer);
-    if (onWeb()) return;   // 网站上不列房间，凭房间号加入
+    if (web) return;   // 互联网上不列房间，凭房间号加入
     refreshRooms();
     roomsTimer = setInterval(() => { if ($('modal-rooms').hidden) clearInterval(roomsTimer); else refreshRooms(); }, 2000);
+  }
+  /** 以前作为客人进过、现在还在的房间：点一下回去 */
+  async function refreshSaved() {
+    const box = $('room-back');
+    const kind = netKind;
+    box.hidden = true;
+    const list = [];
+    await Promise.all(NET.saved().filter((r) => r.kind === kind).map(async (r) => {
+      try { list.push({ ...r, ...await NET.check(r.token) }); } catch (e) { if (NET.isGone(e)) NET.dropSaved(r.token); }
+    }));
+    if (kind !== netKind) return;
+    const l = box.querySelector('.room-list');
+    l.innerHTML = '';
+    list.forEach((r) => {
+      const b = document.createElement('button');
+      b.className = 'room-item';
+      b.innerHTML = `<b>${L('房间', 'Room')} ${escH(r.id)}</b><span>${escH(r.name)}</span><span class="ok">${L('回到房间', 'Go back')}</span>`;
+      b.onclick = () => enterRoom('guest', r);
+      l.appendChild(b);
+    });
+    box.hidden = !list.length;
   }
   async function refreshRooms() {
     const box = $('room-list');
@@ -3771,7 +4011,10 @@
     try { enterRoom('host', await NET.create(nickOf())); } catch (e) { $('rooms-error').textContent = netErr(e); }
   };
   async function joinRoom(id) {
-    try { enterRoom('guest', await NET.join(id, nickOf())); } catch (e) { $('rooms-error').textContent = netErr(e); if (!onWeb()) refreshRooms(); }
+    // 以前就在这个房间里：回到原来的座位
+    const old = NET.saved().find((r) => r.kind === netKind && r.id === id);
+    if (old) { try { const r = await NET.check(old.token); enterRoom('guest', { ...r, token: old.token }); return; } catch (e) { if (NET.isGone(e)) NET.dropSaved(old.token); } }
+    try { enterRoom('guest', await NET.join(id, nickOf())); } catch (e) { $('rooms-error').textContent = netErr(e); if (netKind === 'lan') refreshRooms(); }
   }
   /** 进入房间：连上服务器的消息通道，打开设置窗口（房主可改、客人只读） */
   function enterRoom(kind, r) {
@@ -3781,17 +4024,19 @@
     room = { id: r.id, pid: r.pid, members: [], started: false };
     assign = {};
     seatOf = {};
+    awaySeat = {};
     guestSetup = null;
     netMeta = {};
     myColor = null;
-    NET.remember({ token: r.token, role: kind });
+    NET.remember({ token: r.token, role: kind, kind: netKind });
+    if (kind === 'guest') NET.save({ token: r.token, id: r.id, kind: netKind });
     NET.connect(r.token, {
       room: onRoomInfo,
       // 每次连上（包括断线重连）都向房主要一份完整状态；还没开局时房主不理会
       hello: () => { if (role === 'guest') NET.send('host', { t: 'resync' }); },
       msg: (from, m) => (role === 'host' ? onHostMsg(from, m) : guestRecv(m)),
       left: onLeft,
-      closed: () => { toast(L('房主退出了，房间已解散', 'The host left; the room is closed')); quitToMenu(false); },
+      closed: (why) => { quitToMenu(false, false, why === 'kicked' ? L('你被房主移出了房间', 'The host removed you from the room') : L('房主退出了，房间已解散', 'The host left; the room is closed')); },
       error: (e) => console.warn(e),
     });
     closeModal('modal-rooms');
@@ -3806,26 +4051,34 @@
       if (!$('modal-setup').hidden) renderLobby();
       sendLobby();
     } else if (state) {
+      if (role === 'host') info.members.forEach((m) => { if (awaySeat[m.pid] && m.online && !m.left) seatBack(m.pid); });
       toGuests({ t: 'meta', meta: hostMeta() });
       renderSide();
     }
   }
-  /** 客人退出房间：他的座位由电脑代打 */
+  /** 退出过的客人回来了：座位还给他 */
+  function seatBack(pid) {
+    const c = awaySeat[pid];
+    delete awaySeat[pid];
+    seatOf[c] = pid;
+    playerOf(c).type = 'human';
+    log(L(`🚪 ${who(c)} 回到了房间，接着自己下`, `🚪 ${who(c)} is back and plays again`), 'sys');
+    tellGuests(`🚪 ${NAME(c)} 回到了房间，接着自己下`, `🚪 ${NAME(c)} is back and plays again`);
+  }
+  /** 客人退出房间：他的座位由电脑代打，回来时再还给他 */
   function onLeft(pid) {
     if (role !== 'host' || !inGame || !state) return;
     const c = Object.keys(seatOf).find((k) => seatOf[k] === pid);
     if (!c) return;
     delete seatOf[c];
+    awaySeat[pid] = c;
     playerOf(c).type = 'ai';
     log(L(`🚪 ${who(c)} 退出了房间，由电脑代打`, `🚪 ${who(c)} left the room; the computer plays for them`), 'sys');
-    if (queuedAct && queuedAct.c === c) queuedAct = null;
-    if (pendingAsk && pendingAsk.c === c) settleAsk(aiAnswer(pendingAsk.q));
-    toGuests({ t: 'meta', meta: hostMeta() });
-    toGuests({ t: 'log', zh: `🚪 ${NAME(c)} 退出了房间，由电脑代打`, en: `🚪 ${NAME(c)} left the room; the computer plays for them` });
-    if (waitingRemote === c && !busy) { waitingRemote = null; next(); } else renderSide();
+    tellGuests(`🚪 ${NAME(c)} 退出了房间，由电脑代打`, `🚪 ${NAME(c)} left the room; the computer plays for them`);
+    seatToComputer(c);
   }
-  /** 退出到主菜单：局域网里先退出房间（房主退出就解散） */
-  async function quitToMenu(leave = true, keepBoard = false) {
+  /** 退出到主菜单：联机时先退出房间（房主退出就解散）；why 是要告诉玩家的话 */
+  async function quitToMenu(leave = true, keepBoard = false, why = '') {
     gen++;
     busy = false;
     hostBusy = false;
@@ -3852,9 +4105,13 @@
     guestSetup = null;
     if (state && !keepBoard) renderSide();
     openMenu();
+    if (why) await confirmBox(L('已离开房间', 'You left the room'), why, L('知道了', 'OK'), '');
   }
 
   // ======================== 局域网：房主 ========================
+  const tellGuests = (zh, en) => toGuests({ t: 'log', zh, en });
+  /** 局面不是一步步变的（调试命令、回溯、读档）：整个发给所有客人 */
+  const syncAll = () => Object.values(seatOf).forEach((pid) => sendSync(pid, false, true));
   /** 发给客人的座位信息：谁在下、真AI 模型、掉没掉线 */
   function hostMeta() {
     const m = {};
@@ -3865,10 +4122,10 @@
     return m;
   }
   /** 整个对局状态发给一个客人（开局、他重新连上时） */
-  function sendSync(pid, fresh = false) {
+  function sendSync(pid, fresh = false, reset = false) {
     if (!inGame || !state) return;
     const c = Object.keys(seatOf).find((k) => seatOf[k] === pid) || null;
-    NET.send(pid, { t: 'sync', state, names: gameNames, meta: hostMeta(), you: c, speed, fresh, dice: lastDice, busy, thinking });
+    NET.send(pid, { t: 'sync', state, names: gameNames, meta: hostMeta(), you: c, speed, fresh, reset, dice: lastDice, busy, thinking });
     if (pendingAsk && pendingAsk.c === c) NET.send(pid, { t: 'ask', id: pendingAsk.id, q: pendingAsk.q });
   }
   function onHostMsg(from, m) {
@@ -3928,6 +4185,15 @@
   let lastAskId = 0;         // 断线重连后房主会把没答的问题再发一次：同一个问题只答一次
   async function guestRecv(m) {
     if (m && m.t === 'chat') { if (role === 'guest' && state && typeof m.text === 'string') sayLine(E.ORDER.includes(m.c) ? m.c : null, m.text.slice(0, 200)); return; }   // 聊天不用排队，马上显示
+    // 房主换了局面（回溯、读档）：之前没处理完的消息作废，正开着的提问关掉
+    if (m && m.t === 'sync' && m.reset) {
+      inbox.length = 0;
+      if (targeting) endTargeting(null);
+      closeAsk();
+      dropBanner();
+      closePreview();
+      await new Promise((r) => setTimeout(r));
+    }
     inbox.push(m);
     if (inboxBusy) return;
     inboxBusy = true;
@@ -3968,8 +4234,9 @@
         clearGhost();
         createPieces();
         renderMarks();
+        renderChat();
         if (m.fresh) { $('log').innerHTML = ''; logIntro(); }
-        else {
+        else if (!m.reset || fresh) {
           // 刷新页面后重新连上：之前的对局记录在这台设备上没有了
           if (fresh) $('log').innerHTML = '';
           log(fresh ? L('🔄 已重新连上房主，回到对局（之前的对局记录看不到了）', '🔄 Reconnected to the host and back in the game (earlier log lines are gone)') : L('🔄 已重新连上房主', '🔄 Reconnected to the host'), 'sys');
@@ -4012,7 +4279,7 @@
         break;
       case 'think': thinking = m.c || null; if (state && inGame) renderSide(); break;
       case 'meta': netMeta = m.meta || netMeta; if (state && inGame) renderSide(); break;
-      case 'log': if (inGame) log(EN() ? m.en : m.zh, 'sys'); break;
+      case 'log': if (inGame) log(escH(EN() ? m.en : m.zh), 'sys'); break;
       default:
     }
   }
@@ -4031,6 +4298,7 @@
     }
   }
 
+  // 打开“卡片”时才生成：98 张卡图共 13 MB，一进页面就下载会把联机的消息挤在后面
   function buildCardList() {
     const box = $('card-list');
     box.innerHTML = '';
@@ -4053,7 +4321,7 @@
       row.appendChild(p);
       grid.appendChild(row);
     };
-    E.CARD_IDS.forEach((id) => addRow({ ...E.CARDS[id], id }, cardEl(id)));
+    E.CARD_IDS.forEach((id) => addRow({ ...E.CARDS[id], id }, cardEl(id, { lazy: true })));
   }
 
   function showWin() {
@@ -4066,7 +4334,7 @@
     $('win-ranks').innerHTML = state.ranks.map((rc, k) =>
       `<li style="--pc:${B.HEX[rc]};--pt:${TEXT[rc]}"><span class="medal">${MEDAL[k] || k + 1}</span><i></i><b>${NAME(rc)}</b><small>${typeLabel(rc)}${seatKind(rc).startsWith('llm') ? ' · ' + escH(seatModel(rc)) : ''}${E.isDead(state, rc) ? L(' · 💀 失败', ' · 💀 out') : state.planes[rc].every((p) => p === E.FINISH) ? L(' · 全部到达终点', ' · all planes home') : L(' · 活到最后', ' · last one standing')}</small></li>`).join('');
     $('win-again').textContent = role ? L('返回到主菜单', 'Main menu') : L('再来一局', 'Play again');
-    showWin();
+    popWin();
   }
 
   // ---------- 触屏：点一下带说明（title）的东西，弹出说明；再点别处收起 ----------
@@ -4143,7 +4411,7 @@
   /** 切换语言：页面文字、棋盘标记、侧栏、卡片一览、设置窗口都重画；已写进对局记录的不改 */
   function relang() {
     applyStatic();
-    buildCardList();
+    if (!$('modal-cards').hidden) buildCardList();
     refreshMenu();
     if (!$('modal-rooms').hidden) { openRooms(); }
     if (!state) return;
@@ -4167,7 +4435,6 @@
   applyStatic();
   drawBoard();
   drawDice(null);
-  buildCardList();
   // 先放一个默认对局在背后，让棋盘不空
   state = E.createGame({ players: E.ORDER.map((c) => ({ color: c, type: 'human' })), firstColor: 'red', cards: false });
   createPieces();
@@ -4177,8 +4444,11 @@
     const saved = NET.recall();
     if (saved && saved.token) {
       try {
+        netInfo = await NET.info();
+        netKind = saved.kind === 'net' ? 'net' : 'lan';
+        NET.use(netKind, onWeb());
         const r = await NET.check(saved.token);
-        if (!r.host) { netInfo = await NET.info(); enterRoom('guest', { id: r.id, pid: r.pid, token: saved.token }); return; }
+        if (!r.host) { enterRoom('guest', { id: r.id, pid: r.pid, token: saved.token }); return; }
         await NET.leaveToken(saved.token);
         toast(L('刷新页面后，你建的房间已经解散', 'Your room was closed when the page reloaded'));
       } catch (e) { /* 房间已经没了 */ }
@@ -4187,8 +4457,8 @@
     openMenu();
   })();
 
-  // 主菜单左下角显示版本号
-  { const v = document.getElementById('menu-version'); if (v) v.textContent = 'v' + E.VERSION; }
+  // 主菜单左下角显示版本号（网站上的加 online，见 refreshMenu）
+  { const v = document.getElementById('menu-version'); if (v && !v.textContent) v.textContent = 'v' + E.VERSION; }
 
   // 调试用：控制台里可以 window.FXQ.debug.state 查看
   window.FXQ.debug = {

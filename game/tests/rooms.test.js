@@ -78,6 +78,43 @@ test('客人退出：其他人收到 left；房主退出：房间解散，大家
   assert.throws(() => R.check(b.token), /不在房间/);
 });
 
+test('开局后客人退出：座位留着，能用原来的 token 回来；被踢的不能回来，也不能再加入', () => {
+  const R = createRooms({ grace: 50 });
+  const h = R.create('A', { v: '1', dev: 'd1' }); const hr = fakeRes(); R.connect(h.token, hr);
+  const b = R.join(h.id, 'B', { v: '1', dev: 'd2' }); R.connect(b.token, fakeRes());
+  const c = R.join(h.id, 'C', { v: '1', dev: 'd3' }); const cr = fakeRes(); R.connect(c.token, cr);
+  assert.throws(() => R.join(h.id, 'D', { v: '2', dev: 'd4' }), /版本不同/);
+  assert.throws(() => R.kick(b.token, c.pid), /只有房主/);
+  assert.throws(() => R.kick(h.token, h.pid), /不在房间/);
+  R.kick(h.token, c.pid);
+  assert.ok(cr.last('kicked'));
+  assert.strictEqual(hr.last('left').pid, c.pid);
+  assert.throws(() => R.check(c.token), /不在房间/);
+  assert.throws(() => R.join(h.id, 'C2', { v: '1', dev: 'd3' }), /移出/);
+  R.start(h.token);
+  R.leave(b.token);
+  assert.strictEqual(hr.last('left').pid, b.pid);
+  let m = hr.last('room').members[1];
+  assert.deepStrictEqual([m.left, m.online], [true, false]);
+  assert.strictEqual(R.check(b.token).left, true);
+  R.connect(b.token, fakeRes());
+  m = hr.last('room').members[1];
+  assert.deepStrictEqual([m.pid, m.left, m.online], [b.pid, false, true]);
+  R.leave(b.token);
+  R.kick(h.token, b.pid);
+  assert.throws(() => R.check(b.token), /不在房间/);
+});
+
+test('重发的消息不会转两次', () => {
+  const R = createRooms();
+  const h = R.create('A'); const hr = fakeRes(); R.connect(h.token, hr);
+  const b = R.join(h.id, 'B'); R.connect(b.token, fakeRes());
+  R.send(b.token, 'host', [{ x: 1 }], 5);
+  R.send(b.token, 'host', [{ x: 1 }], 5);
+  R.send(b.token, 'host', [{ x: 2 }], 6);
+  assert.deepStrictEqual(hr.msgs(), [{ x: 1 }, { x: 2 }]);
+});
+
 test('断线后用同一个 token 重连还是原来的人；房主断线超过宽限时间房间解散', async () => {
   const R = createRooms({ grace: 40 });
   const h = R.create('A'); const hr = fakeRes(); R.connect(h.token, hr);

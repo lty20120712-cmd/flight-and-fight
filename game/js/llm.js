@@ -199,6 +199,14 @@
       Promise.resolve().then(() => fetchFn('/api/agent/reset', { method: 'POST', headers: { 'X-FXQ': '1' } })).catch(() => {});
     }
   }
+  /** 存档里的真AI 座位：不含 API key；对话历史不存，读档后从对局记录和前情摘要接着来 */
+  const exportSeats = () => Object.entries(seats).map(([color, x]) => ({ color, model: x.model, ctx: x.ctx, off: x.off, cost: x.cost, calls: x.calls, tokens: x.tokens, summary: x.summary }));
+  function restoreSeats(list) {
+    startGame(list);
+    (list || []).forEach((x) => Object.assign(seats[x.color], { off: !!x.off, cost: x.cost || 0, calls: x.calls || 0, tokens: x.tokens || 0, summary: x.summary || '' }));
+  }
+  /** 这个座位不再由真AI 下（被房主踢出） */
+  const dropSeat = (c) => { delete seats[c]; };
   /** 整局记忆开着吗（默认开） */
   const memoryOn = () => cfg.memory !== false;
   /** 记录里 since 之后的事（界面给的 recent 可以返回数组或 {lines, seq}） */
@@ -764,6 +772,7 @@
 
   return {
     API, isCodex, isClaude, isLocal, parseCodex, parseLocal, codexStatus, claudeStatus, agentStatus, isAgent, memoryOn, loadCfg, saveCfg, getCfg, shortName, listModels, testModel, chat, init, startGame, isLLM, seatInfo,
+    exportSeats, restoreSeats, dropSeat,
     chooseCard, chooseMove, chooseRoll, chooseSteps, mulligan, answer,
     // 测试用
     describe, systemPrompt, playOptions, parseAnswer, decide,

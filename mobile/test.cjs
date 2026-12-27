@@ -44,7 +44,21 @@ const server=http.createServer((req,res)=>{
  const w=new Worker(window.fafWorker);w.onerror=e=>reject(Error(e.message));w.onmessage=()=>{w.terminate();resolve(true)};
  w.postMessage({state:FXQ.debug.state,method:'chooseCard',level:'normal'});
  }));
- await p.waitForTimeout(500);
+ await p.evaluate(()=>{FXQ.debug.speed=.05});
+ // 存档、读档：不开调试模式也能用
+ const cmd=async t=>{await p.evaluate(t=>{const i=document.querySelector('#chat-input');i.value=t;document.querySelector('#chat').requestSubmit()},t);await p.waitForTimeout(100)};
+ for(let k=0;k<80&&await p.evaluate(()=>{for(const q of ['.wheel-go:not([hidden])','#rolloff-ok:not([hidden])'])if(!document.querySelector('#modal-rolloff').hidden)document.querySelector(q)?.click();if(!document.querySelector('#modal-ask').hidden)document.querySelector('#ask-body .trait-strip:not(:disabled), #ask-actions button')?.click();const s=FXQ.debug.state;return !(s.phase==='start'&&FXQ.Engine.currentColor(s)==='red'&&!FXQ.debug.busy.busy)});k++)await p.waitForTimeout(100);
+ const at=()=>p.evaluate(()=>{const s=FXQ.debug.state;return [s.phase,s.turnNo,s.moveNo,JSON.stringify(s.hands)]});const s0=await at();assert.equal(s0[0],'start');
+ await cmd('/save 测试');await cmd('/card 7');assert.match(await p.locator('#log li').first().innerText(),/调试模式没开/);
+ await p.evaluate(()=>document.querySelector('#btn-roll').click());await p.waitForTimeout(400);assert.notDeepEqual(await at(),s0);
+ await cmd('/read');assert.deepEqual(await at(),s0);console.log(await p.locator('#log li').first().innerText());
+ // 模拟对弈
+ await p.evaluate(()=>{document.querySelector('#menu-sim').click()});
+ const f=p.frameLocator('#faf-sim');await f.locator('#sim-go').waitFor();
+ await f.locator('#sim-setup input[type=number]').first().fill('4');await f.locator('#sim-go').click();await f.locator('.sim-table').first().waitFor({timeout:30000});
+ console.log((await f.locator('#sim-version').innerText()),(await f.locator('#sim-out h2').allInnerTexts()).slice(0,4).join('/'));
+ await p.screenshot({path:path.join(process.env.TEMP||'.','faf-lite-sim-'+web+'.png')});
+ await f.locator('#sim-back').click();assert.equal(await p.locator('#faf-sim').count(),0);
  assert.deepEqual(errors,[]);assert.equal(requests.length,1);await ctx.close();
  }
  }finally{await browser.close()}

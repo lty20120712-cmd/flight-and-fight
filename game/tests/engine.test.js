@@ -3527,4 +3527,28 @@ test('守旧者：场上有飞机掷 6，走棋后续掷或起飞二选一；没
   assert.strictEqual(r.state.coins.red, 10);
 });
 
+test('/ban 淘汰电脑：不是它的回合照常继续；正轮到它就换下一位；两个人时另一个直接获胜', () => {
+  for (const mode of ['classic', 'faf']) {
+    let s = cardGame({ players: ['red', 'blue', 'yellow'].map((color) => ({ color, type: 'ai' })), mode });
+    s.planes.blue = [5, 20, -1, -1];
+    let r = E.resolve(s, { type: 'ban', color: 'blue' });
+    assert.strictEqual(r.state.phase, s.phase);
+    assert.strictEqual(E.currentColor(r.state), 'red');
+    assert.ok(E.isDead(r.state, 'blue'));
+    assert.ok(r.state.planes.blue.every((p) => p === E.HANGAR));
+    assert.strictEqual(r.state.hands.blue.length, 0);
+    assert.strictEqual(r.events.find((e) => e.type === 'dead').src, 'ban');
+    r = E.resolve(r.state, { type: 'ban', color: 'red' });
+    assert.strictEqual(r.state.phase, 'over');
+    assert.strictEqual(r.state.winner, 'yellow');
+    s = E.resolve(s, { type: 'roll', value: 6 }).state;
+    if (s.phase === 'move') {
+      r = E.resolve(s, { type: 'ban', color: 'red' });
+      assert.strictEqual(E.currentColor(r.state), 'blue');
+      assert.strictEqual(r.state.phase, 'start');
+    }
+    assert.throws(() => E.resolve(r.state, { type: 'ban', color: 'red' }));
+  }
+});
+
 console.log(`\n${passed} 项通过`);

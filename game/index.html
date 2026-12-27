@@ -113,7 +113,7 @@
         <label class="row-inline check-row"><input type="checkbox" id="opt-sketch"><span data-en="Sketch Card Faces">使用简笔画卡面</span>
           <small class="muted" data-en="All cards use the original stick-figure drawings instead of the illustrated card art">所有卡面换回原来的简笔画，不用插画卡面</small></label>
         <label class="row-inline check-row"><input type="checkbox" id="opt-debug"><span data-en="Debug Mode">调试模式</span>
-          <small id="opt-debug-note" class="muted">在对局记录下面输入斜杠命令：回溯、加效果、给卡、弃牌、传送。只有单机能开</small></label>
+          <small id="opt-debug-note" class="muted">在对局记录上面的输入框里输斜杠命令：回溯、加效果、给卡、弃牌、传送</small></label>
       </div>
       <label class="row-inline"><span data-en="Animation speed">动画速度</span>
         <select id="opt-speed">
@@ -150,7 +150,8 @@
       <div class="menu-list">
         <button class="menu-btn" data-play="single"><b data-en="Single player">单机游戏</b><small data-en="You play Red; the other colors are computers or Real AIs">你是红方，其他颜色由电脑或真AI 来下</small></button>
         <button class="menu-btn" data-play="hotseat"><b data-en="Hot seat">热座模式</b><small data-en="Several players take turns on this device">几个人轮流用这一台设备</small></button>
-        <button class="menu-btn" data-play="lan" id="menu-lan"><b class="net-title" data-en="LAN game">局域网联机</b><small id="menu-lan-sub"></small></button>
+        <button class="menu-btn" data-play="lan" id="menu-lan"><b data-en="LAN game">局域网联机</b><small id="menu-lan-sub"></small></button>
+        <button class="menu-btn" data-play="net" id="menu-net"><b data-en="Online game">互联网联机</b><small id="menu-net-sub"></small></button>
         <button class="menu-btn" id="menu-sim"><b data-en="Simulation">模拟对弈</b><small data-en="Computers play many games by themselves, then you see the statistics">让电脑自己下很多局，看胜率、特性、卡片等数据</small></button>
       </div>
       <div class="modal-actions">
@@ -165,10 +166,14 @@
   <!-- 局域网联机：选择房间 -->
   <div id="modal-rooms" class="modal" hidden>
     <div class="modal-card">
-      <h2 class="net-title" data-en="LAN game">局域网联机</h2>
+      <h2 id="rooms-title">局域网联机</h2>
       <label class="row-inline nick-row"><span data-en="Your name">你的名字</span>
         <input id="net-nick" class="name-input" maxlength="8" placeholder="玩家" data-en-ph="Player"></label>
       <p id="net-lan" class="muted lobby-hint"></p>
+      <div id="room-back" hidden>
+        <h3 data-en="Rooms you can go back to">可以回去的房间</h3>
+        <div class="room-list"></div>
+      </div>
       <div id="room-lan">
         <h3 data-en="Rooms (tap one to join)">房间（点一下加入）</h3>
         <div id="room-list" class="room-list"></div>
@@ -200,16 +205,17 @@
         <li>2–4 人，每人 4 架飞机。4 架飞机全部到达终点的玩家按先后排出名次，其余玩家继续，直到只剩一人。</li>
         <li><b>经典飞行棋</b>：没有血量，只比谁先把 4 架飞机送到终点。不使用编号带字母的卡（B 开头的基础卡、F1 无奈之举），也没有基础卡补给点。</li>
         <li><b>FAF 模式</b>：在经典的基础上加了血量、防御、基础卡和基础卡补给点。除了最先让 4 架飞机全部到终点，活到最后也能赢（见第 11 节）。</li>
-        <li>两种模式都有卡片和金币。每个颜色可以由真人、电脑或真AI（大模型）来下；可以单机、热座（几个人轮流用一台设备）或局域网联机。</li>
-        <li><b>聊天</b>：对局记录上面有一个输入框，打字按回车就发到对局记录里（💬）。局域网里所有人都看得见；真AI 读对局记录时也能看到。以 / 开头的是调试命令（见第 9 节“调试模式”）。</li>
+        <li>两种模式都有卡片和金币。每个颜色可以由真人、电脑或真AI（大模型）来下；可以单机、热座（几个人轮流用一台设备）或联机。联机有两种：局域网联机（同一个 Wi‑Fi，本地版才有）和互联网联机（凭 6 位房间号加入，网页版和本地版可以在同一个房间，版本要一样）。</li>
+        <li><b>联机房间</b>：最多 4 人，对局在房主的设备上进行，房主退出房间就解散。开局前房主可以踢人，被踢的人不能再加入。开局后客人退出，座位由电脑代打；对局还在时可以从联机页面回到原来的座位。掉线 30 秒后轮到他时也由电脑代打，连上后接着自己下。</li>
+        <li><b>聊天</b>：对局记录上面有一个输入框，打字按回车就发到对局记录里（💬）。联机时所有人都看得见；真AI 读对局记录时也能看到。以 / 开头的是命令（见第 9 节）；联机时只有房主能用命令。</li>
         <li>每个电脑座位可单独选难度。四档电脑都会根据特性调整打法，优先驱逐长期驻守补给格或商店格的敌机。简单和普通比较不同数量的出牌组合，困难和大师还会模拟对手的行动。大师每局开始时会暗中随机抽一种性格：压制、囤牌、冒险、稳健或常规打法，不公开；其他难度都是常规打法。真AI 由所选模型决策。</li>
       </ul>
 
       <h3 id="rz-s2">2 开局流程</h3>
       <ol class="rules">
-        <li><b>设置</b>：选游戏模式、每个颜色由谁来下，点“规则选择”展开可选规则（见第 9 节）。新游戏默认是经典飞行棋，前四个可选规则都勾上，“使用简笔画卡面”“调试模式”不勾；热座模式不能用卡片隐藏，调试模式只有单机能开。每次打开都是默认设置，不记住上次的选择。</li>
+        <li><b>设置</b>：选游戏模式、每个颜色由谁来下，点“规则选择”展开可选规则（见第 9 节）。新游戏默认是经典飞行棋，前四个可选规则都勾上，“使用简笔画卡面”“调试模式”不勾；热座模式不能用卡片隐藏和调试模式。每次打开都是默认设置，不记住上次的选择。</li>
         <li><b>布置棋盘</b>：外圈随机放 2 个宝箱、3 个卡片商店格；FAF 模式再放 2 个基础卡补给点。每人 2 金币。</li>
-        <li><b>开局预览</b>（勾了卡片随机 Ban 或特性卡时）：先弹出一整页预览，列出本局被 Ban 的卡（灰框）、数量翻倍的卡（金框，写出张数变化）和本局摆出的 6 个特性，只显示图标和名称，鼠标停上去看功能。所有真人都点了确认才往下走；局域网里先点完的人等其他人。</li>
+        <li><b>开局预览</b>（勾了卡片随机 Ban 或特性卡时）：先弹出一整页预览，列出本局被 Ban 的卡（灰框）、数量翻倍的卡（金框，写出张数变化）和本局摆出的 6 个特性，只显示图标和名称，鼠标停上去看功能。所有真人都点了确认才往下走；联机时先点完的人等其他人。</li>
         <li><b>发牌与换牌</b>：每人从卡池抽 3 张，可以换一次牌：任选几张放回卡池，再抽同样张数。FAF 模式换完后每人再发 2 张基础卡，基础卡不能换。</li>
         <li><b>拼点排顺序</b>：拼出整局的回合顺序（拼点规则见第 3 节），之后不再改变；右侧玩家栏按这个顺序排。</li>
         <li><b>选特性</b>（勾了特性卡时）：按回合顺序每人从摆出的 6 张特性里选 1 张，选过的别人不能再选。</li>
@@ -300,13 +306,16 @@
         <li><b>4号机跑两圈</b>：只对 4 号机生效，不管它是不是场上最后一架。4 号机第一次经过自家跑道入口不拐进去，继续绕外圈，第二次经过才拐进跑道。正着走、倒着走经过，停在入口上，跳格、飞行、传送落到入口上都算一次；连续几回合停在入口上只算一次；跳过、飞过入口不算。回到机库次数清零；回起飞点（金蝉脱壳）、被传送不清零。4 号机灵魂出窍的灵魂经过入口也算，和本体共用次数：灵魂拐进跑道后，效果结束时可以把本体传送过去。飞黄腾达、入乡随俗这类直接进跑道的卡不受影响。4 号机旁边的小标记“1/2”是已经经过入口的次数。</li>
         <li><b>启用特性卡</b>（只有经典模式能开）：开局每人选一个整局有效的特性，见第 10 节。</li>
         <li><b>卡片随机 Ban</b>：开局抽卡之前，从本局卡池里有的数字编号卡（1~80）里随机挑 20 种不放进卡池，再挑另外 20 种数量翻倍。基础卡（B 开头）、F1 不参加。所有从卡池抽卡的地方都受影响；不从卡池拿的卡不受影响（开局的基础卡、“这就完了？”变出来的随心所欲）。本局 Ban 和翻倍的卡在开局预览里列出；“卡片”一览里被 Ban 的卡灰掉，翻倍的标“×2”。</li>
-        <li><b>使用简笔画卡面</b>：所有卡面换回原来的简笔画，不用插画卡面。只改样子，不影响玩法；局域网里跟着房主的设置。</li>
-        <li><b>调试模式</b>（只有单机能开，默认不勾）：在对局记录上面的输入框里输斜杠命令，直接改局面，用来试规则、复现问题。圆括号里的可以不写，方括号里的必须写。颜色写 R/r/red、B/b/blue、Y/y/yellow、G/g/green，不写就是你自己。飞机写颜色字母加几号机：r1、B2、y3、g4，大小写都行；永久灵魂（我怎么飞起来了）用原来那架飞机的编码，灵魂出窍的灵魂在后面加 s，比如 g1s 是绿方 1 号机的灵魂。卡片写编号（7、B5、F1），也认代码名和中文名。</li>
+        <li><b>使用简笔画卡面</b>：所有卡面换回原来的简笔画，不用插画卡面。只改样子，不影响玩法；联机时跟着房主的设置。</li>
+        <li><b>调试模式</b>（单机、联机的房主能开，默认不勾）：在对局记录上面的输入框里输斜杠命令，直接改局面，用来试规则、复现问题。圆括号里的可以不写，方括号里的必须写。颜色写 R/r/red、B/b/blue、Y/y/yellow、G/g/green，不写就是你自己。飞机写颜色字母加几号机：r1、B2、y3、g4，大小写都行；永久灵魂（我怎么飞起来了）用原来那架飞机的编码，灵魂出窍的灵魂在后面加 s，比如 g1s 是绿方 1 号机的灵魂。卡片写编号（7、B5、F1），也认代码名和中文名。</li>
         <li><b>/back (回合数)</b>：回到几回合以前、你掷骰子之前，默认 1。每次轮到你都会存一份；这回合还没出卡、掷骰时输的命令算准备工作，回溯回来时还在。现在正停在你回合的开头、什么都没做时，/back 1 回到上一个回合。</li>
         <li><b>/effect (颜色或飞机) [卡片] (轮数)</b>：加上这张卡留下的效果，默认用卡面上的轮数（小刀一直有效；长远投资、一步登天、野蛮、我怎么飞起来了不按轮数，不能写轮数）。作用于飞机的效果写飞机编码（<b>/effect r2 22</b>）；只写颜色或不写，就挂在那个颜色第一架在场上的飞机上。灵魂（两种都算）不能挂效果。给别人挂上的效果和出卡一样，从对方下一个回合起算。不开无懈窗口，无懈护体照常挡。</li>
         <li><b>/card (颜色) [卡片] (张数)</b>：给卡，默认 1 张；几种卡用 and 连起来：<b>/card 7 2 and B5 and 35 3</b>。给的卡不从卡池拿，用掉或弃掉后消失；可以超过手牌上限，下次得到卡时再弃。</li>
         <li><b>/discard (颜色) [第几张,第几张……]</b>：按手牌顺序（从 1 数）弃牌，放回卡池；<b>/discard (颜色) all</b> 弃光。</li>
         <li><b>/tp [飞机] [格子]</b>：传送，飞机写编码（<b>/tp g1 23</b>）。格子写外圈 1~52，或这架飞机自家的跑道 L1~L5、起飞点 T、机库 H；不能直接到终点。灵魂也能传送（<b>/tp g1s 30</b>），但只能去外圈和自家跑道。只是把飞机放过去，不触发撞子、跳格、捡东西；传回机库 H 和真回机库一样，身上的效果（包括灵魂出窍）都清掉。掷完骰子选飞机时不能传送自家飞机（灵魂可以）。</li>
+        <li><b>/save (名字)</b>：存档，存在这个浏览器里，最多 20 份；不写名字就存成“1”，同名的覆盖。正在结算时输入，会在这一步结束后存。单机、热座、联机的房主都能用，不用开调试模式。</li>
+        <li><b>/read (名字)</b>：读档，换掉现在这局；不写名字就读最近存的一份。随时能用，不用开调试模式。联机时先按原来的人、再按名字安排座位，多出来的人接手电脑的座位，没人坐的座位由电脑代打。这台设备上用不了的真AI 换成普通电脑。</li>
+        <li><b>/ban [颜色]</b>：踢出玩家，联机的房主能用，不用开调试模式。踢出真人、真AI、外部玩家后，这个颜色由电脑代打，被踢的人不能再回到房间；踢出电脑，这个颜色就淘汰，飞机回机库，不再参加对局。只有一名玩家留下时对局结束。</li>
         <li>命令写错了，对局记录里会用红字指出哪一项不对，命令不生效。动画、提问进行中只能用 /back。</li>
       </ul>
 
@@ -354,16 +363,17 @@
         <li>2–4 players, 4 planes each. Players who bring all 4 planes to the finish are ranked in the order they do it; the rest play on until one is left.</li>
         <li><b>Classic</b>: no HP; it's a race to bring all 4 planes home. Cards numbered with letters (basic cards starting with B, F1 Last Resort) aren't used, and there are no basic-card depots.</li>
         <li><b>FAF mode</b>: Classic plus HP, defense, basic cards and basic-card depots. Besides bringing all 4 planes home first, you can also win by being the last one standing (see section 11).</li>
-        <li>Both modes have cards and coins. Each color can be played by a human, the computer or an AI player (a language model); you can play single-player, hot seat (several people sharing one device) or over LAN.</li>
-        <li><b>Chat</b>: there's a box above the game log; type and press Enter to post to the log (💬). Everyone in a LAN game sees it, and Real AIs see it when they read the log. Lines starting with / are debug commands (see "Debug Mode" in section 9).</li>
+        <li>Both modes have cards and coins. Each color can be played by a human, the computer or an AI player (a language model); you can play single-player, hot seat (several people sharing one device) or with others in a room. There are two kinds of rooms: LAN (same Wi‑Fi; only in the version on a computer) and online (join with a 6-digit room number; the website and the computer version can share a room if their versions match).</li>
+        <li><b>Rooms</b>: up to 4 people. The game runs on the host's device, and the room closes when the host leaves. Before the game starts the host can remove people, who then can't rejoin. If a guest leaves during the game, the computer plays their seat; while the game is still on they can go back to it from the join page. After 30 seconds offline the computer also plays for them until they reconnect.</li>
+        <li><b>Chat</b>: there's a box above the game log; type and press Enter to post to the log (💬). Everyone in the room sees it, and Real AIs see it when they read the log. Lines starting with / are commands (see section 9); in a room only the host can use them.</li>
         <li>Choose a difficulty for each computer. All levels adapt to traits and target planes that repeatedly collect rewards on card or store spaces. Normal compares more combinations than Easy. Hard and Master also simulate other players. At the start of each game, a Master computer secretly gets a random style (Pressing, Hoarding, Bold, Careful or Standard), which isn't shown; other levels always play Standard. Real AI uses your selected model.</li>
       </ul>
 
       <h3 id="re-setup">2 Setting up</h3>
       <ol class="rules">
-        <li><b>Setup</b>: pick the mode and who plays each color, and open "Rule options" for the options (see section 9). A new game defaults to Classic with the first four options checked and Sketch Card Faces and Debug Mode unchecked; Hidden Cards isn't available in hot seat, and Debug Mode is single-player only. The setup always opens with these defaults and doesn't remember your last choice.</li>
+        <li><b>Setup</b>: pick the mode and who plays each color, and open "Rule options" for the options (see section 9). A new game defaults to Classic with the first four options checked and Sketch Card Faces and Debug Mode unchecked; Hidden Cards and Debug Mode aren't available in hot seat. The setup always opens with these defaults and doesn't remember your last choice.</li>
         <li><b>The board</b>: 2 chests and 3 card shops are placed on random outer-ring cells; FAF mode also places 2 basic-card depots. Everyone gets 2 coins.</li>
-        <li><b>Game preview</b> (with Random Card Bans or Trait Cards checked): a full-page preview lists this game's banned cards (grey frame), doubled cards (gold frame, with the new count) and the 6 traits on offer, by icon and name; hover one to see what it does. The game goes on once every human has confirmed; on LAN, whoever confirms first waits for the others.</li>
+        <li><b>Game preview</b> (with Random Card Bans or Trait Cards checked): a full-page preview lists this game's banned cards (grey frame), doubled cards (gold frame, with the new count) and the 6 traits on offer, by icon and name; hover one to see what it does. The game goes on once every human has confirmed; in a room, whoever confirms first waits for the others.</li>
         <li><b>Deal and mulligan</b>: everyone draws 3 cards from the pool and may mulligan once: put back any number and draw as many. In FAF mode everyone then also gets 2 basic cards, which can't be swapped.</li>
         <li><b>Turn order</b>: a roll-off (see section 3) sets the turn order for the whole game; the player panel on the right follows it.</li>
         <li><b>Pick traits</b> (with Trait Cards checked): in turn order, each player picks 1 of the 6 traits on offer; a trait someone picked can't be picked again.</li>
@@ -454,13 +464,16 @@
         <li><b>Plane 4 Runs Two Laps</b>: affects only plane 4, whether or not it's your last plane out. The first time plane 4 passes its own lane entry it doesn't turn in and keeps circling; it turns in on the second pass. Passing forward or backward, stopping on the entry, and hops, flights or teleports landing on it each count once; staying on the entry for several turns counts once; hopping or flying over it doesn't count. Going back to the hangar resets the count; going back to the launch pad (Shed the Shell) or being teleported doesn't. Plane 4's Out of Body ghost passing the entry counts too and shares the count: if the ghost turns into the lane, the body can teleport there when the effect ends. Cards that put a plane straight into a lane, like Fast Track and When in Rome, aren't affected. The small "1/2" badge by plane 4 shows how many times it has passed.</li>
         <li><b>Trait Cards</b> (Classic only): each player picks a trait that lasts the whole game; see section 10.</li>
         <li><b>Random Card Bans</b>: before the cards are dealt, 20 random numbered cards (1–80) that this game's pool contains are left out of the pool, and 20 others are doubled. Basic cards (B…) and F1 aren't included. Everything that draws from the pool is affected; cards that don't come from the pool aren't (starting basic cards, the As You Wish from That's It?). The game preview lists this game's banned and doubled cards; in the card list, banned cards are greyed out and doubled ones marked "×2".</li>
-        <li><b>Sketch Card Faces</b>: all cards use the original stick-figure drawings instead of the illustrated card art. It only changes the look, not the game; in a LAN room everyone follows the host's setting.</li>
-        <li><b>Debug Mode</b> (single player only, off by default): type slash commands in the box above the game log to change the game directly, for trying out rules or reproducing problems. Parts in round brackets are optional; square brackets are required. Colors are R/r/red, B/b/blue, Y/y/yellow, G/g/green; leave the color out for yourself. Planes are the color letter plus the plane number: r1, B2, y3, g4, in either case; a permanent ghost (Why Am I Flying?) keeps its plane's code, and a Soul Projection ghost adds s, so g1s is the ghost of Green's plane 1. Cards are ids (7, B5, F1); code names and Chinese names work too.</li>
+        <li><b>Sketch Card Faces</b>: all cards use the original stick-figure drawings instead of the illustrated card art. It only changes the look, not the game; in a room everyone follows the host's setting.</li>
+        <li><b>Debug Mode</b> (single player, or the host of a room; off by default): type slash commands in the box above the game log to change the game directly, for trying out rules or reproducing problems. Parts in round brackets are optional; square brackets are required. Colors are R/r/red, B/b/blue, Y/y/yellow, G/g/green; leave the color out for yourself. Planes are the color letter plus the plane number: r1, B2, y3, g4, in either case; a permanent ghost (Why Am I Flying?) keeps its plane's code, and a Soul Projection ghost adds s, so g1s is the ghost of Green's plane 1. Cards are ids (7, B5, F1); code names and Chinese names work too.</li>
         <li><b>/back (turns)</b>: go back that many turns, to before you roll; default 1. A save is made each time your turn starts; commands typed before you use a card or roll that turn count as setup and are still there when you come back. If you're at the start of your turn and haven't done anything, /back 1 goes to your previous turn.</li>
         <li><b>/effect (color or plane) [card] (rounds)</b>: add the effect that card leaves, for the rounds printed on the card by default (Knife lasts forever; Long-Term Investment, Skyrocket, Savage and Why Am I Flying? aren't timed in rounds, so no rounds can be given). For an effect on a plane, give the plane code (<b>/effect r2 22</b>); with just a color, or nothing, it goes on that color's first plane on the board. Ghosts (either kind) can't take effects. An effect put on someone else counts from their next turn, as when a card is played. No Ironclad window opens; Ironclad's lasting protection still blocks as usual.</li>
         <li><b>/card (color) [card] (count)</b>: give cards, 1 by default; join several with and: <b>/card 7 2 and B5 and 35 3</b>. These cards don't come from the pool and are gone once used or discarded; they can go over the hand limit, and you discard down the next time a card comes in.</li>
         <li><b>/discard (color) [position,position,…]</b>: discard by position in hand (counting from 1), back into the pool; <b>/discard (color) all</b> discards everything.</li>
         <li><b>/tp [plane] [cell]</b>: teleport; the plane is a code (<b>/tp g1 23</b>). The cell is outer ring 1–52, or that plane's own lane L1–L5, launch pad T or hangar H; not the finish. Ghosts can be teleported too (<b>/tp g1s 30</b>), but only to the outer ring or their own lane. It only puts the plane there: no collision, hop or pickup; sending it to the hangar H works like a real return, clearing every effect on it (Soul Projection included). You can't teleport your own plane after rolling while choosing which plane to move (ghosts you can).</li>
+        <li><b>/save (name)</b>: save the game in this browser, up to 20 saves; without a name it's saved as "1", and the same name overwrites. Typed while something resolves, it saves when that step ends. Works in single player, hot seat and for the host of a room, with or without Debug Mode.</li>
+        <li><b>/read (name)</b>: load a save, replacing the current game; without a name it loads the latest one. Works any time, with or without Debug Mode. In a room, seats go to the same people as before, then by name; anyone left over takes a computer's seat, and empty seats are played by the computer. Real AIs that aren't available on this device become Normal computers.</li>
+        <li><b>/ban [color]</b>: remove a player; for the host of a room, with or without Debug Mode. After removing a human, Real AI or outside player, the computer plays that color and the person can't return to the room; removing a computer eliminates the color: its planes go back to the hangar and it takes no further part. The game ends when only one player is left.</li>
         <li>A mistake is shown in red in the game log, naming the part that's wrong; the command does nothing. While something is animating or asking, only /back works.</li>
       </ul>
 

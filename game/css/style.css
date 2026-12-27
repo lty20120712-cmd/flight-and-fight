@@ -755,6 +755,7 @@ body { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 }
 .lobby-members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
 .lobby-members li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lobby-members .kick { margin-left: auto; padding: 2px 10px; font-size: 12px; }
 .seat-dot { font-size: 12px; font-weight: 700; color: var(--pt); padding: 0 8px; border-radius: 99px; border: 1.5px solid var(--pc); }
 .setup-row .seat-who { display: inline-flex; align-items: center; font-size: 13px; }
 .setup-row .seat-pick { font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--pc); max-width: 120px; }
