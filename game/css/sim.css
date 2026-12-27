@@ -1,0 +1,83 @@
+/* 模拟对弈页（sim.html）。颜色、按钮沿用 style.css */
+.sim { --bar: #2a78d6; --bar-soft: #dbe8f8; height: auto; }
+.sim .muted { color: var(--muted); }
+.sim-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px 0; max-width: 1400px; margin: 0 auto; }
+.sim-head h1 { font-size: 22px; margin: 0; }
+.sim-head button { margin-left: auto; white-space: nowrap; }
+.sim-link { color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 6px 12px; text-decoration: none; white-space: nowrap; }
+.sim-main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; padding: 16px 20px 40px; max-width: 1400px; margin: 0 auto; align-items: start; }
+.sim-panel { background: var(--panel); border-radius: var(--radius); padding: 16px 18px; box-shadow: 0 2px 8px rgba(20, 30, 50, .06); }
+.sim-panel h2 { font-size: 16px; margin: 0 0 4px; }
+.sim-panel .note { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin: 0 0 10px; }
+.sim-out { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.sim-setup { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.sim-setup fieldset { border: none; padding: 0; margin: 0 0 16px; min-width: 0; }
+.sim-setup legend { font-weight: 700; padding: 0; margin-bottom: 7px; }
+.sim-setup fieldset:disabled { opacity: .55; }
+.sim-seat { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sim-seat i, td i.dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 1px #c9cfd9; flex: none; display: inline-block; }
+.sim-seat span { width: 48px; }
+.sim-setup select, .sim-setup input[type=number], .sim-filter input { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+.sim-seat select { flex: 1; }
+.sim-check { display: flex; gap: 8px; margin: 7px 0; line-height: 1.4; cursor: pointer; }
+.sim-check input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.sim-check small { display: block; color: var(--muted); }
+.sim-nums { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sim-nums input { width: 96px; }
+.sim-nums button { padding: 5px 9px; }
+.sim-more { margin-bottom: 14px; }
+.sim-more summary { cursor: pointer; color: var(--muted); }
+.sim-more label { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+.sim-more input { width: 130px; }
+.sim-foot { position: sticky; bottom: -16px; background: var(--panel); margin: 0 -18px -16px; padding: 10px 18px 12px; border-top: 1px solid var(--line); }
+.sim-foot .error { margin: 6px 0 0; min-height: 0; }
+.sim-go { width: 100%; }
+
+.sim-progress { height: 8px; border-radius: 4px; background: var(--bar-soft); overflow: hidden; margin: 12px 0 8px; }
+.sim-progress div { height: 100%; background: var(--bar); border-radius: 4px; transition: width .2s; }
+.sim-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 12px; }
+.sim-tiles div { display: flex; flex-direction: column; gap: 2px; }
+.sim-tiles b { font-size: 24px; font-weight: 650; }
+.sim-tiles span, .sim-tiles small { color: var(--muted); font-size: 12.5px; }
+.sim-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+.sim-scroll { overflow-x: auto; }
+.sim-table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.sim-table th, .sim-table td { padding: 7px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.sim-table th { color: var(--muted); font-weight: 500; }
+.sim-table th:first-child, .sim-table td:first-child { text-align: left; padding-left: 0; }
+.sim-table .rate { text-align: left; min-width: 200px; }
+.sim-table tbody tr:hover { background: #f6f8fb; }
+.sim-table th button { font: inherit; color: inherit; background: none; border: none; padding: 0; }
+.sim-table th button:hover, .sim-table th[aria-sort] button { color: var(--ink); font-weight: 700; }
+.sim-table td i.dot { width: 11px; height: 11px; margin-right: 7px; vertical-align: -1px; }
+.sim-tall { max-height: 560px; overflow: auto; }
+.sim-tall thead th { position: sticky; top: 0; background: var(--panel); }
+
+/* 胜率条：蓝条是胜率，细线是 95% 区间，竖线是平均水平 */
+.rate-cell { display: flex; align-items: center; gap: 10px; }
+.rate-cell b { width: 48px; text-align: right; font-weight: 600; }
+.rate-bar { position: relative; flex: 1; height: 16px; min-width: 120px; }
+.rate-bar .fill { position: absolute; left: 0; top: 3px; height: 10px; background: var(--bar); border-radius: 0 4px 4px 0; }
+.rate-bar .ci { position: absolute; top: 7px; height: 2px; background: var(--ink); box-shadow: 0 0 0 1px #fff; }
+.rate-bar .base { position: absolute; top: 0; height: 16px; width: 1px; background: var(--muted); }
+.sim-sign { display: inline-block; min-width: 4.5em; color: var(--ink); font-size: 12.5px; text-align: left; }
+
+.sim-hist { width: 100%; height: auto; display: block; }
+.sim-hist .bar { fill: var(--bar); }
+.sim-hist .slot { fill: transparent; }
+.sim-hist g:hover .bar { fill: #1c5cab; }
+.sim-hist text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.sim-hist line { stroke: var(--line); }
+.sim-filter { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 8px; }
+.sim-tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.5; max-width: 280px; white-space: pre-line; }
+
+@media (max-width: 900px) {
+  .sim-main { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 32px; }
+  .sim-head { padding: 12px 12px 0; gap: 8px; }
+  .sim-head h1 { font-size: 19px; }
+  .sim-link { padding: 8px 10px; }
+  .sim-setup { position: static; max-height: none; }
+  .sim-foot { bottom: 0; }
+}

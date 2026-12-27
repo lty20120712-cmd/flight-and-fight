@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>模拟对弈 · 飞行棋</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/sim.css">
+</head>
+<body class="sim">
+  <header class="sim-head">
+    <h1 id="sim-title"></h1>
+    <span id="sim-version" class="muted"></span>
+    <button id="sim-lang" class="ghost">EN</button>
+    <a id="sim-back" class="sim-link" href="./"></a>
+  </header>
+  <main class="sim-main">
+    <section id="sim-setup" class="sim-panel sim-setup"></section>
+    <section id="sim-out" class="sim-out" aria-live="off"></section>
+  </main>
+  <script src="js/i18n.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/tactics.js"></script>
+  <script src="js/strategy.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/sim-ui.js"></script>
+</body>
+</html>

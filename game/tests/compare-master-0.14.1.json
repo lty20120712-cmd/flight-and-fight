@@ -1,0 +1,4401 @@
+{
+  "version": "0.14.1",
+  "timings": {
+    "master": {
+      "decisions": 8412,
+      "p50": 9.936100000000806,
+      "p95": 43.3595000000023,
+      "max": 186.29840000000058
+    },
+    "old-master": {
+      "decisions": 7914,
+      "p50": 9.406800000000658,
+      "p95": 37.575700000001234,
+      "max": 297.96450000000004
+    }
+  },
+  "results": [
+    {
+      "seed": 15100,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "finance",
+        "blue": "thatsit"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 35,
+      "eliminated": [],
+      "steps": 239,
+      "farming": {
+        "master": {
+          "turns": 35,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "old-master": {
+          "turns": 33,
+          "exposed": 1,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15100,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "finance",
+        "red": "thatsit"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 71,
+      "eliminated": [],
+      "steps": 367,
+      "farming": {
+        "master": {
+          "turns": 71,
+          "exposed": 5,
+          "displaced": 1,
+          "equipped": 1,
+          "converted": 1,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 69,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 5
+        }
+      }
+    },
+    {
+      "seed": 15100,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 78,
+      "eliminated": [],
+      "steps": 362,
+      "farming": {
+        "master": {
+          "turns": 76,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 77,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15100,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 27,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 129,
+      "farming": {
+        "old-master": {
+          "turns": 27,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 26,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15101,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 48,
+      "eliminated": [],
+      "steps": 242,
+      "farming": {
+        "old-master": {
+          "turns": 46,
+          "exposed": 7,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 4
+        },
+        "master": {
+          "turns": 46,
+          "exposed": 4,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 8
+        }
+      }
+    },
+    {
+      "seed": 15101,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 80,
+      "eliminated": [],
+      "steps": 364,
+      "farming": {
+        "master": {
+          "turns": 80,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 17
+        },
+        "old-master": {
+          "turns": 78,
+          "exposed": 16,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15101,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 42,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 171,
+      "farming": {
+        "master": {
+          "turns": 42,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 41,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15101,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 38,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 186,
+      "farming": {
+        "old-master": {
+          "turns": 38,
+          "exposed": 12,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 36,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 13
+        }
+      }
+    },
+    {
+      "seed": 15102,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "lowbar",
+        "red": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 31,
+      "eliminated": [],
+      "steps": 149,
+      "farming": {
+        "old-master": {
+          "turns": 31,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 4
+        },
+        "master": {
+          "turns": 29,
+          "exposed": 4,
+          "displaced": 1,
+          "equipped": 1,
+          "converted": 1,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15102,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "lowbar",
+        "red": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 57,
+      "eliminated": [],
+      "steps": 234,
+      "farming": {
+        "master": {
+          "turns": 55,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 55,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15102,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "finance",
+        "red": "lowbar"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 65,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 284,
+      "farming": {
+        "old-master": {
+          "turns": 65,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 64,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15102,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "finance",
+        "red": "lowbar"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 54,
+      "eliminated": [],
+      "steps": 233,
+      "farming": {
+        "master": {
+          "turns": 54,
+          "exposed": 3,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 54,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 3
+        }
+      }
+    },
+    {
+      "seed": 15103,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "surprise"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 62,
+      "eliminated": [],
+      "steps": 279,
+      "farming": {
+        "old-master": {
+          "turns": 62,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 60,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15103,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "surprise"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 76,
+      "eliminated": [],
+      "steps": 347,
+      "farming": {
+        "master": {
+          "turns": 76,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 74,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15103,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "surprise"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 81,
+      "eliminated": [],
+      "steps": 349,
+      "farming": {
+        "old-master": {
+          "turns": 80,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 80,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15103,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "surprise"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 85,
+      "eliminated": [],
+      "steps": 363,
+      "farming": {
+        "master": {
+          "turns": 85,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 84,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15104,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "surprise"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 82,
+      "eliminated": [],
+      "steps": 399,
+      "farming": {
+        "old-master": {
+          "turns": 81,
+          "exposed": 15,
+          "displaced": 1,
+          "equipped": 1,
+          "converted": 1,
+          "stays": 0
+        },
+        "master": {
+          "turns": 81,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 15
+        }
+      }
+    },
+    {
+      "seed": 15104,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "surprise"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 48,
+      "eliminated": [],
+      "steps": 245,
+      "farming": {
+        "master": {
+          "turns": 48,
+          "exposed": 5,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 22
+        },
+        "old-master": {
+          "turns": 46,
+          "exposed": 18,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 5
+        }
+      }
+    },
+    {
+      "seed": 15104,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "surprise"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 9,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 48,
+      "farming": {
+        "old-master": {
+          "turns": 9,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 9,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15104,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "surprise"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 9,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 48,
+      "farming": {
+        "master": {
+          "turns": 9,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 9,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15105,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 63,
+      "eliminated": [],
+      "steps": 299,
+      "farming": {
+        "master": {
+          "turns": 63,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 63,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15105,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 110,
+      "eliminated": [],
+      "steps": 520,
+      "farming": {
+        "old-master": {
+          "turns": 110,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 108,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15105,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 54,
+      "eliminated": [],
+      "steps": 295,
+      "farming": {
+        "master": {
+          "turns": 53,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 28
+        },
+        "old-master": {
+          "turns": 51,
+          "exposed": 25,
+          "displaced": 0,
+          "equipped": 2,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15105,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 36,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 160,
+      "farming": {
+        "old-master": {
+          "turns": 36,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 34,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15106,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "odd",
+        "blue": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 50,
+      "eliminated": [],
+      "steps": 272,
+      "farming": {
+        "master": {
+          "turns": 50,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 2
+        },
+        "old-master": {
+          "turns": 50,
+          "exposed": 2,
+          "displaced": 0,
+          "equipped": 1,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15106,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "odd",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 68,
+      "eliminated": [],
+      "steps": 317,
+      "farming": {
+        "old-master": {
+          "turns": 68,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "master": {
+          "turns": 65,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15106,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "odd"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 29,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 113,
+      "farming": {
+        "master": {
+          "turns": 29,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 28,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15106,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 57,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 235,
+      "farming": {
+        "old-master": {
+          "turns": 57,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 57,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15107,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "clever"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 66,
+      "eliminated": [],
+      "steps": 315,
+      "farming": {
+        "master": {
+          "turns": 65,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 13
+        },
+        "old-master": {
+          "turns": 65,
+          "exposed": 13,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15107,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "clever"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 84,
+      "eliminated": [],
+      "steps": 356,
+      "farming": {
+        "old-master": {
+          "turns": 83,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "master": {
+          "turns": 83,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15107,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 82,
+      "eliminated": [],
+      "steps": 393,
+      "farming": {
+        "master": {
+          "turns": 82,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 12
+        },
+        "old-master": {
+          "turns": 81,
+          "exposed": 12,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15107,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "lowbar",
+        "red": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 68,
+      "eliminated": [],
+      "steps": 312,
+      "farming": {
+        "master": {
+          "turns": 66,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 67,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15108,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 75,
+      "eliminated": [],
+      "steps": 361,
+      "farming": {
+        "old-master": {
+          "turns": 75,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 7
+        },
+        "master": {
+          "turns": 73,
+          "exposed": 7,
+          "displaced": 1,
+          "equipped": 1,
+          "converted": 1,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15108,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 82,
+      "eliminated": [],
+      "steps": 355,
+      "farming": {
+        "master": {
+          "turns": 81,
+          "exposed": 4,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 5
+        },
+        "old-master": {
+          "turns": 80,
+          "exposed": 5,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 4
+        }
+      }
+    },
+    {
+      "seed": 15108,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 33,
+      "eliminated": [],
+      "steps": 184,
+      "farming": {
+        "master": {
+          "turns": 33,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 33,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15108,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 54,
+      "eliminated": [],
+      "steps": 255,
+      "farming": {
+        "old-master": {
+          "turns": 54,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 53,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15109,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "lowbar",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 52,
+      "eliminated": [],
+      "steps": 263,
+      "farming": {
+        "old-master": {
+          "turns": 52,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 51,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15109,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "subsidy"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 51,
+      "eliminated": [],
+      "steps": 251,
+      "farming": {
+        "old-master": {
+          "turns": 51,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 11
+        },
+        "master": {
+          "turns": 50,
+          "exposed": 11,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15109,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 72,
+      "eliminated": [],
+      "steps": 363,
+      "farming": {
+        "master": {
+          "turns": 72,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 72,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15109,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 46,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 198,
+      "farming": {
+        "old-master": {
+          "turns": 46,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 46,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15110,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "finance",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 86,
+      "eliminated": [],
+      "steps": 427,
+      "farming": {
+        "old-master": {
+          "turns": 84,
+          "exposed": 9,
+          "displaced": 1,
+          "equipped": 2,
+          "converted": 1,
+          "stays": 0
+        },
+        "master": {
+          "turns": 82,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 8
+        }
+      }
+    },
+    {
+      "seed": 15110,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "finance",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 44,
+      "eliminated": [],
+      "steps": 246,
+      "farming": {
+        "master": {
+          "turns": 44,
+          "exposed": 1,
+          "displaced": 1,
+          "equipped": 1,
+          "converted": 1,
+          "stays": 7
+        },
+        "old-master": {
+          "turns": 43,
+          "exposed": 7,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15110,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 76,
+      "eliminated": [],
+      "steps": 356,
+      "farming": {
+        "old-master": {
+          "turns": 76,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 75,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15110,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 23,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 101,
+      "farming": {
+        "master": {
+          "turns": 23,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 23,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15111,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 62,
+      "eliminated": [],
+      "steps": 272,
+      "farming": {
+        "old-master": {
+          "turns": 62,
+          "exposed": 9,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "master": {
+          "turns": 61,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 9
+        }
+      }
+    },
+    {
+      "seed": 15111,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 79,
+      "eliminated": [],
+      "steps": 342,
+      "farming": {
+        "master": {
+          "turns": 78,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 2
+        },
+        "old-master": {
+          "turns": 78,
+          "exposed": 2,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15111,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 99,
+      "eliminated": [],
+      "steps": 521,
+      "farming": {
+        "master": {
+          "turns": 99,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 98,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15111,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 87,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 357,
+      "farming": {
+        "old-master": {
+          "turns": 87,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "master": {
+          "turns": 86,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15112,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "odd",
+        "red": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 75,
+      "eliminated": [],
+      "steps": 368,
+      "farming": {
+        "old-master": {
+          "turns": 75,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 74,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15112,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "odd",
+        "red": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 82,
+      "eliminated": [],
+      "steps": 383,
+      "farming": {
+        "master": {
+          "turns": 82,
+          "exposed": 3,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 81,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 4
+        }
+      }
+    },
+    {
+      "seed": 15112,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "ambition",
+        "blue": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 75,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 331,
+      "farming": {
+        "master": {
+          "turns": 75,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 75,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15112,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "ambition",
+        "blue": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 25,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 98,
+      "farming": {
+        "old-master": {
+          "turns": 25,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 25,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15113,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "lowbar",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 85,
+      "eliminated": [],
+      "steps": 357,
+      "farming": {
+        "old-master": {
+          "turns": 84,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 83,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15113,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "lowbar",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 80,
+      "eliminated": [],
+      "steps": 340,
+      "farming": {
+        "master": {
+          "turns": 79,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 4
+        },
+        "old-master": {
+          "turns": 78,
+          "exposed": 4,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15113,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "subsidy"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 29,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 132,
+      "farming": {
+        "master": {
+          "turns": 29,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 4
+        },
+        "old-master": {
+          "turns": 28,
+          "exposed": 4,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15113,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 57,
+      "eliminated": [],
+      "steps": 252,
+      "farming": {
+        "old-master": {
+          "turns": 56,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 55,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15114,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "odd"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 71,
+      "eliminated": [],
+      "steps": 291,
+      "farming": {
+        "old-master": {
+          "turns": 71,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 71,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15114,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 81,
+      "eliminated": [],
+      "steps": 325,
+      "farming": {
+        "master": {
+          "turns": 81,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 80,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15114,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "odd"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 78,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 331,
+      "farming": {
+        "master": {
+          "turns": 78,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 18
+        },
+        "old-master": {
+          "turns": 77,
+          "exposed": 18,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15114,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 64,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 291,
+      "farming": {
+        "old-master": {
+          "turns": 64,
+          "exposed": 14,
+          "displaced": 0,
+          "equipped": 1,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 64,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 19
+        }
+      }
+    },
+    {
+      "seed": 15115,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "lowbar"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 79,
+      "eliminated": [],
+      "steps": 360,
+      "farming": {
+        "master": {
+          "turns": 79,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 75,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15115,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "lowbar"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 53,
+      "eliminated": [],
+      "steps": 275,
+      "farming": {
+        "old-master": {
+          "turns": 53,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 50,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15115,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "lowbar"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 73,
+      "eliminated": [],
+      "steps": 371,
+      "farming": {
+        "old-master": {
+          "turns": 71,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "master": {
+          "turns": 71,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15115,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "lowbar"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 64,
+      "eliminated": [],
+      "steps": 333,
+      "farming": {
+        "master": {
+          "turns": 63,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "old-master": {
+          "turns": 62,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15116,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 61,
+      "eliminated": [],
+      "steps": 303,
+      "farming": {
+        "master": {
+          "turns": 60,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 26
+        },
+        "old-master": {
+          "turns": 60,
+          "exposed": 25,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15116,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 68,
+      "eliminated": [],
+      "steps": 320,
+      "farming": {
+        "old-master": {
+          "turns": 67,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "master": {
+          "turns": 67,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15116,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 24,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 131,
+      "farming": {
+        "master": {
+          "turns": 24,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 17
+        },
+        "old-master": {
+          "turns": 23,
+          "exposed": 16,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15116,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 23,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 101,
+      "farming": {
+        "old-master": {
+          "turns": 23,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 7
+        },
+        "master": {
+          "turns": 22,
+          "exposed": 7,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15117,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "odd"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 62,
+      "eliminated": [],
+      "steps": 334,
+      "farming": {
+        "old-master": {
+          "turns": 62,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "master": {
+          "turns": 61,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15117,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "odd"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 85,
+      "eliminated": [],
+      "steps": 385,
+      "farming": {
+        "old-master": {
+          "turns": 83,
+          "exposed": 2,
+          "displaced": 1,
+          "equipped": 1,
+          "converted": 1,
+          "stays": 2
+        },
+        "master": {
+          "turns": 78,
+          "exposed": 2,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 2
+        }
+      }
+    },
+    {
+      "seed": 15117,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 29,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 188,
+      "farming": {
+        "master": {
+          "turns": 28,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 37
+        },
+        "old-master": {
+          "turns": 26,
+          "exposed": 17,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15117,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 17,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 96,
+      "farming": {
+        "old-master": {
+          "turns": 17,
+          "exposed": 8,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 17,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 8
+        }
+      }
+    },
+    {
+      "seed": 15118,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "lowbar"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 43,
+      "eliminated": [],
+      "steps": 215,
+      "farming": {
+        "master": {
+          "turns": 43,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 17
+        },
+        "old-master": {
+          "turns": 41,
+          "exposed": 16,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15118,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "lowbar"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 42,
+      "eliminated": [],
+      "steps": 238,
+      "farming": {
+        "old-master": {
+          "turns": 42,
+          "exposed": 11,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 11
+        },
+        "master": {
+          "turns": 41,
+          "exposed": 10,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 12
+        }
+      }
+    },
+    {
+      "seed": 15118,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "lowbar",
+        "red": "patient"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 20,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 103,
+      "farming": {
+        "old-master": {
+          "turns": 20,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 18,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15118,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "lowbar",
+        "red": "patient"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 63,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 291,
+      "farming": {
+        "master": {
+          "turns": 63,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 10
+        },
+        "old-master": {
+          "turns": 61,
+          "exposed": 10,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15119,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "lowbar",
+        "red": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 61,
+      "eliminated": [],
+      "steps": 294,
+      "farming": {
+        "old-master": {
+          "turns": 61,
+          "exposed": 22,
+          "displaced": 0,
+          "equipped": 1,
+          "converted": 0,
+          "stays": 11
+        },
+        "master": {
+          "turns": 58,
+          "exposed": 12,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 24
+        }
+      }
+    },
+    {
+      "seed": 15119,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 92,
+      "eliminated": [],
+      "steps": 406,
+      "farming": {
+        "old-master": {
+          "turns": 91,
+          "exposed": 5,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 11
+        },
+        "master": {
+          "turns": 92,
+          "exposed": 11,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 6
+        }
+      }
+    },
+    {
+      "seed": 15119,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 78,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 317,
+      "farming": {
+        "master": {
+          "turns": 77,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 78,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15119,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "odd"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 15,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 64,
+      "farming": {
+        "old-master": {
+          "turns": 15,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 14,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15120,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "odd",
+        "blue": "ambition"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 99,
+      "eliminated": [],
+      "steps": 459,
+      "farming": {
+        "master": {
+          "turns": 97,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "old-master": {
+          "turns": 99,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15120,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "odd",
+        "blue": "ambition"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 83,
+      "eliminated": [],
+      "steps": 397,
+      "farming": {
+        "old-master": {
+          "turns": 83,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "master": {
+          "turns": 82,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15120,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "odd",
+        "blue": "thatsit"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 5,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 35,
+      "farming": {
+        "master": {
+          "turns": 5,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 5,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15120,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "odd",
+        "blue": "thatsit"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 31,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 135,
+      "farming": {
+        "old-master": {
+          "turns": 31,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 31,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15121,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "odd",
+        "blue": "thatsit"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 81,
+      "eliminated": [],
+      "steps": 352,
+      "farming": {
+        "master": {
+          "turns": 81,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 17
+        },
+        "old-master": {
+          "turns": 77,
+          "exposed": 16,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15121,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "odd",
+        "blue": "thatsit"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 62,
+      "eliminated": [],
+      "steps": 252,
+      "farming": {
+        "old-master": {
+          "turns": 61,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 61,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15121,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "odd"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 56,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 237,
+      "farming": {
+        "master": {
+          "turns": 56,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 55,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15121,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "odd"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 83,
+      "eliminated": [],
+      "steps": 355,
+      "farming": {
+        "old-master": {
+          "turns": 83,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 81,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15122,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 67,
+      "eliminated": [],
+      "steps": 287,
+      "farming": {
+        "master": {
+          "turns": 67,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 2
+        },
+        "old-master": {
+          "turns": 67,
+          "exposed": 2,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15122,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 56,
+      "eliminated": [],
+      "steps": 264,
+      "farming": {
+        "old-master": {
+          "turns": 56,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 56,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15122,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 60,
+      "eliminated": [],
+      "steps": 331,
+      "farming": {
+        "master": {
+          "turns": 60,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 60,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15122,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 42,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 254,
+      "farming": {
+        "old-master": {
+          "turns": 42,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 3
+        },
+        "master": {
+          "turns": 41,
+          "exposed": 3,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15123,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 61,
+      "eliminated": [],
+      "steps": 337,
+      "farming": {
+        "old-master": {
+          "turns": 60,
+          "exposed": 9,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "master": {
+          "turns": 60,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 9
+        }
+      }
+    },
+    {
+      "seed": 15123,
+      "mode": "classic",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 76,
+      "eliminated": [],
+      "steps": 424,
+      "farming": {
+        "master": {
+          "turns": 74,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 1,
+          "converted": 0,
+          "stays": 3
+        },
+        "old-master": {
+          "turns": 76,
+          "exposed": 3,
+          "displaced": 1,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        }
+      }
+    },
+    {
+      "seed": 15123,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "old-master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "old-master"
+      ],
+      "rounds": 49,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 266,
+      "farming": {
+        "old-master": {
+          "turns": 49,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 1
+        },
+        "master": {
+          "turns": 49,
+          "exposed": 1,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    },
+    {
+      "seed": 15123,
+      "mode": "faf",
+      "seats": [
+        "old-master",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "old-master",
+        "master"
+      ],
+      "rounds": 67,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 303,
+      "farming": {
+        "master": {
+          "turns": 67,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        },
+        "old-master": {
+          "turns": 67,
+          "exposed": 0,
+          "displaced": 0,
+          "equipped": 0,
+          "converted": 0,
+          "stays": 0
+        }
+      }
+    }
+  ]
+}

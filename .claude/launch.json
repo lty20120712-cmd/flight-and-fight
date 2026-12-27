@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "feixingqi",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "game/serve.js"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "feixingqi-test",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "game/serve.js"
+      ],
+      "env": {
+        "PORT": "8095"
+      },
+      "port": 8095
+    }
+  ]
+}

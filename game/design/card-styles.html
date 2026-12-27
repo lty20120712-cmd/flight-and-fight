@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>卡面风格对比</title>
+<style>
+  body { margin: 0; padding: 24px; background: #e9edf3; color: #1d2433; font-family: system-ui, "Microsoft YaHei", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .lead { color: #6a7385; font-size: 13px; margin: 0 0 18px; }
+  .style { background: #fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(20,30,50,.08); }
+  .style h2 { font-size: 16px; margin: 0 0 2px; }
+  .style h2 b { display: inline-block; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: #1d2433; color: #fff; margin-right: 6px; font-size: 13px; }
+  .style p.sub { margin: 0 0 12px; color: #6a7385; font-size: 12.5px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .pair { display: flex; gap: 10px; align-items: flex-end; }
+  .label { font-size: 11px; color: #6a7385; margin-bottom: 4px; }
+  .detail { width: 300px; }
+  .desc-box { margin-top: 8px; font-size: 12px; line-height: 1.45; background: #f6f8fb; border-radius: 8px; padding: 8px 10px; color: #1d2433; }
+  .desc-box small { display: block; color: #6a7385; margin-top: 4px; }
+
+  /* ---- 卡片通用 ---- */
+  .card { --cc: #2f6fd6; position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .card .no { position: absolute; top: 3px; left: 6px; font-size: 10px; font-weight: 700; z-index: 2; }
+  .card .ic { position: absolute; top: 2px; right: 4px; font-size: 13px; z-index: 2; }
+  .card svg { display: block; width: 100%; }
+  .card .nm { font-weight: 800; text-align: center; white-space: nowrap; }
+  .hand { width: 84px; height: 108px; }
+  .hand .nm { font-size: 12px; }
+  .big { width: 132px; height: 170px; }
+  .big .nm { font-size: 16px; }
+  .big .no { font-size: 12px; top: 5px; left: 8px; }
+  .big .ic { font-size: 18px; top: 4px; right: 6px; }
+  .cat-dice { --cc: #2f6fd6; }
+  .cat-move { --cc: #1f8a4c; }
+
+  /* A 涂鸦 */
+  .sA { background: #fffdf6; border: 2.5px solid var(--cc); border-radius: 10px; padding: 14px 4px 4px; box-shadow: 2px 3px 0 rgba(29,36,51,.25); }
+  .sA .no { color: var(--cc); }
+  .sA .nm { font-family: "KaiTi", "STKaiti", serif; margin-top: auto; }
+  .sA.big { padding-top: 22px; }
+
+  /* B 扁平 */
+  .sB { background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 10%, #fff), #fff 70%); border-radius: 14px; padding: 14px 0 0; box-shadow: 0 4px 12px rgba(20,30,50,.15); }
+  .sB .no { color: var(--cc); }
+  .sB .nm { margin-top: auto; width: 100%; background: var(--cc); color: #fff; padding: 4px 0 5px; }
+  .sB.big { padding-top: 22px; }
+
+  /* C 贴纸 */
+  .sC { background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--cc) 28%, #fff) 0 46%, color-mix(in srgb, var(--cc) 12%, #fff) 47%); border: 3px solid #fff; outline: 2px solid var(--cc); border-radius: 12px; padding: 12px 2px 4px; box-shadow: 0 3px 8px rgba(20,30,50,.18); }
+  .sC .no { color: var(--cc); }
+  .sC .nm { margin-top: auto; background: #fff; color: var(--cc); border-radius: 20px; padding: 2px 8px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .sC.big { padding-top: 20px; }
+
+  /* D 黑板粉笔 */
+  .sD { background: #2c3e37; border: 4px solid #9a7148; border-radius: 8px; padding: 13px 3px 4px; box-shadow: inset 0 0 12px rgba(0,0,0,.45), 0 2px 5px rgba(20,30,50,.2); }
+  .sD .no { color: #f3f0e6; opacity: .8; }
+  .sD .nm { color: #f3f0e6; margin-top: auto; font-family: "KaiTi", "STKaiti", serif; letter-spacing: 1px; }
+  .sD.big { padding-top: 20px; }
+</style>
+</head>
+<body>
+<h1>卡面风格对比：遥控骰子、胜天半子</h1>
+<p class="lead">每种风格给出手牌大小和放大后的样子。卡名保留，左上角是编号，右上角保留原来的小图标；卡面上不再有说明文字，选中卡片时说明显示在卡的下面（右侧示意）。手牌建议从 74×92 放大到 84×108，给画留出位置。</p>
+<div id="out"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="chalk" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="0 1 1 1"/></feComponentTransfer>
+      <feComposite in="d" in2="m" operator="in"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#1d2433" flood-opacity=".18"/></filter>
+  </defs>
+</svg>
+
+<script>
+// 每种风格：怎么给图形上色、描边
+const STYLES = {
+  A: { name: '手绘涂鸦', sub: '粗黑线描边、平涂亮色，像在本子上随手画的，最有“简笔画”的感觉。',
+       ol: '#1d2433', sw: 2.4, f: { remote: '#ff8a65', btn: '#e53935', btn2: '#fff', wave: '#2f6fd6', die: '#fff', pip: '#1d2433', star: '#ffc107', plane: '#43a047', badge: '#ffd54f', scarf: '#e53935', arrow: '#1d2433', leg: '#1d2433', cheek: '#ff8a80' } },
+  B: { name: '扁平几何', sub: '不描边，柔和的块面和投影，卡名放在底部色条里，整体更现代、干净。',
+       ol: 'none', sw: 0, shadow: true, f: { remote: '#7c9cff', btn: '#ff6b6b', btn2: '#e3e9ff', wave: '#7c9cff', die: '#e6ebf5', pip: '#3d4a6b', star: '#ffc94d', plane: '#3fbf7f', badge: '#ffc94d', scarf: '#ff6b6b', arrow: '#9aa6bf', leg: '#3d4a6b', cheek: '#ffb3b3' } },
+  C: { name: '卡通贴纸', sub: '画外面一圈白边，像贴在卡上的贴纸；底色是卡片分类色的圆，卡名是白色胶囊。',
+       ol: '#1d2433', sw: 1.6, sticker: true, f: { remote: '#ff7043', btn: '#d32f2f', btn2: '#fff', wave: '#1e88e5', die: '#fff', pip: '#1d2433', star: '#ffca28', plane: '#2e9d4f', badge: '#ffca28', scarf: '#d32f2f', arrow: '#1d2433', leg: '#1d2433', cheek: '#ff8a80' } },
+  D: { name: '黑板粉笔', sub: '深色黑板底、木框，彩色粉笔线条，带一点粗糙的颗粒感，风格最特别。',
+       chalk: true, sw: 2.2, f: { remote: '#ffab91', btn: '#ff8a80', btn2: '#fff8e1', wave: '#81d4fa', die: '#fff8e1', pip: '#fff8e1', star: '#ffe082', plane: '#a5d6a7', badge: '#ffe082', scarf: '#ff8a80', arrow: '#f3f0e6', leg: '#fff8e1', cheek: '#ff8a80' } },
+};
+
+// 按风格生成填充、描边属性
+function paint(S, key, { line = false } = {}) {
+  const c = S.f[key];
+  if (S.chalk) return line ? `fill="none" stroke="${c}" stroke-width="${S.sw}"` : `fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="${S.sw}"`;
+  if (line) return `fill="none" stroke="${c}" stroke-width="${S.sw || 2.4}"`;
+  return `fill="${c}" stroke="${S.ol}" stroke-width="${S.sw}"`;
+}
+
+// ---------- 遥控骰子：遥控器发出信号，骰子乖乖翻到 6，还长了小腿跟着走 ----------
+function remoteArt(S) {
+  const p = (k, o) => paint(S, k, o);
+  return `
+  <g stroke-linecap="round" stroke-linejoin="round">
+    ${S.shadow ? '<ellipse cx="21" cy="74" rx="13" ry="2.5" fill="#1d2433" opacity=".12"/><ellipse cx="66" cy="74" rx="17" ry="2.5" fill="#1d2433" opacity=".12"/>' : ''}
+    <line x1="21" y1="30" x2="26" y2="15" ${p('arrow', { line: true })}/>
+    <circle cx="26.5" cy="13" r="3.2" ${p('btn')}/>
+    <rect x="10" y="29" width="22" height="42" rx="6" ${p('remote')}/>
+    <circle cx="21" cy="40" r="4.6" ${p('btn')}/>
+    <circle cx="15.5" cy="52" r="2.6" ${p('btn2')}/><circle cx="26.5" cy="52" r="2.6" ${p('btn2')}/>
+    <circle cx="15.5" cy="61" r="2.6" ${p('btn2')}/><circle cx="26.5" cy="61" r="2.6" ${p('btn2')}/>
+    <path d="M33 9 q5 4 0 9" ${p('wave', { line: true })}/>
+    <path d="M38 5 q8 8 0 17" ${p('wave', { line: true })}/>
+    <path d="M43 1 q11 12 0 25" ${p('wave', { line: true })} opacity=".7"/>
+    <g transform="rotate(12 66 40)">
+      <line x1="59" y1="58" x2="56" y2="68" ${p('leg', { line: true })}/>
+      <line x1="73" y1="58" x2="76" y2="68" ${p('leg', { line: true })}/>
+      <ellipse cx="54.5" cy="69" rx="3.5" ry="1.8" ${p('leg')}/>
+      <ellipse cx="77.5" cy="69" rx="3.5" ry="1.8" ${p('leg')}/>
+      <rect x="48" y="22" width="36" height="36" rx="7" ${p('die')} ${S.shadow ? 'filter="url(#soft)"' : ''}/>
+      ${[[57, 30], [75, 30], [57, 40], [75, 40], [57, 50], [75, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" ${S.chalk ? p('pip') : `fill="${S.f.pip}"`}/>`).join('')}
+      <ellipse cx="51.5" cy="45" rx="2.6" ry="1.6" fill="${S.f.cheek}" opacity=".7"/>
+      <ellipse cx="80.5" cy="45" rx="2.6" ry="1.6" fill="${S.f.cheek}" opacity=".7"/>
+    </g>
+    <path d="M90 8 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" ${p('star')}/>
+  </g>`;
+}
+
+// ---------- 胜天半子：掷出 4，飞机系着围巾冲刺出 1.5 倍（=6 步），脚印一个半 ----------
+const PLANE = `
+  <ellipse cx="0" cy="0" rx="15" ry="3.8"/>
+  <path d="M-2 -3 L4 -3 L-4 -16 L-9 -16 Z"/>
+  <path d="M-2 3 L4 3 L-4 16 L-9 16 Z"/>
+  <path d="M-11 -2.5 L-8 -2.5 L-13 -8 L-16 -8 Z"/>
+  <path d="M-11 2.5 L-8 2.5 L-13 8 L-16 8 Z"/>`;
+function halfArt(S) {
+  const p = (k, o) => paint(S, k, o);
+  return `
+  <g stroke-linecap="round" stroke-linejoin="round">
+    ${S.shadow ? '<ellipse cx="17" cy="74" rx="12" ry="2.2" fill="#1d2433" opacity=".12"/><ellipse cx="72" cy="66" rx="18" ry="2.5" fill="#1d2433" opacity=".12"/>' : ''}
+    <rect x="6" y="50" width="22" height="22" rx="5" ${p('die')} ${S.shadow ? 'filter="url(#soft)"' : ''}/>
+    ${[[11.5, 55.5], [22.5, 55.5], [11.5, 66.5], [22.5, 66.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3" ${S.chalk ? p('pip') : `fill="${S.f.pip}"`}/>`).join('')}
+    <path d="M24 46 Q30 22 48 30" ${p('arrow', { line: true })} stroke-dasharray="3 4"/>
+    <path d="M43 25 L49 30 L42 33" ${p('arrow', { line: true })}/>
+    <line x1="44" y1="40" x2="54" y2="40" ${p('wave', { line: true })}/>
+    <line x1="41" y1="47" x2="53" y2="47" ${p('wave', { line: true })}/>
+    <line x1="46" y1="54" x2="55" y2="54" ${p('wave', { line: true })}/>
+    <path d="M66 44 q-10 -2 -14 4 q6 -1 9 2 q-6 1 -9 6 q8 -3 14 -8 z" ${p('scarf')}/>
+    <g transform="translate(73 46) rotate(-12)" ${p('plane')}>${PLANE}</g>
+    <circle cx="64" cy="13" r="11.5" ${p('badge')}/>
+    <text x="64" y="17" text-anchor="middle" font-size="10.5" font-weight="900" font-family="system-ui, sans-serif" ${S.chalk ? `fill="${S.f.badge}"` : `fill="#1d2433"`}>×1.5</text>
+    <g ${S.chalk ? p('leg') : `fill="${S.f.leg}"`} opacity=".85">
+      <ellipse cx="44" cy="72" rx="2.6" ry="4" transform="rotate(70 44 72)"/>
+      <ellipse cx="56" cy="69" rx="2.6" ry="4" transform="rotate(70 56 69)"/>
+      <path d="M66 66 a2.6 4 70 0 1 3 -3.2 z" transform="rotate(10 67 65)"/>
+    </g>
+  </g>`;
+}
+
+function svg(S, art) {
+  const inner = art(S);
+  const body = S.sticker
+    ? `<g stroke="#fff" stroke-width="7" fill="#fff" stroke-linejoin="round">${inner.replace(/stroke="[^"]*"/g, '').replace(/stroke-width="[^"]*"/g, '').replace(/fill="[^"]*"/g, '').replace(/filter="[^"]*"/g, '')}</g>${inner}`
+    : inner;
+  return `<svg viewBox="0 0 100 80" ${S.chalk ? 'filter="url(#chalk)"' : ''}>${body}</svg>`;
+}
+
+const CARDS = [
+  { no: 1, name: '遥控骰子', icon: '🎮', cat: 'dice', art: remoteArt, desc: '下一次掷骰子的点数可以由自己决定（1~6）', note: '定下的是骰子点数，不是步数：仍会被倍率卡乘算。' },
+  { no: 2, name: '胜天半子', icon: '🌗', cat: 'move', art: halfArt, desc: '使用后3轮，每次行走的实际步数为掷出点数的1.5倍，向上取整', note: '与“远走高飞”同时生效时，先乘远走高飞的倍率，再乘 1.5。' },
+];
+
+function card(S, key, c, size) {
+  return `<div class="card s${key} cat-${c.cat} ${size}"><span class="no">${c.no}</span><span class="ic">${c.icon}</span>${svg(S, c.art)}<span class="nm">${c.name}</span></div>`;
+}
+
+document.getElementById('out').innerHTML = Object.entries(STYLES).map(([key, S]) => `
+  <section class="style">
+    <h2><b>${key}</b>${S.name}</h2>
+    <p class="sub">${S.sub}</p>
+    <div class="row">
+      <div><div class="label">手牌大小</div><div class="pair">${CARDS.map((c) => card(S, key, c, 'hand')).join('')}</div></div>
+      <div><div class="label">放大（弹窗、卡片一览）</div><div class="pair">${CARDS.map((c) => card(S, key, c, 'big')).join('')}</div></div>
+      <div class="detail"><div class="label">选中后：说明显示在卡下面</div>${card(S, key, CARDS[0], 'hand')}<div class="desc-box"><b>遥控骰子</b>：${CARDS[0].desc}<small>${CARDS[0].note}</small></div></div>
+    </div>
+  </section>`).join('');
+</script>
+</body>
+</html>

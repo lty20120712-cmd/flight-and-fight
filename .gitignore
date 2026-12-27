@@ -1,0 +1,20 @@
+# 系统和编辑器生成的文件
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
+
+# Office 打开文件时的临时锁文件
+~$*
+
+# 依赖和本地私密配置（key、密码、服务器密钥都不提交）
+node_modules/
+.env
+.env.*
+*.pem
+id_rsa*
+id_ed25519*
+.claude/settings.local.json
+
+# 本机上报的问题（截图、对局状态），修好后删掉，不提交
+game/reports/

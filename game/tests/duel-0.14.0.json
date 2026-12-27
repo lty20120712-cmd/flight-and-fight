@@ -1,0 +1,1121 @@
+{
+  "version": "0.14.0",
+  "timings": {
+    "easy": {
+      "decisions": 3278,
+      "p50": 0.015900000000328873,
+      "p95": 0.6023999999997613,
+      "max": 3.5016999999999996
+    },
+    "master": {
+      "decisions": 3667,
+      "p50": 14.315799999999854,
+      "p95": 58.16120000000046,
+      "max": 150.46150000000125
+    }
+  },
+  "results": [
+    {
+      "seed": 14500,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 79,
+      "eliminated": [],
+      "steps": 387
+    },
+    {
+      "seed": 14500,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "patient"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 79,
+      "eliminated": [],
+      "steps": 407
+    },
+    {
+      "seed": 14500,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 63,
+      "eliminated": [],
+      "steps": 280
+    },
+    {
+      "seed": 14500,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "patient"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 61,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 248
+    },
+    {
+      "seed": 14501,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "finance",
+        "blue": "patient"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 81,
+      "eliminated": [],
+      "steps": 368
+    },
+    {
+      "seed": 14501,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "finance",
+        "red": "patient"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 71,
+      "eliminated": [],
+      "steps": 327
+    },
+    {
+      "seed": 14501,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 42,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 171
+    },
+    {
+      "seed": 14501,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 49,
+      "eliminated": [],
+      "steps": 225
+    },
+    {
+      "seed": 14502,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "finance",
+        "blue": "ambition"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 74,
+      "eliminated": [],
+      "steps": 307
+    },
+    {
+      "seed": 14502,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "fortune",
+        "blue": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 99,
+      "eliminated": [],
+      "steps": 434
+    },
+    {
+      "seed": 14502,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "finance",
+        "blue": "ambition"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 12,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 43
+    },
+    {
+      "seed": 14502,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "finance",
+        "blue": "fortune"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 51,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 224
+    },
+    {
+      "seed": 14503,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "patient"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 81,
+      "eliminated": [],
+      "steps": 378
+    },
+    {
+      "seed": 14503,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "collector",
+        "red": "patient"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 32,
+      "eliminated": [],
+      "steps": 184
+    },
+    {
+      "seed": 14503,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 81,
+      "eliminated": [],
+      "steps": 336
+    },
+    {
+      "seed": 14503,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "lowbar",
+        "blue": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 15,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 70
+    },
+    {
+      "seed": 14504,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 75,
+      "eliminated": [],
+      "steps": 316
+    },
+    {
+      "seed": 14504,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 81,
+      "eliminated": [],
+      "steps": 303
+    },
+    {
+      "seed": 14504,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 81,
+      "eliminated": [],
+      "steps": 335
+    },
+    {
+      "seed": 14504,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "collector",
+        "red": "patient"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 21,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 91
+    },
+    {
+      "seed": 14505,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "fortune",
+        "blue": "ambition"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 87,
+      "eliminated": [],
+      "steps": 362
+    },
+    {
+      "seed": 14505,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "fortune",
+        "blue": "ambition"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 90,
+      "eliminated": [],
+      "steps": 417
+    },
+    {
+      "seed": 14505,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "fortune",
+        "red": "ambition"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 52,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 241
+    },
+    {
+      "seed": 14505,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "fortune",
+        "red": "ambition"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 103,
+      "eliminated": [],
+      "steps": 473
+    },
+    {
+      "seed": 14506,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 87,
+      "eliminated": [],
+      "steps": 352
+    },
+    {
+      "seed": 14506,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 65,
+      "eliminated": [],
+      "steps": 273
+    },
+    {
+      "seed": 14506,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 47,
+      "eliminated": [
+        "red"
+      ],
+      "steps": 212
+    },
+    {
+      "seed": 14506,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "subsidy",
+        "blue": "finance"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 61,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 277
+    },
+    {
+      "seed": 14507,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "patient"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 53,
+      "eliminated": [],
+      "steps": 244
+    },
+    {
+      "seed": 14507,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "patient",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 81,
+      "eliminated": [],
+      "steps": 350
+    },
+    {
+      "seed": 14507,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "patient",
+        "red": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 69,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 299
+    },
+    {
+      "seed": 14507,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "collector",
+        "red": "patient"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 32,
+      "eliminated": [
+        "blue"
+      ],
+      "steps": 131
+    },
+    {
+      "seed": 14508,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 59,
+      "eliminated": [],
+      "steps": 276
+    },
+    {
+      "seed": 14508,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "collector",
+        "red": "subsidy"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 67,
+      "eliminated": [],
+      "steps": 294
+    },
+    {
+      "seed": 14508,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "subsidy",
+        "red": "collector"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 60,
+      "eliminated": [],
+      "steps": 270
+    },
+    {
+      "seed": 14508,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "odd",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 85,
+      "eliminated": [],
+      "steps": 381
+    },
+    {
+      "seed": 14509,
+      "mode": "classic",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "odd"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 109,
+      "eliminated": [],
+      "steps": 453
+    },
+    {
+      "seed": 14509,
+      "mode": "classic",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "blue",
+        "red"
+      ],
+      "traits": {
+        "blue": "collector",
+        "red": "finance"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "easy",
+        "master"
+      ],
+      "rounds": 91,
+      "eliminated": [],
+      "steps": 395
+    },
+    {
+      "seed": 14509,
+      "mode": "faf",
+      "seats": [
+        "easy",
+        "master"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "collector",
+        "blue": "odd"
+      },
+      "ranks": [
+        "blue",
+        "red"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 71,
+      "eliminated": [],
+      "steps": 299
+    },
+    {
+      "seed": 14509,
+      "mode": "faf",
+      "seats": [
+        "master",
+        "easy"
+      ],
+      "order": [
+        "red",
+        "blue"
+      ],
+      "traits": {
+        "red": "finance",
+        "blue": "collector"
+      },
+      "ranks": [
+        "red",
+        "blue"
+      ],
+      "result": [
+        "master",
+        "easy"
+      ],
+      "rounds": 61,
+      "eliminated": [],
+      "steps": 281
+    }
+  ]
+}

@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>飞行棋 · 卡片版</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <main class="board-wrap">
+      <svg id="board" viewBox="0 0 950 950" aria-label="飞行棋棋盘" data-en-aria="Flying chess board"></svg>
+    </main>
+
+    <aside class="side">
+      <header class="side-head">
+        <h1 data-en-html="Flying Chess <small>Card Edition</small>">飞行棋 <small>卡片版</small></h1>
+        <div class="head-actions">
+          <button class="ghost lang-btn">EN</button>
+          <button id="btn-cards" class="ghost" data-en="Cards">卡片</button>
+          <button id="btn-rules" class="ghost" data-en="Rules">规则</button>
+          <button id="btn-report" class="ghost report-btn" data-en="Report" hidden>上报问题</button>
+          <button id="btn-new" class="ghost" data-en="Main menu">返回到主菜单</button>
+        </div>
+      </header>
+
+      <section id="turn-card" class="turn-card">
+        <div class="turn-top">
+          <span id="turn-name" class="turn-name">—</span>
+          <span id="turn-type" class="tag">—</span>
+          <span id="turn-round" class="tag round"></span>
+        </div>
+        <div class="dice-row">
+          <button id="dice" class="dice" aria-label="掷骰子" data-en-aria="Roll the die"></button>
+          <div class="dice-side">
+            <button id="btn-roll" class="primary" data-en-html="Roll <kbd>Space</kbd>">掷骰子 <kbd>空格</kbd></button>
+            <p id="hint" class="hint"></p>
+          </div>
+        </div>
+
+        <div id="hand-wrap" class="hand-wrap">
+          <div class="hand-head">
+            <span id="hand-title" data-en="Hand">手牌</span>
+            <span id="hand-quota" class="tag"></span>
+          </div>
+          <div id="hand" class="hand"></div>
+          <div id="card-detail" class="card-detail" hidden>
+            <div class="cd-text"><b id="cd-name"></b> <span id="cd-desc"></span> <span id="cd-why" class="cd-why"></span></div>
+            <div class="cd-actions">
+              <button id="cd-cancel" class="ghost" data-en="Close">收起</button>
+            </div>
+          </div>
+          <div id="target-bar" class="target-bar" hidden>
+            <span id="target-text"></span>
+            <button id="target-cancel" class="ghost" data-en-html="Cancel <kbd>Esc</kbd>">取消 <kbd>Esc</kbd></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="players" class="players"></section>
+
+      <section class="log-wrap">
+        <h2 data-en="Game log">对局记录</h2>
+        <form id="chat" class="chat" autocomplete="off">
+          <input id="chat-input" maxlength="200" aria-label="聊天" data-en-aria="Chat">
+        </form>
+        <ol id="log" class="log"></ol>
+      </section>
+
+      <details class="legend">
+        <summary data-en="Cell numbers and markers">格子编号与标记说明</summary>
+        <table>
+          <tr><td><b>1–52</b></td><td data-en="Shared outer ring: Red's first cell is 1, numbered clockwise">公共外圈，红方第一格为 1，顺时针递增</td></tr>
+          <tr><td><b>RH1–RH4</b></td><td data-en="Hangar">停机坪（机库）</td></tr>
+          <tr><td><b>RT</b></td><td data-en="Launch pad">起飞点</td></tr>
+          <tr><td><b>RL1–RL5</b></td><td data-en="Home lane">终点跑道</td></tr>
+          <tr><td><b>RF</b></td><td data-en="Finish">终点格</td></tr>
+          <tr><td>🎁</td><td data-en="Chest: stop here to open it: 70% a card, 25% 5 coins, 5% 10 coins">宝箱：停在这里开宝箱，70% 得一张卡，25% 得 5 金币，5% 得 10 金币</td></tr>
+          <tr><td>🃏</td><td data-en="10/23/36/49: stop here, draw two and keep one">10/23/36/49：停在这里抽两张选一张</td></tr>
+          <tr><td>📦</td><td data-en="Basic-card depot: stop here for two basic cards; it stays">基础卡补给点：停在这里得两张基础卡，不会消失</td></tr>
+          <tr><td>🛒</td><td data-en="Card shop: stop here for 8 random cards to buy at their value (some on sale), or sell cards for 1 coin; it stays">卡片商店格：停在这里随机刷 8 张卡，按价值用金币买（有的打折），也能 1 金币卖卡，不会消失</td></tr>
+          <tr><td>🪙</td><td data-en="Scattered coins: stop here for 2–4 coins; gone once picked up">散落的金币：停在这里得 2~4 金币，捡完消失</td></tr>
+          <tr><td>⛔ / 🔀</td><td data-en="Finish closed by Moment of Despair / Crossroads active">终点格被「绝望时刻」关闭 / 「四通八达」生效中</td></tr>
+          <tr><td>🏯</td><td data-en="Stronghold (lane L3): stop on an open one (highlighted) for 1 card">据点（跑道 L3）：本轮开放的（高亮）停上去得 1 张卡</td></tr>
+          <tr><td>🚧 / 🧊</td><td data-en="Roadblock / ice wall">路障 / 冰障</td></tr>
+        </table>
+        <p data-en="The first letter is the color: R Red · B Blue · Y Yellow · G Green">首字母表示颜色：R 红 · B 蓝 · Y 黄 · G 绿</p>
+      </details>
+    </aside>
+  </div>
+
+  <!-- 新游戏设置 -->
+  <div id="modal-setup" class="modal" hidden>
+    <div class="modal-card">
+      <h2 class="setup-title"><span id="setup-title">新游戏</span> <button class="ghost lang-btn">EN</button></h2>
+      <div class="row-inline mode-row"><span data-en="Mode">游戏模式</span>
+        <span id="opt-mode" class="seg">
+          <button data-mode="classic" title="没有血量；不用编号带字母（B、F）的卡；交易所促销 1~3 金币一张" data-en-title="No HP; no cards numbered with letters (B, F); Exchange promotions cost 1–3 coins a card" data-en="Classic">经典飞行棋</button>
+          <button data-mode="faf" title="带血量、防御、基础卡、基础卡补给点；交易所促销 1~3 金币一张，另扣 60 血" data-en-title="HP, defense, basic cards and basic-card depots; Exchange promotions cost 1–3 coins and 60 HP a card" data-en="FAF mode">FAF 模式</button>
+        </span>
+      </div>
+      <div id="setup-rows" class="setup-rows"></div>
+      <button id="opt-rules-btn" class="ghost rules-toggle" aria-expanded="false" aria-controls="opt-rules"><span data-en="Rule options">规则选择</span> <span id="opt-rules-sum" class="muted"></span> <span class="caret">▸</span></button>
+      <div id="opt-rules" class="rules-panel" hidden>
+        <label class="row-inline check-row"><input type="checkbox" id="opt-hidden"><span data-en="Hidden Cards">卡片隐藏</span>
+          <small id="opt-hidden-note" class="muted">开局、宝箱、据点、到达终点、补偿得到的卡别人看不见</small></label>
+        <label class="row-inline check-row"><input type="checkbox" id="opt-twolaps"><span data-en="Plane 4 Runs Two Laps">4号机跑两圈</span>
+          <small class="muted" data-en="Plane 4 doesn't turn in at its lane entry the first time; it turns in after one more lap">4 号机第一次经过自家跑道入口不拐进去，再绕一圈才能进</small></label>
+        <label class="row-inline check-row"><input type="checkbox" id="opt-traits"><span data-en="Trait Cards">启用特性卡</span>
+          <small class="muted" data-en="Classic only. After the opening roll-off, each player picks one of 6 trait cards that lasts the whole game">只有经典模式能开。开局拼点后，每人从 6 张特性卡里选一张，整局有效</small></label>
+        <label class="row-inline check-row"><input type="checkbox" id="opt-ban"><span data-en="Random Card Bans">卡片随机 Ban</span>
+          <small class="muted" data-en="20 random numbered cards are left out of this game's pool and 20 others are doubled">本局随机 20 种数字编号的卡不进卡池，另外 20 种数量翻倍</small></label>
+        <label class="row-inline check-row"><input type="checkbox" id="opt-sketch"><span data-en="Sketch Card Faces">使用简笔画卡面</span>
+          <small class="muted" data-en="All cards use the original stick-figure drawings instead of the illustrated card art">所有卡面换回原来的简笔画，不用插画卡面</small></label>
+        <label class="row-inline check-row"><input type="checkbox" id="opt-debug"><span data-en="Debug Mode">调试模式</span>
+          <small id="opt-debug-note" class="muted">在对局记录下面输入斜杠命令：回溯、加效果、给卡、弃牌、传送。只有单机能开</small></label>
+      </div>
+      <label class="row-inline"><span data-en="Animation speed">动画速度</span>
+        <select id="opt-speed">
+          <option value="2.8" data-en="Slow">慢</option>
+          <option value="1.8" selected data-en="Normal">正常</option>
+          <option value="1" data-en="Fast">快</option>
+          <option value="0.5" data-en="Very fast">很快</option>
+        </select>
+      </label>
+      <!-- 局域网房间：房间号、成员 -->
+      <div id="lobby" class="lobby" hidden>
+        <div class="lobby-code">
+          <span data-en="Room">房间号</span>
+          <input id="lobby-code" readonly aria-label="房间号" data-en-aria="Room number">
+          <button id="lobby-copy" class="ghost" data-en="Copy">复制</button>
+        </div>
+        <p id="lobby-hint" class="muted lobby-hint"></p>
+        <h3 data-en="Players in the room">房间里的玩家</h3>
+        <ul id="lobby-members" class="lobby-members"></ul>
+      </div>
+      <p id="setup-error" class="error"></p>
+      <div class="modal-actions">
+        <button id="btn-llm" class="ghost" style="margin-right:auto" data-en="🤖 Real AI settings">🤖 真AI 设置</button>
+        <button id="setup-cancel" class="ghost" data-en="Back">返回</button>
+        <button id="setup-start" class="primary" data-en="Start game">开始游戏</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主菜单 -->
+  <div id="modal-menu" class="modal" hidden>
+    <div class="modal-card menu-card">
+      <h2 class="setup-title"><span data-en="Flying Chess · Card Edition">飞行棋 · 卡片版</span> <button class="ghost lang-btn">EN</button></h2>
+      <div class="menu-list">
+        <button class="menu-btn" data-play="single"><b data-en="Single player">单机游戏</b><small data-en="You play Red; the other colors are computers or Real AIs">你是红方，其他颜色由电脑或真AI 来下</small></button>
+        <button class="menu-btn" data-play="hotseat"><b data-en="Hot seat">热座模式</b><small data-en="Several players take turns on this device">几个人轮流用这一台设备</small></button>
+        <button class="menu-btn" data-play="lan" id="menu-lan"><b data-en="LAN game">局域网联机</b><small id="menu-lan-sub"></small></button>
+        <button class="menu-btn" id="menu-sim"><b data-en="Simulation">模拟对弈</b><small data-en="Computers play many games by themselves, then you see the statistics">让电脑自己下很多局，看胜率、特性、卡片等数据</small></button>
+      </div>
+      <div class="modal-actions">
+        <button id="menu-cards" class="ghost" data-en="Cards">卡片</button>
+        <button id="menu-rules" class="ghost" data-en="Rules">规则</button>
+        <button id="menu-report" class="ghost report-btn" data-en="Report a problem" hidden>上报问题</button>
+      </div>
+      <span id="menu-version" class="menu-version"></span>
+    </div>
+  </div>
+
+  <!-- 局域网联机：选择房间 -->
+  <div id="modal-rooms" class="modal" hidden>
+    <div class="modal-card">
+      <h2 data-en="LAN game">局域网联机</h2>
+      <label class="row-inline nick-row"><span data-en="Your name">你的名字</span>
+        <input id="net-nick" class="name-input" maxlength="8" placeholder="玩家" data-en-ph="Player"></label>
+      <p id="net-lan" class="muted lobby-hint"></p>
+      <h3 data-en="Rooms (tap one to join)">房间（点一下加入）</h3>
+      <div id="room-list" class="room-list"></div>
+      <p id="rooms-error" class="error"></p>
+      <div class="modal-actions">
+        <button id="rooms-back" class="ghost" style="margin-right:auto" data-en="Back">返回</button>
+        <button id="rooms-create" class="primary" data-en="New room">新建房间</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 规则 -->
+  <div id="modal-rules" class="modal" hidden>
+    <div class="modal-card wide">
+      <h2 data-en="Rules">规则说明</h2>
+      <div class="lang-zh">
+      <p class="rules-intro">这里是完整规则。每张卡的功能点右上角“卡片”看；对局里鼠标停在卡、效果、特性上（手机上点一下）也能看说明。</p>
+      <nav class="rules-toc">
+        <a href="#rz-s1">1 目标与模式</a><a href="#rz-s2">2 开局流程</a><a href="#rz-s3">3 一个回合</a><a href="#rz-s4">4 走棋与撞子</a><a href="#rz-s5">5 棋盘特殊格</a><a href="#rz-s6">6 定期活动</a><a href="#rz-s7">7 卡片</a><a href="#rz-s8">8 金币</a><a href="#rz-s9">9 可选规则</a><a href="#rz-s10">10 特性卡</a><a href="#rz-s11">11 血量与防御（FAF 模式）</a><a href="#rz-s12">12 细节与特殊情况</a>
+      </nav>
+
+      <h3 id="rz-s1">1 目标与模式</h3>
+      <ul class="rules">
+        <li>2–4 人，每人 4 架飞机。4 架飞机全部到达终点的玩家按先后排出名次，其余玩家继续，直到只剩一人。</li>
+        <li><b>经典飞行棋</b>：没有血量，只比谁先把 4 架飞机送到终点。不使用编号带字母的卡（B 开头的基础卡、F1 无奈之举），也没有基础卡补给点。</li>
+        <li><b>FAF 模式</b>：在经典的基础上加了血量、防御、基础卡和基础卡补给点。除了最先让 4 架飞机全部到终点，活到最后也能赢（见第 11 节）。</li>
+        <li>两种模式都有卡片和金币。每个颜色可以由真人、电脑或真AI（大模型）来下；可以单机、热座（几个人轮流用一台设备）或局域网联机。</li>
+        <li><b>聊天</b>：对局记录上面有一个输入框，打字按回车就发到对局记录里（💬）。局域网里所有人都看得见；真AI 读对局记录时也能看到。以 / 开头的是调试命令（见第 9 节“调试模式”）。</li>
+        <li>每个电脑座位可单独选难度。四档电脑都会根据特性调整打法，优先驱逐长期驻守补给格或商店格的敌机。简单和普通比较不同数量的出牌组合，困难和大师还会模拟对手的行动。大师每局开始时会暗中随机抽一种性格：压制、囤牌、冒险、稳健或常规打法，不公开；其他难度都是常规打法。真AI 由所选模型决策。</li>
+      </ul>
+
+      <h3 id="rz-s2">2 开局流程</h3>
+      <ol class="rules">
+        <li><b>设置</b>：选游戏模式、每个颜色由谁来下，点“规则选择”展开可选规则（见第 9 节）。新游戏默认是经典飞行棋，前四个可选规则都勾上，“使用简笔画卡面”“调试模式”不勾；热座模式不能用卡片隐藏，调试模式只有单机能开。每次打开都是默认设置，不记住上次的选择。</li>
+        <li><b>布置棋盘</b>：外圈随机放 2 个宝箱、3 个卡片商店格；FAF 模式再放 2 个基础卡补给点。每人 2 金币。</li>
+        <li><b>开局预览</b>（勾了卡片随机 Ban 或特性卡时）：先弹出一整页预览，列出本局被 Ban 的卡（灰框）、数量翻倍的卡（金框，写出张数变化）和本局摆出的 6 个特性，只显示图标和名称，鼠标停上去看功能。所有真人都点了确认才往下走；局域网里先点完的人等其他人。</li>
+        <li><b>发牌与换牌</b>：每人从卡池抽 3 张，可以换一次牌：任选几张放回卡池，再抽同样张数。FAF 模式换完后每人再发 2 张基础卡，基础卡不能换。</li>
+        <li><b>拼点排顺序</b>：拼出整局的回合顺序（拼点规则见第 3 节），之后不再改变；右侧玩家栏按这个顺序排。</li>
+        <li><b>选特性</b>（勾了特性卡时）：按回合顺序每人从摆出的 6 张特性里选 1 张，选过的别人不能再选。</li>
+        <li>第 1 轮开始，拼点第一的玩家先走。</li>
+      </ol>
+
+      <h3 id="rz-s3">3 一个回合</h3>
+      <ul class="rules">
+        <li><b>回合与轮</b>：按回合顺序每人走一个回合；所有还在玩的人各走完一个回合是一轮。屏幕上方显示现在是第几轮。</li>
+        <li><b>出卡</b>：回合开始、第一次掷骰之前，最多主动用 2 张卡。别人出卡或出现卡上写的情况时，手里有对应卡的人会被弹窗问要不要用（10 秒内决定），这种被动使用不占 2 张的名额。</li>
+        <li><b>掷骰走棋</b>：掷一次骰子（1~6），选一架能走的飞机走这么多步。掷出 6 <b>没有</b>额外再掷一次的奖励。没有能走的飞机时，这次掷骰就作废。</li>
+        <li><b>起飞</b>：没有在途飞机时，掷出 6 才能让一架飞机从机库起飞到起飞点；已经有在途飞机时，6 点也只能走在途的飞机，不能再起飞。永久灵魂（我怎么飞起来了）不算在途飞机。</li>
+        <li><b>没起飞的补偿</b>：场上没有自家飞机时，每连续 6 次掷骰没掷出 6，补偿一次：随机 1 张卡或 5 金币，二选一。玩家栏里的“补偿 x/6”是现在的次数。</li>
+        <li><b>灵魂</b>：有灵魂（灵魂出窍、我怎么飞起来了）时，回合最后多掷一次，只走灵魂。</li>
+        <li><b>欠钱</b>：金币是负数时，掷骰不走棋，每掷一次偿还 1 金币（见第 8 节）。</li>
+        <li><b>拼点</b>：每人转一次轮盘，得到 0~99，点数从大到小排顺序；同点数的人重新转，直到分出大小。真人点“开始”转（10 秒不点自动转），电脑和真AI 自动转。要拼点的地方：开局排回合顺序、卡片交易所开张、“你们为什么要打架”、“不公平赌约”。拼点之前，手里有“胜券在握”的人可以用：不用转，直接排第一；几个人都用了，他们之间再拼一次，排在其他人前面。</li>
+      </ul>
+
+      <h3 id="rz-s4">4 走棋与撞子</h3>
+      <ul class="rules">
+        <li><b>路线</b>：起飞后第一格是起飞点旁边的本色格（红方是 1 号格），然后沿外圈顺时针走。经过自家跑道入口（红 49、蓝 10、黄 23、绿 36）时拐进终点跑道。跑道有 5 格（L1–L5），箭头尖上是终点格。从起飞点到终点共 55 步。</li>
+        <li><b>准确到终点</b>：要刚好走到终点格；点数多了先走到终点，再往回退多出来的步数。退过 L1 还有剩下的步数，就算错过了终点：从自家跑道入口格起顺时针接着走，这一次移动里绕一圈再到入口才拐进跑道（正着、倒着拐进跑道的都一样，灵魂也一样）。正好退到入口格停下的，入口格不跳格，下回合照样能往跑道里走。4 号机跑两圈的，两圈跑完以后不用重跑。</li>
+        <li><b>跳格</b>：停在本色格，跳到前方下一个本色格（相隔 4 格）。<b>飞行</b>：停在本色虚线的起点，沿虚线飞到另一头。一次移动最多跳一次、飞一次，顺序不限。起飞、在跑道里走都不触发。</li>
+        <li><b>撞子</b>：停在有对方飞机的格子，那一格上所有对方飞机都撞回机库；只是经过不撞。外圈和终点跑道里都会撞（别家飞机可以靠“入乡随俗”“四通八达”进到你的跑道）。自家飞机可以叠在同一格。起飞点、终点格上的飞机不会被普通撞子撞到（“降维打击”可以）。</li>
+        <li><b>虚线穿过的格子</b>：沿虚线飞行会经过别家跑道的 L3（红线穿黄方、蓝线穿绿方、黄线穿红方、绿线穿蓝方），撞掉那一格上别的颜色的飞机。</li>
+        <li><b>回机库</b>：飞机被撞回机库（或者被炸弹、险路、假宝箱、卡片送回机库）时，身上的效果全部消失，方向回正；同时按比例丢金币（第 8 节），FAF 模式还要受撞子伤害（第 11 节）。用卡片免掉回机库的飞机（比如“金蝉脱壳”改回起飞点）不算回机库，效果和方向都保留。</li>
+        <li><b>第一次被撞的补偿</b>：一局里自家飞机第一次被撞回机库（走棋撞子和卡片造成的撞子都算，炸弹、险路不算），补偿一次：随机 1 张卡或 5 金币，二选一。一次撞回好几架只补一次。用“无法选中”“金蝉脱壳”让飞机没回机库，或者当时睡着了，就拿不到，而且以后再被撞也不算第一次。</li>
+        <li><b>倒着走</b>（南辕北辙、回头是岸）：同色格往回跳，从本色虚线的终点飞回起点，倒着经过自家入口也会拐进跑道。拐进跑道后方向自动回正；跑道里的飞机不能被这两张卡选中。</li>
+      </ul>
+
+      <h3 id="rz-s5">5 棋盘特殊格</h3>
+      <p class="rules-note">鼠标停在棋盘上的标记上可以看说明。“停在”包括走到、跳到、飞到、传送到。整回合停着没动、下回合开始时还在那里，抽卡格和卡片商店格会再触发一次，但打了折扣：抽卡格直接给 1 张卡，不二选一；卡片商店的货全按原价，没有折扣。</p>
+      <ul class="rules">
+        <li><b>本色格、虚线</b>：见第 4 节跳格、飞行。</li>
+        <li><b>抽卡格 10 / 23 / 36 / 49</b>：任何颜色的飞机停上去，抽 2 张选 1 张留下，另一张放回卡池。</li>
+        <li><b>宝箱 🎁</b>：停上去打开：70% 得 1 张卡，25% 得 5 金币，5% 得 10 金币，打开后消失。开局 2 个，之后每 10 轮再出现 1 个。“鱼目混珠”放的假宝箱和真宝箱看起来一模一样，停上去飞机回机库，但能拿 2 张卡。</li>
+        <li><b>卡片商店格 🛒</b>：开局在外圈随机定 3 格，整局不变。停上去从卡池随机摆出 8 张卡，按卡片价值标价，每张单独随机打折：60% 原价、20% −25%（绿）、12% −50%（蓝）、6% −75%（紫）、2% 免费（金）；折后四舍五入，不是免费的至少 1 金币。金币够就能买任意张，也可以卖手牌，每张固定 1 金币。离开后没买走的卡放回卡池。“便携卡片商店”打开的商店一样。</li>
+        <li><b>据点 🏯</b>：4 条跑道的 L3 是据点。每轮开始随机开放其中 2 个（棋盘上高亮），飞机走进开放的据点得 1 张卡；路过、停着不动不算。</li>
+        <li><b>散落的金币 🪙</b>：每 5 轮在外圈随机一格出现一堆，可以和宝箱、陷阱、商店等在同一格，没人捡就一直留着。停上去得 2、3 或 4 枚，捡完消失。</li>
+        <li><b>基础卡补给点 📦</b>（只有 FAF 模式）：开局 2 个，之后每 30 轮新增 1 个。停上去得 2 张基础卡；补给点不会消失，上面也不会放宝箱。</li>
+        <li><b>陷阱</b>（卡片放的）：路障、冰障、炸弹、险路，一格最多一个，触发一次就消失。路障、冰障只能放在外圈，经过或停下都会被拦；炸弹、险路只在停下时触发。带紫色光晕的飞机停在险路上。</li>
+        <li><b>场地效果</b>：作用于整张地图的效果（四通八达、绝望时刻）显示在棋盘中间。</li>
+      </ul>
+
+      <h3 id="rz-s6">6 定期活动</h3>
+      <p class="rules-note">都在新一轮开始时发生。</p>
+      <ul class="rules">
+        <li><b>每轮</b>：据点重新随机开放 2 个。</li>
+        <li><b>每 5 轮</b>（第 6、11、16… 轮开始）：外圈出现一堆散落的金币。</li>
+        <li><b>每 10 轮</b>（第 11、21、31… 轮开始）：外圈出现 1 个新宝箱；然后发低保、卡片交易所开张。</li>
+        <li><b>每 30 轮</b>（第 31、61… 轮开始，FAF 模式）：新增 1 个基础卡补给点。</li>
+        <li><b>低保</b>：交易所开张之前，金币不多于 5 枚的玩家（睡着的除外）各得 2 金币。经济大萧条期间照发。</li>
+        <li><b>卡片交易所</b>：开张时所有人拼点一次，下面两个阶段都按这个顺序。<br>① <b>促销</b>：随机摆出 6 张卡，现价按价值分档：价值 2–3 的 1 金币，4–5 的 2 金币，6 及以上 3 金币（FAF 模式每买一张还要扣 60 血）。每人至多买 1 张，金币不够不能买（有“超前消费”可以欠着买）。<br>② <b>自由买卖</b>：每人可以跳过，或者挑一名对手手里一张自己看得见的卡，按卡片价值问价。主人 20 秒内决定，超时算拒绝。主人可以：同意；拒绝（买家可以每次至少加 1 金币再问，最多加到价值的 2 倍，仍被拒就买不成）；报一个要价（最多价值的 2 倍），买家只能选买或不买；坚定拒绝，直接买不成。每人只有一次问价机会，成交与否都算。同一次自由买卖里刚买来的卡不能再被问价。<br>睡着的玩家、被“经济大萧条”关住的玩家不参加促销和自由买卖，手里的卡也不能被问价。</li>
+        <li>有些特性也按轮数生效：小惊喜、妥善保管每 15 轮一次，忍耐者在第 80 轮打完后（见第 10 节）。</li>
+      </ul>
+
+      <h3 id="rz-s7">7 卡片</h3>
+      <ul class="rules">
+        <li><b>卡池</b>：每种卡在卡池里有固定张数（“卡片”一览里写着）。抽卡就是从卡池随机拿；用过的卡、放回的卡、商店没卖掉的卡都回到卡池。</li>
+        <li><b>得卡</b>：开局 3 张；抽卡格；真宝箱、假宝箱；飞机到达终点得 1 张；开放的据点；两种补偿；卡片商店和交易所买；自由买卖；基础卡补给点（FAF）；卡片效果（多多益善、有福同享……）；特性。每得到卡，棋盘中间都会弹出彩色标题条、虚线框的“获得”展示，和出牌的展示不一样。</li>
+        <li><b>手牌上限</b>：8 张（特性“卡牌爱好者”“卡片收藏家”是 9 张），超出时选一张弃掉。弃掉的卡回到卡池，不得金币。</li>
+        <li><b>出卡</b>：自己回合开始、第一次掷骰前最多主动用 2 张。被动的卡在被问到时用（10 秒内决定），不占名额：无法选中、无懈可击、反弹、你不许走、临时起飞许可、入乡随俗、金蝉脱壳、免费主义、超前消费、紧急补给、胜券在握等。“反弹”和“无懈可击”一起问。</li>
+        <li><b>效果</b>：持续生效的卡（陷阱、天上掉馅饼、回头是岸除外）打出后马上回卡池，留下一个效果，显示在玩家栏里：深灰蓝框的方块，下面是剩余轮数，∞ 表示一直有效。只管一个回合的卡（冰冰冰、长远投资、一步登天、野蛮）不算效果。</li>
+        <li><b>“3 轮”怎么算</b>：从使用时起到自己第 4 个回合开始之前，也就是本回合加之后两个回合。对别人用的卡，从对方下一个回合开始算。</li>
+        <li><b>效果不叠加</b>：同一个玩家（含他的飞机）不能有两个相同的效果，再用一次只刷新持续时间。作用于飞机的效果（隐形涂装、南辕北辙、所向披靡、灵魂出窍……）也一样：一个玩家只能有一架飞机带这个效果，再用只能选那架来刷新。</li>
+        <li><b>骰子类互相覆盖</b>：随心所欲、步步为营、六六大顺、三心二意，后用的取代正在生效的。</li>
+        <li><b>循环利用、贪得无厌</b>：“循环利用”复制一个效果对应的卡收进手牌，并去掉这个效果（复制的卡不占卡池数量，用掉后消失）；“贪得无厌”只延长一个效果。</li>
+        <li><b>基础卡</b>（FAF，编号 B 开头）：也能像其他卡一样抽到。不能被“无懈可击”作废，打出时也不会弹窗问；“无懈可击”的护体也挡不住。“普通防御术”能挡普通攻击术、劫掠、腰斩、窃取，挡不住小刀；“小刀”在被用的人每个回合开始时攻击 20。</li>
+      </ul>
+
+      <h3 id="rz-s8">8 金币</h3>
+      <ul class="rules">
+        <li>每人开局 2 金币，显示在手牌张数旁边，所有人都看得见。金币没有上限。</li>
+        <li><b>得金币</b>：补偿选金币（5 枚）；真宝箱；捡散落的金币；低保；卡片（小型补给、大型补给……）；在商店卖卡；自由买卖卖出卡；特性。</li>
+        <li><b>花金币</b>：卡片商店、交易所促销、自由买卖买卡；一些卡要付钱（呼风唤雨、最后一舞）。</li>
+        <li><b>回机库丢金币</b>：把自己的金币看成平均分在自家还没到终点的飞机上（场上 + 机库；永久灵魂、灵魂出窍的灵魂不算）。一架飞机回到机库，丢掉 金币 ÷ 飞机数（含这架，四舍五入）枚，丢掉的金币消失；金币不是正数时不丢。可以用“免费主义”免掉。例：1 号机已到终点、2 号机是永久灵魂、3 号机在场上、4 号机在机库，有 17 金币，3 号机回机库丢 17 ÷ 2 = 8.5 → 9 枚。</li>
+        <li><b>免费主义</b>：要付金币时弹窗问你，用了不付：交易所促销、不公平赌约输了、最后一舞、自由买卖成交（拿到卡，主人拿不到钱）、被“欺软怕硬”抢钱（钱不被抢走）、回机库丢金币（不丢）。在商店买完一张卡时不弹窗，而是在棋盘上方出现 10 秒横幅，点“使用”退回这张卡的金币；期间接着买卖、离开商店或时间到都算不用。0 金币的东西不能用。</li>
+        <li><b>紧急补给</b>：在金币降到 1 枚或更少的那一刻问一次。</li>
+        <li><b>负金币</b>：“不公平赌约”和“超前消费”可以让金币变成负数（红色显示）。“超前消费”有两种用法：钱不够买某张卡（或付呼风唤雨、最后一舞的钱）时被问到再用，只管这一次；或者在自己回合开始时主动打出，1 轮内在商店和交易所买东西、付呼风唤雨和最后一舞的钱都可以花成负数，不再问。负数的购买能力和 0 一样。</li>
+        <li><b>还钱</b>：金币是负数时，正常回合的掷骰（包括再来一次之类多出来的）不走棋、不起飞，每掷一次偿还 1 金币，直到不小于 0；这种掷骰不算进没起飞的补偿次数。灵魂的掷骰照常走；传送机、飞黄腾达、乾坤大挪移这类不靠掷骰的移动照常；出卡、被动卡、卖卡都不受影响。用了“长远投资”的那次掷骰，既偿还 1 金币，也照样按点数拿卡。也可以靠其他办法得到金币来还。</li>
+        <li><b>睡着</b>（被“你睡着了？”）的玩家：不拿补偿、不拿低保、捡不了散落金币，不能进商店、参加交易所和自由买卖，手里的卡也不能被问价。</li>
+        <li><b>经济大萧条</b>：给除出卡人以外的每个玩家各加一个效果，带这个效果的玩家不能用卡片商店格、便携商店、交易所（两个阶段）、抽卡格、基础卡补给点、据点。</li>
+      </ul>
+
+      <h3 id="rz-s9">9 可选规则</h3>
+      <ul class="rules">
+        <li><b>卡片隐藏</b>：开局发的卡（含换牌、基础卡）、宝箱或假宝箱的卡、据点的卡、到达终点奖励的卡、两种补偿的卡、特性给的卡（理财大师的除外），只有自己看得见，别人只看到灰色问号。其余得到的卡公开：用卡得到的（多多益善、有福同享、长远投资、拿来主义、循环利用、礼尚往来传过来的整手牌……）、抽卡格、补给点、卡片交易所、卡片商店、自由买卖。自己的手牌右上角贴着圆形贴纸：🔒 是隐藏，👁 是公开。别人得到你看不见的卡时，“获得”展示里是灰色问号。热座模式不能用。</li>
+        <li><b>4号机跑两圈</b>：只对 4 号机生效，不管它是不是场上最后一架。4 号机第一次经过自家跑道入口不拐进去，继续绕外圈，第二次经过才拐进跑道。正着走、倒着走经过，停在入口上，跳格、飞行、传送落到入口上都算一次；连续几回合停在入口上只算一次；跳过、飞过入口不算。回到机库次数清零；回起飞点（金蝉脱壳）、被传送不清零。4 号机灵魂出窍的灵魂经过入口也算，和本体共用次数：灵魂拐进跑道后，效果结束时可以把本体传送过去。飞黄腾达、入乡随俗这类直接进跑道的卡不受影响。4 号机旁边的小标记“1/2”是已经经过入口的次数。</li>
+        <li><b>启用特性卡</b>（只有经典模式能开）：开局每人选一个整局有效的特性，见第 10 节。</li>
+        <li><b>卡片随机 Ban</b>：开局抽卡之前，从本局卡池里有的数字编号卡（1~80）里随机挑 20 种不放进卡池，再挑另外 20 种数量翻倍。基础卡（B 开头）、F1 不参加。所有从卡池抽卡的地方都受影响；不从卡池拿的卡不受影响（开局的基础卡、“这就完了？”变出来的随心所欲）。本局 Ban 和翻倍的卡在开局预览里列出；“卡片”一览里被 Ban 的卡灰掉，翻倍的标“×2”。</li>
+        <li><b>使用简笔画卡面</b>：所有卡面换回原来的简笔画，不用插画卡面。只改样子，不影响玩法；局域网里跟着房主的设置。</li>
+        <li><b>调试模式</b>（只有单机能开，默认不勾）：在对局记录上面的输入框里输斜杠命令，直接改局面，用来试规则、复现问题。圆括号里的可以不写，方括号里的必须写。颜色写 R/r/red、B/b/blue、Y/y/yellow、G/g/green，不写就是你自己。飞机写颜色字母加几号机：r1、B2、y3、g4，大小写都行；永久灵魂（我怎么飞起来了）用原来那架飞机的编码，灵魂出窍的灵魂在后面加 s，比如 g1s 是绿方 1 号机的灵魂。卡片写编号（7、B5、F1），也认代码名和中文名。</li>
+        <li><b>/back (回合数)</b>：回到几回合以前、你掷骰子之前，默认 1。每次轮到你都会存一份；这回合还没出卡、掷骰时输的命令算准备工作，回溯回来时还在。现在正停在你回合的开头、什么都没做时，/back 1 回到上一个回合。</li>
+        <li><b>/effect (颜色或飞机) [卡片] (轮数)</b>：加上这张卡留下的效果，默认用卡面上的轮数（小刀一直有效；长远投资、一步登天、野蛮、我怎么飞起来了不按轮数，不能写轮数）。作用于飞机的效果写飞机编码（<b>/effect r2 22</b>）；只写颜色或不写，就挂在那个颜色第一架在场上的飞机上。灵魂（两种都算）不能挂效果。给别人挂上的效果和出卡一样，从对方下一个回合起算。不开无懈窗口，无懈护体照常挡。</li>
+        <li><b>/card (颜色) [卡片] (张数)</b>：给卡，默认 1 张；几种卡用 and 连起来：<b>/card 7 2 and B5 and 35 3</b>。给的卡不从卡池拿，用掉或弃掉后消失；可以超过手牌上限，下次得到卡时再弃。</li>
+        <li><b>/discard (颜色) [第几张,第几张……]</b>：按手牌顺序（从 1 数）弃牌，放回卡池；<b>/discard (颜色) all</b> 弃光。</li>
+        <li><b>/tp [飞机] [格子]</b>：传送，飞机写编码（<b>/tp g1 23</b>）。格子写外圈 1~52，或这架飞机自家的跑道 L1~L5、起飞点 T、机库 H；不能直接到终点。灵魂也能传送（<b>/tp g1s 30</b>），但只能去外圈和自家跑道。只是把飞机放过去，不触发撞子、跳格、捡东西；传回机库 H 和真回机库一样，身上的效果（包括灵魂出窍）都清掉。掷完骰子选飞机时不能传送自家飞机（灵魂可以）。</li>
+        <li>命令写错了，对局记录里会用红字指出哪一项不对，命令不生效。动画、提问进行中只能用 /back。</li>
+      </ul>
+
+      <h3 id="rz-s10">10 特性卡</h3>
+      <ul class="rules">
+        <li>只有经典模式有特性卡。勾选“启用特性卡”时，开局从全部特性卡里随机摆出 6 张（开局预览里就能看到），拼点排好回合顺序后，按顺序每人选 1 张，选过的别人不能再选。</li>
+        <li>特性整局有效，显示在玩家栏的效果里（红框，∞），鼠标悬停或点一下看说明。特性卡不是卡片：不在卡池里，不能被打出、偷走、作废或去掉。</li>
+        <li>不勾选卡片隐藏时，不会摆出“妥善保管”。全部特性：</li>
+      </ul>
+      <ul id="rules-traits-zh" class="rules trait-rules"></ul>
+
+      <h3 id="rz-s11">11 血量与防御（FAF 模式）</h3>
+      <ul class="rules">
+        <li>获胜有两种方式：最先让 4 架飞机全部到达终点，或者活到最后。</li>
+        <li>每人开局血量 200，血量上限 200。每有一架飞机到达终点，血量上限 +150，最多 650。提升上限不会回血。</li>
+        <li><b>防御力</b>看机库里的飞机：4/3/2/1/0 架对应 60/45/30/15/0。出机库的飞机越多，防御越低；飞机回到机库，防御回升。</li>
+        <li><b>伤害</b> = 攻击值 − 防御值，小于 0 按 0 算。攻击值、防御值先加算后乘算，再四舍五入。现在的卡都是加算：野蛮攻击 +100%，高级防御术防御 +100%，对方灵巧让防御 −50%，加成相加（最低 −100%）。</li>
+        <li><b>撞子伤害</b>：每撞回一架飞机，撞击者对它的主人造成 100 点攻击。防御值按飞机回机库之前算；野蛮、灵巧、高级防御术照常生效，坚守、普通防御术挡不住。卡片造成的撞子（降维打击、你们为什么要打架、所向披靡、虚线飞过 L3）也算，攻击者是出卡或走棋的一方。“无法选中”免掉碰撞，就没有伤害。</li>
+        <li><b>救命卡</b>：血量归 0 时，可以用普通回复术、高级回复术、复活术、无奈之举。救命卡任何时候都能用，睡着、被禁止出卡时也行，而且不能被作废。不用就失败，飞机全部离场。</li>
+        <li><b>交易所促销扣血</b>：每买一张还要扣 60 血，不受任何减免影响；血量不高于 60 的玩家不能买。卡片商店不扣血。</li>
+      </ul>
+
+      <h3 id="rz-s12">12 细节与特殊情况</h3>
+      <ul class="rules">
+        <li><b>步数怎么算</b>：先加算，后乘算，最后向上取整：步数 = [点数 + 点数 × 加成合计 + 固定步数] × 乘算倍率。加算：胜天半子 +50%，远走高飞 +0%/+100%/+200%，筋疲力尽 −50%（加成合计最低 −100%），快人一步 +3 步。乘算：一鼓作气 × 机库飞机数。例：掷 6，远走高飞 +200%、胜天半子、快人一步、一鼓作气（机库 3 架）→ [6 + 6×250% + 3] × 3 = 72。能不能起飞只看骰子本身的点数。</li>
+        <li><b>跑道入口</b>：各色的跑道入口格（也就是抽卡格：10、23、36、49 号格）永远不触发跳格，不管是走到、跳到、飞到还是传送到，用了“借过一下”也一样；但可以通过跳格到达它。</li>
+        <li><b>路障、冰障</b>：走路经过或停下都会被拦，跳格、飞行越过不算，落点是障碍则算。被拦下照常撞子、开宝箱，但不再跳格、飞行。</li>
+        <li><b>隐形</b>：半透明的飞机是隐形的，只有主人的卡能选它，不会被撞，不触发陷阱。</li>
+        <li><b>灵魂出窍</b>：灵魂是飞机旁边半透明的小飞机。每回合最后多掷一次只走灵魂；它不撞人、不被撞、不触发陷阱，但能开宝箱、抽卡。效果结束时可以把飞机传送到灵魂那里，或者留在原地。</li>
+        <li><b>我怎么飞起来了</b>：把飞机原地变成永久灵魂（🕊️）。它不撞人、不被撞、不被任何卡选中、不触发陷阱，但能开真宝箱、领补给、进商店、捡金币；每回合多掷一次只走它，走到终点算这架飞机到达。它不算在途飞机，掷 6 照常能起飞别的飞机。</li>
+        <li><b>四通八达</b>：生效时没有终点回退，点数多了穿过终点格，进对面的终点格（红对黄、蓝对绿），再沿对面跑道往外走。刚好停在自家终点格照常算到达。</li>
+        <li><b>绝望时刻</b>：关闭一个终点格，飞机走到那里会停在终点格上，但不算到达，等终点重新开放后才算。</li>
+        <li><b>三心二意</b>：每次掷两个骰子，选一个用。<b>你们为什么要打架</b>：两边自动掷骰，大的撞掉小的。</li>
+        <li><b>金蝉脱壳</b>：自家飞机要回机库时弹窗问你，用了改为回到起飞点。</li>
+      </ul>
+      </div>
+      <div class="lang-en">
+      <p class="rules-intro">These are the full rules. For what each card does, open "Cards" at the top right; during a game you can also hover over (or tap) a card, effect or trait to read about it.</p>
+      <nav class="rules-toc">
+        <a href="#re-goal">1 Goal and modes</a><a href="#re-setup">2 Setting up</a><a href="#re-turn">3 A turn</a><a href="#re-move">4 Moving and collisions</a><a href="#re-cells">5 Special cells</a><a href="#re-events">6 Regular events</a><a href="#re-cards">7 Cards</a><a href="#re-coins">8 Coins</a><a href="#re-options">9 Options</a><a href="#re-traits">10 Trait cards</a><a href="#re-faf">11 HP and defense (FAF)</a><a href="#re-detail">12 Details and special cases</a>
+      </nav>
+
+      <h3 id="re-goal">1 Goal and modes</h3>
+      <ul class="rules">
+        <li>2–4 players, 4 planes each. Players who bring all 4 planes to the finish are ranked in the order they do it; the rest play on until one is left.</li>
+        <li><b>Classic</b>: no HP; it's a race to bring all 4 planes home. Cards numbered with letters (basic cards starting with B, F1 Last Resort) aren't used, and there are no basic-card depots.</li>
+        <li><b>FAF mode</b>: Classic plus HP, defense, basic cards and basic-card depots. Besides bringing all 4 planes home first, you can also win by being the last one standing (see section 11).</li>
+        <li>Both modes have cards and coins. Each color can be played by a human, the computer or an AI player (a language model); you can play single-player, hot seat (several people sharing one device) or over LAN.</li>
+        <li><b>Chat</b>: there's a box above the game log; type and press Enter to post to the log (💬). Everyone in a LAN game sees it, and Real AIs see it when they read the log. Lines starting with / are debug commands (see "Debug Mode" in section 9).</li>
+        <li>Choose a difficulty for each computer. All levels adapt to traits and target planes that repeatedly collect rewards on card or store spaces. Normal compares more combinations than Easy. Hard and Master also simulate other players. At the start of each game, a Master computer secretly gets a random style (Pressing, Hoarding, Bold, Careful or Standard), which isn't shown; other levels always play Standard. Real AI uses your selected model.</li>
+      </ul>
+
+      <h3 id="re-setup">2 Setting up</h3>
+      <ol class="rules">
+        <li><b>Setup</b>: pick the mode and who plays each color, and open "Rule options" for the options (see section 9). A new game defaults to Classic with the first four options checked and Sketch Card Faces and Debug Mode unchecked; Hidden Cards isn't available in hot seat, and Debug Mode is single-player only. The setup always opens with these defaults and doesn't remember your last choice.</li>
+        <li><b>The board</b>: 2 chests and 3 card shops are placed on random outer-ring cells; FAF mode also places 2 basic-card depots. Everyone gets 2 coins.</li>
+        <li><b>Game preview</b> (with Random Card Bans or Trait Cards checked): a full-page preview lists this game's banned cards (grey frame), doubled cards (gold frame, with the new count) and the 6 traits on offer, by icon and name; hover one to see what it does. The game goes on once every human has confirmed; on LAN, whoever confirms first waits for the others.</li>
+        <li><b>Deal and mulligan</b>: everyone draws 3 cards from the pool and may mulligan once: put back any number and draw as many. In FAF mode everyone then also gets 2 basic cards, which can't be swapped.</li>
+        <li><b>Turn order</b>: a roll-off (see section 3) sets the turn order for the whole game; the player panel on the right follows it.</li>
+        <li><b>Pick traits</b> (with Trait Cards checked): in turn order, each player picks 1 of the 6 traits on offer; a trait someone picked can't be picked again.</li>
+        <li>Round 1 begins with the winner of the roll-off.</li>
+      </ol>
+
+      <h3 id="re-turn">3 A turn</h3>
+      <ul class="rules">
+        <li><b>Turns and rounds</b>: players take turns in turn order; a round is over when everyone still playing has had one turn. The current round is shown at the top of the screen.</li>
+        <li><b>Playing cards</b>: at the start of your turn, before your first roll, you can play up to 2 cards. When someone plays a card or a situation named on a card comes up, a player holding the right card is asked whether to use it (decide within 10 seconds); these reactions don't count toward the 2.</li>
+        <li><b>Roll and move</b>: roll one die (1–6) and move one of your planes that many steps. A 6 gives <b>no</b> extra roll. If no plane can move, the roll is lost.</li>
+        <li><b>Taking off</b>: with no plane in flight, you need a 6 to take a plane from the hangar to the launch pad. With a plane in flight, a 6 can only move a plane already out. A permanent ghost (Why Am I Flying?) doesn't count as a plane in flight.</li>
+        <li><b>Pity reward</b>: while you have no plane on the board, every 6 rolls in a row without a 6 give a reward: a random card or 5 coins, your choice. "Pity x/6" in the player panel shows the count.</li>
+        <li><b>Ghosts</b>: if you have a ghost (Out of Body, Why Am I Flying?), you roll once more at the end of your turn and move only the ghost.</li>
+        <li><b>Debt</b>: while your coins are below zero, your rolls don't move anything and each repays 1 coin (see section 8).</li>
+        <li><b>Roll-offs</b>: everyone spins a wheel for a value from 0 to 99, and the order goes from highest to lowest; tied players spin again until it's settled. Humans press "Spin" (it spins by itself after 10 seconds); computer and AI players spin automatically. Roll-offs set the turn order at the start, and happen when the Card Exchange opens, for Why Are You Fighting? and for Rigged Bet. Before a roll-off, a player holding Sure Thing may use it: no spin, straight to first place; if several use it, they roll off among themselves ahead of everyone else.</li>
+      </ul>
+
+      <h3 id="re-move">4 Moving and collisions</h3>
+      <ul class="rules">
+        <li><b>The route</b>: after taking off, the first step is the cell of your color next to the launch pad (cell 1 for Red); then planes go clockwise around the outer ring. Passing your own lane entry (Red 49, Blue 10, Yellow 23, Green 36) turns you into your home lane, which has 5 cells (L1–L5) with the finish at the arrow's tip. It's 55 steps from the launch pad to the finish.</li>
+        <li><b>Exact finish</b>: you need the exact count to land on the finish; extra steps walk to the finish and back. If steps remain after backing out past L1, the plane has missed the finish: it carries on clockwise from its lane entry and, during that move, only turns in after another full lap (the same whether it entered the lane forward or backward, and for ghosts too). A plane that backs out and stops right on its entry doesn't hop, and can head into the lane next turn. A two-lap plane 4 that has done its two laps doesn't have to redo them.</li>
+        <li><b>Hops</b>: stopping on a cell of your color hops you to the next cell of your color ahead (4 cells on). <b>Flights</b>: stopping on the start of your dashed line flies you to its other end. At most one hop and one flight per move, in either order. Taking off and moving in the lane don't trigger them.</li>
+        <li><b>Collisions</b>: stopping on a cell with enemy planes knocks all of them back to their hangar; just passing doesn't. This happens on the outer ring and in home lanes (another color can get into your lane with When in Rome or Crossroads). Your own planes can stack. Planes on the launch pad or the finish can't be hit by normal collisions (Orbital Strike can).</li>
+        <li><b>Crossing a lane</b>: a flight along a dashed line passes another color's L3 (Red's line crosses Yellow's, Blue's crosses Green's, Yellow's crosses Red's, Green's crosses Blue's) and knocks back planes of other colors on that cell.</li>
+        <li><b>Back to the hangar</b>: when a plane is sent back to the hangar (by a collision, a bomb, thin ice, a fake chest or a card), every effect on it ends and it faces forward again; you also lose a share of your coins (section 8), and in FAF mode take collision damage (section 11). A plane a card keeps out of the hangar (e.g. Shed the Shell sending it to the launch pad) isn't sent back and keeps its effects and direction.</li>
+        <li><b>First-hit reward</b>: the first time in a game one of your planes is knocked back to the hangar (by a normal collision or a card; bombs and thin ice don't count), you get a reward: a random card or 5 coins. Several planes at once pay only once. If Untargetable or Shed the Shell keeps the plane out of the hangar, or you are asleep at the time, you get nothing, and later hits no longer count as the first.</li>
+        <li><b>Moving backward</b> (Wrong Way, U-Turn): planes hop backward on their color, fly from their dashed-line end back to its start, and also turn into their lane when passing their own entry backward. Entering the lane sets the direction forward again; planes in home lanes can't be targeted by these two cards.</li>
+      </ul>
+
+      <h3 id="re-cells">5 Special cells</h3>
+      <p class="rules-note">Hover over a mark on the board to read about it. "Stopping on" includes walking, hopping, flying or teleporting there. A plane that stays put for a whole turn and is still there at the start of your next turn triggers supply cells and card shops again, but weaker: a supply cell just gives 1 card with no choice of 2, and the card shop has no discounts (everything at full price).</p>
+      <ul class="rules">
+        <li><b>Cells of your color, dashed lines</b>: see hops and flights in section 4.</li>
+        <li><b>Supply cells 10 / 23 / 36 / 49</b>: a plane of any color stopping here draws 2 cards, keeps 1 and puts the other back in the pool.</li>
+        <li><b>Chests 🎁</b>: stopping on one opens it: 70% a card, 25% 5 coins, 5% 10 coins; then it's gone. 2 at the start, then 1 more every 10 rounds. A fake chest from Fool's Gold looks exactly like a real one; stopping on it sends the plane back to the hangar, but its owner gets 2 cards.</li>
+        <li><b>Card shops 🛒</b>: 3 random outer-ring cells at the start, fixed for the game. Stopping on one lays out 8 random cards from the pool, priced at their value, each with its own random discount: 60% full price, 20% −25% (green), 12% −50% (blue), 6% −75% (purple), 2% free (gold); prices round to the nearest coin and are at least 1 unless free. Buy as many as you can afford, or sell cards from your hand for 1 coin each. Cards left unbought go back to the pool when you leave. A Pocket Card Shop works the same way.</li>
+        <li><b>Strongholds 🏯</b>: the L3 of each of the 4 lanes. At the start of each round 2 of them open at random (highlighted on the board); a plane moving onto an open stronghold gets 1 card. Passing or staying put doesn't count.</li>
+        <li><b>Scattered coins 🪙</b>: every 5 rounds a pile appears on a random outer-ring cell; it can share a cell with chests, traps, shops and so on, and stays until picked up. Stopping there gives 2, 3 or 4 coins, and the pile is gone.</li>
+        <li><b>Basic-card depots 📦</b> (FAF mode only): 2 at the start, one more every 30 rounds. Stopping on one gives 2 basic cards; depots stay, and chests are never placed on them.</li>
+        <li><b>Traps</b> (placed by cards): roadblock, ice wall, bomb and thin ice, at most one per cell; each goes away after triggering once. Roadblocks and ice walls go only on the outer ring and stop a plane that passes or stops on them; bombs and thin ice trigger only when a plane stops on them. A plane with a purple glow is on thin ice.</li>
+        <li><b>Board effects</b>: effects on the whole board (Crossroads, Moment of Despair) are shown in the middle of the board.</li>
+      </ul>
+
+      <h3 id="re-events">6 Regular events</h3>
+      <p class="rules-note">All of these happen when a new round begins.</p>
+      <ul class="rules">
+        <li><b>Every round</b>: 2 strongholds open at random.</li>
+        <li><b>Every 5 rounds</b> (start of rounds 6, 11, 16…): a pile of scattered coins appears on the outer ring.</li>
+        <li><b>Every 10 rounds</b> (start of rounds 11, 21, 31…): a new chest appears on the outer ring; then welfare is paid and the Card Exchange opens.</li>
+        <li><b>Every 30 rounds</b> (start of rounds 31, 61…, FAF mode): a new basic-card depot appears.</li>
+        <li><b>Welfare</b>: just before the Exchange opens, each player with 5 coins or fewer (except sleepers) gets 2 coins. It still pays out during Great Depression.</li>
+        <li><b>Card Exchange</b>: everyone rolls off once when it opens, and both phases use that order.<br>① <b>Promotion</b>: 6 random cards priced by value: value 2–3 costs 1 coin, 4–5 costs 2, 6 or more costs 3 (in FAF mode each purchase also costs 60 HP). Each player buys at most 1 card and needs the coins (Buy Now, Pay Later lets you buy on credit).<br>② <b>Free trade</b>: each player may skip, or pick a card they can see in an opponent's hand and offer its value in coins. The owner has 20 seconds to decide; running out of time is a refusal. The owner can accept; refuse (the buyer may raise by at least 1 coin each time, up to twice the value; refused even then, there's no deal); name an asking price (at most twice the value), which the buyer takes or leaves; or firmly refuse, ending it. Each player gets one bid, deal or not. A card just bought in this free trade can't be bid on again.<br>Sleepers and players shut out by Great Depression don't join either phase, and their cards can't be bid on.</li>
+        <li>Some traits also work by round: Little Surprise and Safekeeping every 15 rounds, The Patient One after round 80 (see section 10).</li>
+      </ul>
+
+      <h3 id="re-cards">7 Cards</h3>
+      <ul class="rules">
+        <li><b>The pool</b>: each card has a fixed number of copies in the pool (shown in the card list). Drawing means taking a random card from the pool; used cards, cards put back and cards left in shops all return to it.</li>
+        <li><b>Getting cards</b>: 3 at the start; supply cells; real and fake chests; 1 card when a plane reaches the finish; open strongholds; both rewards; buying in card shops and on the Exchange; free trade; basic-card depots (FAF); card effects (The More the Merrier, Share the Wealth…); traits. Whenever someone gains cards, a box with a colored header and dashed frame pops up in the middle of the board, different from a card being played.</li>
+        <li><b>Hand limit</b>: 8 cards (9 with the Card Collector or Card Hoarder trait); above that you discard one. Discarded cards go back to the pool and give no coins.</li>
+        <li><b>Playing cards</b>: up to 2 at the start of your own turn, before your first roll. Reaction cards are used when you're asked (within 10 seconds) and don't count toward the 2: Untargetable, Ironclad, Reflect, You Shall Not Pass, Temporary Flight Permit, When in Rome, Shed the Shell, Freebie, Buy Now, Pay Later, Emergency Supply, Sure Thing and others. Reflect and Ironclad are offered together.</li>
+        <li><b>Effects</b>: a lasting card (except traps, Pie in the Sky and U-Turn) goes back to the pool as soon as it is played and leaves an effect in the player panel: a dark tile with a blue border and the rounds left below (∞ = permanent). Cards that only last one turn (Freeze!, Long-Term Investment, Skyrocket, Savage) aren't effects.</li>
+        <li><b>What "3 rounds" means</b>: from now until the start of your 4th turn, that is this turn and the next two. Cards used on others start counting from their next turn.</li>
+        <li><b>Effects don't stack</b>: a player (including their planes) can't have the same effect twice; using the card again only refreshes the duration. Plane effects (Stealth Paint, Wrong Way, Unstoppable, Out of Body…) work the same way: only one of a player's planes can carry the effect, and using it again can only pick that plane to refresh it.</li>
+        <li><b>Dice cards replace each other</b>: As You Wish, Step by Step, All Sixes and Two Minds; the later one replaces the active one.</li>
+        <li><b>Recycle, Never Enough</b>: Recycle copies the card behind one effect into your hand and removes that effect (the copy doesn't count toward the pool and vanishes once used); Never Enough extends one effect.</li>
+        <li><b>Basic cards</b> (FAF, numbered with B): they can be drawn like any other card. Ironclad can't cancel them and isn't offered against them; its shield doesn't stop them either. Basic Guard blocks Basic Attack, Raid, Cut in Half and Drain, but not Knife; Knife attacks for 20 at the start of each of its target's turns.</li>
+      </ul>
+
+      <h3 id="re-coins">8 Coins</h3>
+      <ul class="rules">
+        <li>Everyone starts with 2 coins, shown next to their card count for all to see. There is no limit on coins.</li>
+        <li><b>Earning coins</b>: taking coins as a reward (5); real chests; scattered coins; welfare; cards (Small Supply, Large Supply…); selling cards in a shop; selling a card in free trade; traits.</li>
+        <li><b>Spending coins</b>: buying in card shops, the Exchange promotion and free trade; some cards cost coins (Ride the Wind, Last Dance).</li>
+        <li><b>Losing coins when sent home</b>: think of your coins as spread evenly over your planes that haven't finished (on the board and in the hangar; permanent ghosts and Out of Body ghosts don't count). When a plane goes back to the hangar, you lose coins ÷ planes (counting that plane, rounded) and those coins are gone; nothing is lost if your coins aren't above zero. Freebie can cancel it. Example: plane 1 has finished, plane 2 is a permanent ghost, plane 3 is on the board and plane 4 is in the hangar; with 17 coins, plane 3 going home loses 17 ÷ 2 = 8.5 → 9.</li>
+        <li><b>Freebie</b>: you're asked whenever you have to pay coins; using it means you don't pay: Exchange promotions, losing a Rigged Bet, Last Dance, a free-trade deal (you get the card and the owner gets nothing), Bully taking your coins (they stay), losing coins when sent home (you keep them). In a card shop there's no popup: after each purchase a banner appears above the board for 10 seconds, and pressing "Use" refunds that card. Buying or selling again, leaving the shop or letting it time out means no. It can't be used on something that costs 0.</li>
+        <li><b>Emergency Supply</b> is offered once, the moment your coins drop to 1 or fewer.</li>
+        <li><b>Negative coins</b>: Rigged Bet and Buy Now, Pay Later can take coins below zero (shown in red). Buy Now, Pay Later works two ways: when you're asked because you can't afford a card (or the cost of Ride the Wind or Last Dance), it covers that one payment; or play it at the start of your turn, and for 1 round buying in shops and on the Exchange and paying for Ride the Wind and Last Dance can all go below zero without asking. Below zero you can buy as much as with 0.</li>
+        <li><b>Paying back</b>: while your coins are below zero, normal rolls (including extra ones like One More Time!) don't move or take off; each repays 1 coin until you're back to 0 or more, and these rolls don't count toward the pity reward. Ghost rolls move as usual; moves that don't use a roll (Teleporter, Fast Track, Switcheroo…) work as usual; playing, reacting with and selling cards aren't affected. A roll under Long-Term Investment both repays 1 coin and still gives its cards. Coins gained any other way also pay the debt.</li>
+        <li><b>Sleepers</b> (Are You Asleep?) get no rewards or welfare, can't pick up scattered coins, can't enter shops or join the Exchange or free trade, and their cards can't be bid on.</li>
+        <li><b>Great Depression</b> puts an effect on every player except the one who played it: a player with that effect can't use card shops, Pocket Card Shops, the Exchange (both phases), supply cells, basic-card depots or strongholds.</li>
+      </ul>
+
+      <h3 id="re-options">9 Options</h3>
+      <ul class="rules">
+        <li><b>Hidden Cards</b>: starting cards (including mulligans and basic cards), cards from chests or fake chests, strongholds, finishing, both rewards and traits (except Money Master) are visible only to you; others see a grey question mark. All other gained cards are public: cards from playing cards (The More the Merrier, Share the Wealth, Long-Term Investment, Finders Keepers, Recycle, hands passed by Tables Turn…), supply cells, depots, the Card Exchange, card shops and free trade. Your own cards carry a round sticker on the top-right corner: 🔒 hidden, 👁 public. When someone gains a card you can't see, the gain box shows a grey question mark. Not available in hot seat.</li>
+        <li><b>Plane 4 Runs Two Laps</b>: affects only plane 4, whether or not it's your last plane out. The first time plane 4 passes its own lane entry it doesn't turn in and keeps circling; it turns in on the second pass. Passing forward or backward, stopping on the entry, and hops, flights or teleports landing on it each count once; staying on the entry for several turns counts once; hopping or flying over it doesn't count. Going back to the hangar resets the count; going back to the launch pad (Shed the Shell) or being teleported doesn't. Plane 4's Out of Body ghost passing the entry counts too and shares the count: if the ghost turns into the lane, the body can teleport there when the effect ends. Cards that put a plane straight into a lane, like Fast Track and When in Rome, aren't affected. The small "1/2" badge by plane 4 shows how many times it has passed.</li>
+        <li><b>Trait Cards</b> (Classic only): each player picks a trait that lasts the whole game; see section 10.</li>
+        <li><b>Random Card Bans</b>: before the cards are dealt, 20 random numbered cards (1–80) that this game's pool contains are left out of the pool, and 20 others are doubled. Basic cards (B…) and F1 aren't included. Everything that draws from the pool is affected; cards that don't come from the pool aren't (starting basic cards, the As You Wish from That's It?). The game preview lists this game's banned and doubled cards; in the card list, banned cards are greyed out and doubled ones marked "×2".</li>
+        <li><b>Sketch Card Faces</b>: all cards use the original stick-figure drawings instead of the illustrated card art. It only changes the look, not the game; in a LAN room everyone follows the host's setting.</li>
+        <li><b>Debug Mode</b> (single player only, off by default): type slash commands in the box above the game log to change the game directly, for trying out rules or reproducing problems. Parts in round brackets are optional; square brackets are required. Colors are R/r/red, B/b/blue, Y/y/yellow, G/g/green; leave the color out for yourself. Planes are the color letter plus the plane number: r1, B2, y3, g4, in either case; a permanent ghost (Why Am I Flying?) keeps its plane's code, and a Soul Projection ghost adds s, so g1s is the ghost of Green's plane 1. Cards are ids (7, B5, F1); code names and Chinese names work too.</li>
+        <li><b>/back (turns)</b>: go back that many turns, to before you roll; default 1. A save is made each time your turn starts; commands typed before you use a card or roll that turn count as setup and are still there when you come back. If you're at the start of your turn and haven't done anything, /back 1 goes to your previous turn.</li>
+        <li><b>/effect (color or plane) [card] (rounds)</b>: add the effect that card leaves, for the rounds printed on the card by default (Knife lasts forever; Long-Term Investment, Skyrocket, Savage and Why Am I Flying? aren't timed in rounds, so no rounds can be given). For an effect on a plane, give the plane code (<b>/effect r2 22</b>); with just a color, or nothing, it goes on that color's first plane on the board. Ghosts (either kind) can't take effects. An effect put on someone else counts from their next turn, as when a card is played. No Ironclad window opens; Ironclad's lasting protection still blocks as usual.</li>
+        <li><b>/card (color) [card] (count)</b>: give cards, 1 by default; join several with and: <b>/card 7 2 and B5 and 35 3</b>. These cards don't come from the pool and are gone once used or discarded; they can go over the hand limit, and you discard down the next time a card comes in.</li>
+        <li><b>/discard (color) [position,position,…]</b>: discard by position in hand (counting from 1), back into the pool; <b>/discard (color) all</b> discards everything.</li>
+        <li><b>/tp [plane] [cell]</b>: teleport; the plane is a code (<b>/tp g1 23</b>). The cell is outer ring 1–52, or that plane's own lane L1–L5, launch pad T or hangar H; not the finish. Ghosts can be teleported too (<b>/tp g1s 30</b>), but only to the outer ring or their own lane. It only puts the plane there: no collision, hop or pickup; sending it to the hangar H works like a real return, clearing every effect on it (Soul Projection included). You can't teleport your own plane after rolling while choosing which plane to move (ghosts you can).</li>
+        <li>A mistake is shown in red in the game log, naming the part that's wrong; the command does nothing. While something is animating or asking, only /back works.</li>
+      </ul>
+
+      <h3 id="re-traits">10 Trait cards</h3>
+      <ul class="rules">
+        <li>Trait cards exist only in Classic. With "Trait Cards" checked, 6 random traits are laid out at the start (you can already see them in the game preview). After the roll-off sets the turn order, each player picks 1 in turn order; a trait someone picked can't be picked again.</li>
+        <li>A trait lasts the whole game and shows among the player's effects (red frame, ∞); hover or tap it for details. Traits aren't cards: they aren't in the pool and can't be played, stolen, cancelled or removed.</li>
+        <li>Without Hidden Cards, Safekeeping isn't offered. All traits:</li>
+      </ul>
+      <ul id="rules-traits-en" class="rules trait-rules"></ul>
+
+      <h3 id="re-faf">11 HP and defense (FAF mode)</h3>
+      <ul class="rules">
+        <li>There are two ways to win: bring all 4 planes home first, or be the last one standing.</li>
+        <li>Everyone starts with 200 HP and max HP 200. Each plane reaching the finish raises max HP by 150, up to 650. Raising max HP doesn't heal.</li>
+        <li><b>Defense</b> depends on the planes in your hangar: 4/3/2/1/0 planes give 60/45/30/15/0. The more planes out, the lower your defense; planes coming back raise it again.</li>
+        <li><b>Damage</b> = attack − defense, at least 0. Attack and defense apply additive bonuses first, then multipliers, then round. All current cards are additive: Savage attack +100%, Greater Guard defense +100%, the opponent's Nimble defense −50%; bonuses add up (to no less than −100%).</li>
+        <li><b>Collision damage</b>: each plane knocked back deals a 100 attack from the hitter to its owner. Defense is counted before the plane returns to the hangar; Savage, Nimble and Greater Guard apply, while Hold Fast and Basic Guard can't block it. Collisions caused by cards (Orbital Strike, Why Are You Fighting?, Unstoppable, a flight crossing an L3) count too; the attacker is whoever played the card or moved. Untargetable avoids the collision, so there's no damage.</li>
+        <li><b>Lifesaving cards</b>: at 0 HP you can use Basic Heal, Greater Heal, Revive or Last Resort. They can be used at any time, even asleep or silenced, and can't be cancelled. Otherwise you are out and all your planes leave the board.</li>
+        <li><b>Exchange promotion costs HP</b>: each purchase also costs 60 HP, which can't be reduced in any way; players with 60 HP or less can't buy. Card shops don't cost HP.</li>
+      </ul>
+
+      <h3 id="re-detail">12 Details and special cases</h3>
+      <ul class="rules">
+        <li><b>Counting steps</b>: additive bonuses first, then multipliers, then round up: steps = [roll + roll × total bonus + flat steps] × multipliers. Additive: Half a Step Ahead +50%, Far and Away +0%/+100%/+200%, Exhausted −50% (the total can't go below −100%), One Step Ahead +3 steps. Multiplier: All In One Go × planes in the hangar. Example: a 6 with Far and Away +200%, Half a Step Ahead, One Step Ahead and All In One Go (3 in the hangar) → [6 + 6×250% + 3] × 3 = 72. Whether you can take off depends only on the die itself.</li>
+        <li><b>Lane entry</b>: every color's lane entry (the draw cells 10, 23, 36 and 49) never triggers a hop, however you got there (walking, hopping, flying or teleporting), Excuse Me included. You can still hop onto it.</li>
+        <li><b>Roadblocks and ice walls</b>: walking past or stopping on them stops you; hopping or flying over them doesn't, but landing on one does. A stopped plane still collides and opens chests, but doesn't hop or fly.</li>
+        <li><b>Stealth</b>: see-through planes are stealthed: only their owner's cards can target them, they can't be hit, and they don't set off traps.</li>
+        <li><b>Out of Body</b>: the ghost is the see-through little plane next to your plane. At the end of each turn you roll once more and move only the ghost; it doesn't collide, can't be hit and doesn't set off traps, but it opens chests and draws cards. When the effect ends you can teleport the plane to the ghost or leave it where it is.</li>
+        <li><b>Why Am I Flying?</b> turns a plane into a permanent ghost (🕊️) where it stands. It doesn't collide, can't be hit, can't be targeted by any card and doesn't set off traps, but it opens real chests, collects supplies, enters shops and picks up coins; each turn you roll once more to move only it, and reaching the finish counts as that plane finishing. It doesn't count as a plane in flight, so a 6 still takes off another plane.</li>
+        <li><b>Crossroads</b>: while active there's no bounce at the finish; extra steps carry a plane through its finish into the opposite finish (Red ↔ Yellow, Blue ↔ Green) and out along that lane. Stopping exactly on your own finish still finishes.</li>
+        <li><b>Moment of Despair</b> closes a finish cell: a plane reaching it stops on the finish but doesn't finish until the cell reopens.</li>
+        <li><b>Two Minds</b> rolls two dice each time and you pick one. In <b>Why Are You Fighting?</b> both sides roll automatically and the higher roll knocks back the other.</li>
+        <li><b>Shed the Shell</b> is offered when your plane is about to go back to the hangar; using it sends the plane to the launch pad instead.</li>
+      </ul>
+      </div>
+      <div class="modal-actions"><button class="primary" data-close data-en="Got it">知道了</button></div>
+    </div>
+  </div>
+
+  <!-- 卡片一览 -->
+  <div id="modal-cards" class="modal" hidden>
+    <div class="modal-card wide">
+      <h2 data-en="All cards">卡片一览</h2>
+      <div id="card-list" class="card-list"></div>
+      <div class="modal-actions"><button class="primary" data-close data-en="Close">关闭</button></div>
+    </div>
+  </div>
+
+  <!-- 开局预览：卡片随机 Ban 的结果、本局特性；真人都点了确认才抽卡 -->
+  <div id="modal-preview" class="modal preview-modal" hidden>
+    <div class="modal-card preview-card">
+      <h2 data-en="This game">本局预览</h2>
+      <p class="muted" id="pv-hint"></p>
+      <div id="pv-body"></div>
+      <div class="modal-actions"><span id="pv-wait" class="muted"></span><button class="primary" id="pv-ok" data-en="Confirm and draw cards">确认，开始抽卡</button></div>
+    </div>
+  </div>
+
+  <!-- 通用提问（无懈可击、二选一、弃牌、选目标、换牌） -->
+  <!-- 上报问题：只在本机打开时能用，存到 game/reports/ -->
+  <div id="modal-report" class="modal" hidden>
+    <div class="modal-card">
+      <h2 data-en="Report a problem">上报问题</h2>
+      <p class="muted small" data-en="Describe what went wrong. You can attach pictures (choose files, or paste a screenshot with Ctrl+V). The game keeps going while this is open.">描述一下遇到的问题，可以附上图片（选文件，或者直接 Ctrl+V 粘贴截图）。这个窗口开着时游戏照常进行。</p>
+      <textarea id="report-text" rows="6" placeholder="哪里不对？怎么出现的？" data-en-ph="What went wrong? How did it happen?"></textarea>
+      <div class="report-row">
+        <label class="ghost-btn"><input id="report-files" type="file" accept="image/*" multiple hidden><span data-en="Add pictures">添加图片</span></label>
+        <span id="report-note" class="muted small"></span>
+      </div>
+      <div id="report-thumbs" class="report-thumbs"></div>
+      <p id="report-status" class="small"></p>
+      <div class="modal-actions">
+        <button id="report-cancel" class="ghost" data-en="Cancel">取消</button>
+        <button id="report-send" class="primary" data-en="Send">提交</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 游戏中的确认（返回主菜单）：单独一个窗口，不和游戏里的提问共用 -->
+  <div id="modal-rolloff" class="modal" hidden>
+    <div class="modal-card rolloff-card">
+      <h2 id="rolloff-title"></h2>
+      <div id="rolloff-wheels" class="rolloff-wheels"></div>
+      <p id="rolloff-note" class="muted"></p>
+      <div class="modal-actions"><button id="rolloff-ok" class="primary" data-en-html="Continue <kbd>Space</kbd>">继续 <kbd>空格</kbd></button></div>
+    </div>
+  </div>
+
+  <div id="modal-confirm" class="modal" hidden>
+    <div class="modal-card ask-card">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="modal-actions">
+        <button id="confirm-no" class="ghost"></button>
+        <button id="confirm-yes" class="primary"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-ask" class="modal" hidden>
+    <div class="modal-card ask-card">
+      <h2 id="ask-title"></h2>
+      <div id="ask-body"></div>
+      <div id="ask-timer" class="ask-timer" hidden><i></i></div>
+      <div id="ask-actions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- 真AI 设置 -->
+  <div id="modal-llm" class="modal" hidden>
+    <div class="modal-card wide">
+      <h2 data-en="🤖 Real AI settings">🤖 真AI 设置</h2>
+      <p class="muted" data-en="Pick a model and test the connection. A model that passes can be given any seat in &quot;New game&quot; and plays as a real player: it reads the rules and card texts, looks at what it can see, and thinks before deciding. Every Real AI decision is one model call, about one to two hundred per game.">选一个模型并测试连接。通过测试的模型可以在“新游戏”里分配给任意一方，它会作为真实玩家来对战：读规则和卡片说明，看自己能看到的局面，想清楚再做决定。
+        每次轮到真AI 做决定都会调用一次模型，一局里一个真AI 大约要调用一两百次。</p>
+      <h3 data-en="Local Codex (uses your own Codex quota)">本机 Codex（用你自己 Codex 的额度）</h3>
+      <p class="muted" data-en-html="Open the game with <code>node game/serve.js</code>. The server runs <code>codex exec</code> on this computer (read-only sandbox, an empty temp folder, answers only, no file changes) with the account and quota you signed in to Codex with. Higher thinking effort is slower and uses more quota; &quot;low&quot; or &quot;medium&quot; is best for games.">要用 <code>node game/serve.js</code> 打开游戏。服务器在本机跑 <code>codex exec</code>（只读沙箱、临时空目录，只让它回答，不让它动文件），用你在 Codex 里登录的账号和额度。思考强度越高越慢、越耗额度，对战建议“低”或“中”。</p>
+      <div class="row-inline llm-row">
+        <button id="codex-check" class="ghost" data-en="Check Codex">检测 Codex</button>
+        <span id="codex-info" class="muted"></span>
+      </div>
+      <div class="row-inline llm-row" id="codex-pick" hidden><span data-en="Model">模型</span>
+        <select id="codex-model"></select>
+        <span data-en="Thinking effort">思考强度</span>
+        <select id="codex-effort"></select>
+        <button id="codex-test" class="primary" data-en="Test">测试</button>
+        <span id="codex-status"></span>
+      </div>
+      <h3 data-en="Local Claude Code (uses your own Claude quota)">本机 Claude Code（用你自己 Claude 的额度）</h3>
+      <p class="muted" data-en-html="Open the game with <code>node game/serve.js</code>. The server runs <code>claude -p</code> on this computer (safe mode, no tools, an empty temp folder, answers only) with the account and quota you signed in to Claude Code with. Haiku is fastest; Sonnet is a good balance. Higher thinking effort is slower and uses more quota; &quot;low&quot; or &quot;medium&quot; is best for games.">要用 <code>node game/serve.js</code> 打开游戏。服务器在本机跑 <code>claude -p</code>（安全模式、不给任何工具、临时空目录，只让它回答），用你在 Claude Code 里登录的账号和额度。Haiku 最快，Sonnet 比较均衡。思考强度越高越慢、越耗额度，对战建议“低”或“中”。</p>
+      <div class="row-inline llm-row">
+        <button id="claude-check" class="ghost" data-en="Check Claude Code">检测 Claude Code</button>
+        <span id="claude-info" class="muted"></span>
+      </div>
+      <div class="row-inline llm-row" id="claude-pick" hidden><span data-en="Model">模型</span>
+        <select id="claude-model"></select>
+        <span data-en="Thinking effort">思考强度</span>
+        <select id="claude-effort"></select>
+        <button id="claude-test" class="primary" data-en="Test">测试</button>
+        <span id="claude-status"></span>
+      </div>
+      <h3 data-en="Outside player (game interface)">外部玩家（对局接口）</h3>
+      <p class="muted" data-en-html="Lets a player outside the game take a seat, e.g. a Claude Code session in a terminal. Each time that seat must decide, the game posts the same question a Real AI would get to <code>serve.js</code> and waits (up to an hour) for an answer. The outside player runs <code>node game/tools/agent.js next</code> to get the question and <code>node game/tools/agent.js answer '{&quot;choice&quot;: 0}'</code> to answer. It may add a &quot;say&quot; line that everyone sees in the log.">让游戏外面的玩家来坐一个座位，比如终端里的 Claude Code 会话。每次轮到这个座位做决定，游戏把和真AI 一样的题挂在 <code>serve.js</code> 上，一直等（最多一小时）到有人交答案。外部玩家用 <code>node game/tools/agent.js next</code> 取题，用 <code>node game/tools/agent.js answer '{"choice": 0}'</code> 交答案；答案里还可以加一句 "say"，会显示在对局记录里，大家都看得见。</p>
+      <div class="row-inline llm-row">
+        <button id="agent-check" class="ghost" data-en="Check">检测</button>
+        <button id="agent-add" class="primary" data-en="Add to available models">加到可用的模型</button>
+        <span id="agent-info" class="muted"></span>
+      </div>
+      <h3 data-en="OpenRouter (API key, billed at the model's price)">OpenRouter（用 API key，按模型价格扣费）</h3>
+      <p class="muted" data-en="The key is stored only in this computer's browser and sent only to OpenRouter.">key 只保存在这台电脑的浏览器里，只发给 OpenRouter。</p>
+      <div class="row-inline llm-row">API key
+        <input id="llm-key" type="password" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false">
+        <button id="llm-key-show" class="ghost" data-en="Show">显示</button>
+      </div>
+      <label class="row-inline check-row"><input type="checkbox" id="llm-remember"><span data-en="Remember the key in this computer's browser">在这台电脑的浏览器里记住 key</span></label>
+      <div class="row-inline llm-row">
+        <input id="llm-search" placeholder="搜索模型，例如 claude、gpt、gemini、deepseek、qwen" data-en-ph="Search models, e.g. claude, gpt, gemini, deepseek, qwen" spellcheck="false">
+        <button id="llm-reload" class="ghost" data-en="Reload">重新读取</button>
+      </div>
+      <div id="llm-list" class="llm-list"></div>
+      <div class="row-inline llm-row"><span data-en="Selected:">选中：</span><b id="llm-picked">（未选）</b>
+        <button id="llm-test" class="primary" data-en="Test connection">测试连接</button>
+        <span id="llm-status"></span>
+      </div>
+      <h3 data-en="Available models (passed the test)">可用的模型（测试通过）</h3>
+      <div id="llm-models" class="llm-models"></div>
+      <label class="row-inline check-row"><input type="checkbox" id="llm-memory"><span data-en="Whole-game memory (recommended): each Real AI plays the whole game as one continuous conversation, hears the rules and cards once, and remembers every earlier step and its own plans">整局记忆（推荐）：每个真AI 一整局是一段连续对话，规则和卡片只讲一次，它记得之前每一步和自己的计划</span></label>
+      <div class="modal-actions"><button id="llm-done" class="primary" data-en="Done">完成</button></div>
+    </div>
+  </div>
+
+  <!-- 获胜 -->
+  <div id="modal-win" class="modal" hidden>
+    <div class="modal-card center">
+      <div id="win-plane" class="win-plane"></div>
+      <h2 id="win-title">红方获胜！</h2>
+      <ol id="win-ranks" class="win-ranks"></ol>
+      <p id="win-sub" class="muted"></p>
+      <div class="modal-actions">
+        <button class="ghost" data-close data-en="View the board">查看棋盘</button>
+        <button id="win-again" class="primary" data-en="Play again">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="free-banner" class="free-banner" hidden></div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/tactics.js"></script>
+  <script src="js/strategy.js"></script>
+  <script src="js/llm.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/cardart.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
