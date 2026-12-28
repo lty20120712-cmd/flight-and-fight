@@ -26,11 +26,11 @@
   /** 一架飞机离终点有多近（越大越好）；过了入口要再绕一圈的算得很低，别家跑道里的接近终点 */
   function prog(color, p) {
     if (p < 0) return 0;
-    if (p === E.FINISH) return 55 + 8;
+    if (p === E.FINISH) return p + 8;
     const r = E.relOf(p);
     if (r !== null) return (r <= E.ENTRY ? r : r - E.RING) + 8;
     const ln = E.laneOf(color, p);
-    if (ln) return 50 + ln.j + 8;
+    if (ln) return E.LANE_START + ln.j + 8;
     return p + 8;
   }
   /** 4号机跑两圈：按圈数算进度，第一圈过了入口接着往前算，不会因为绕回 1 号格就以为倒退了 */
@@ -323,7 +323,7 @@
       case 'teleport': {
         // 把领先对手快进跑道的飞机送到它入口后面一格（要再绕一圈）；否则把自己落后的飞机送到入口前
         if (lead) {
-          const v = opt.choices.filter((x) => x.color === lead && (rel(lead, state.planes[lead][x.plane]) || 0) >= 30 && (rel(lead, state.planes[lead][x.plane]) || 0) <= E.ENTRY)[0];
+          const v = opt.choices.filter((x) => x.color === lead && (rel(lead, state.planes[lead][x.plane]) || 0) >= E.ENTRY - 19 && (rel(lead, state.planes[lead][x.plane]) || 0) <= E.ENTRY)[0];
           if (v) return act({ target: lead, plane: v.plane, cell: E.ringNumber(lead, E.ENTRY) % E.RING + 1 });
         }
         const own = opt.choices.filter((x) => x.color === color && (rel(color, ps[x.plane]) || 99) <= 25)[0];
@@ -394,7 +394,7 @@
         return null;
       }
       case 'ascend':
-        return movable.some((i) => { const r = E.relOf(ps[i]); return r !== null && r >= 43 && r <= E.ENTRY && !state.rev[color][i]; }) ? act({}) : null;
+        return movable.some((i) => { const r = E.relOf(ps[i]); return r !== null && r >= E.ENTRY - 6 && r <= E.ENTRY && !state.rev[color][i]; }) ? act({}) : null;
       case 'share': return state.hands[color].length <= 6 ? act({}) : null;
       case 'soul': {
         const own = opt.choices.filter((i) => { const r = E.relOf(ps[i]); return ps[i] === 0 || (r !== null && r <= 30); })[0];

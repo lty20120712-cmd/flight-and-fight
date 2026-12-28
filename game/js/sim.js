@@ -23,6 +23,7 @@
 
   /**
    * cfg：{games, seed, mode, rules: {hidden, twoLaps, traits, ban}, levels: [每个座位的难度], rotate, styles}
+   * map：自制地图（不传就是经典地图）。
    * rotate：难度在座位间轮换，抵消颜色和位置的影响。轮换一圈用同一个种子。
    */
   function schedule(cfg) {
@@ -31,7 +32,7 @@
       const k = turn ? i % n : 0;
       return {
         no: i + 1, seed: (cfg.seed + (turn ? Math.floor(i / n) : i)) >>> 0,
-        mode: cfg.mode, rules: cfg.rules, styles: !!cfg.styles,
+        mode: cfg.mode, rules: cfg.rules, styles: !!cfg.styles, ...(cfg.map ? { map: cfg.map } : {}),
         seats: cfg.levels.slice(k).concat(cfg.levels.slice(0, k)),
       };
     });
@@ -67,7 +68,7 @@
     Math.random = stream(seed ^ 0x75ee1);   // 电脑平分时的随机打破也固定下来
     try {
       // 特性卡只有经典模式有
-      let s = E.createGame({ mode, players: colors.map((color) => ({ color, type: 'ai' })), seed, ...rules, traits: !!rules.traits && mode !== 'faf' });
+      let s = E.createGame({ mode, players: colors.map((color) => ({ color, type: 'ai' })), seed, ...rules, traits: !!rules.traits && mode !== 'faf', map: job.map });
       if (job.styles) {
         // 和正式对局一样：大师每局随机一种性格
         const pick = stream(seed ^ 0x3c6ef35f), names = Object.keys(S.STYLES);

@@ -10,6 +10,9 @@
  *   终点跑道    RL1–RL5 …
  *   终点格      RF / BF / YF / GF
  *   （R 红  B 蓝  Y 黄  G 绿）
+ *
+ * 自制地图画在 GRID×GRID 的方格上，每格 50×50；编号规则一样。
+ * Board 的 cells、byId 等总是对应引擎现在用的地图（E.mapId）；build(map) 可以单独算任意一张地图，不影响当前对局。
  */
 (function (root, factory) {
   const api = factory(root.FXQ ? root.FXQ.Engine : require('./engine.js'));
@@ -85,16 +88,73 @@
   const Y_TAKEOFF = [[50, 250], [150, 250], [50, 350]];
   const Y_TAKEOFF_C = [84, 283];
 
-  const cells = [];       // 所有可放飞机/有编号的格子
-  const byId = {};
-  function add(cell) { cells.push(cell); byId[cell.id] = cell; return cell; }
+  const GRID = 18, UNIT = 50, PAD = 25;   // 自制地图的方格平面
+  /** 方格 [列, 行] 的左上角、中心 */
+  const corner = ([x, y]) => [PAD + x * UNIT, PAD + y * UNIT];
+  const center = ([x, y]) => [PAD + (x + 0.5) * UNIT, PAD + (y + 0.5) * UNIT];
+  const square = (p, k = 1) => RECT(...corner(p), UNIT * k, UNIT * k);
 
+  function newGeo(id) {
+    const g = { id, cells: [], byId: {}, zones: {}, arrows: [], hangars: [], takeoffs: [], flights: [], turns: [], labelsDone: false };
+    g.add = (cell) => { g.cells.push(cell); g.byId[cell.id] = cell; return cell; };
+    return g;
+  }
+  /** 自制地图。没画完的草稿也能画：缺的部分跳过 */
+  function buildCustom(map) {
+    const g = newGeo(map.id);
+    const N = map.ring.length;
+    map.ring.forEach((p, k) => g.add({ id: String(k + 1), kind: 'ring', n: k + 1, color: E.ringColor(k + 1), poly: square(p), c: center(p), r: 14, fs: 11 }));
+    E.ORDER.forEach((color) => {
+      const L = E.COLORS[color].letter;
+      const z = { hangar: [], takeoff: L + 'T', lane: [], finish: L + 'F' };
+      g.zones[color] = z;
+      const hg = (map.hangar || {})[color], tk = (map.takeoff || {})[color], ln = (map.lanes || {})[color], fl = (map.fly || {})[color], first = (map.first || {})[color];
+      if (hg) {
+        g.hangars.push({ color, poly: square(hg, 2) });
+        [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([dx, dy], i) => {
+          const p = [hg[0] + dx, hg[1] + dy];
+          g.add({ id: `${L}H${i + 1}`, kind: 'hangar', color, owner: color, c: center(p), r: 18, poly: square(p), fs: 8 });
+          z.hangar.push(`${L}H${i + 1}`);
+        });
+      }
+      if (tk) {
+        g.takeoffs.push({ color, poly: square(tk) });
+        g.add({ id: z.takeoff, kind: 'takeoff', color, owner: color, c: center(tk), r: 15, poly: square(tk), fs: 9 });
+        if (first) g.turns.push({ color, from: center(tk), to: center(map.ring[first - 1]) });
+      }
+      if (ln) {
+        ln.forEach((p, i) => {
+          g.arrows.push({ color, poly: square(p) });
+          if (i < 5) { g.add({ id: `${L}L${i + 1}`, kind: 'lane', color, owner: color, c: center(p), r: R_LANE, poly: square(p), fs: 9.5 }); z.lane.push(`${L}L${i + 1}`); }
+          else g.add({ id: z.finish, kind: 'finish', color, owner: color, c: center(p), r: 17, poly: square(p), fs: 9 });
+        });
+        if (first) g.turns.push({ color, from: center(map.ring[(first - 1 - map.gap - 1 + 2 * N) % N]), to: center(ln[0]) });
+      }
+      if (fl) g.flights.push({ color, from: center(map.ring[fl[0] - 1]), to: center(map.ring[fl[1] - 1]) });
+    });
+    // 场地效果框放在离所有格子最远的空白处
+    const used = g.cells.map((c) => c.c);
+    let best = [MID, MID], far = -1;
+    for (let y = 1; y < GRID; y++) for (let x = 1; x < GRID; x++) {
+      const q = corner([x, y]), d = Math.min(120, ...used.map((c) => Math.hypot(c[0] - q[0], c[1] - q[1]))) - Math.hypot(q[0] - MID, q[1] - MID) / 100;
+      if (d > far) { far = d; best = q; }
+    }
+    g.field = best;
+    return g;
+  }
+
+  function buildClassic() {
+  const geo = newGeo('');
+  const { add, byId } = geo;
+  geo.field = [372, 362];
+  const FIRST = { red: 1, blue: 14, yellow: 27, green: 40 };
+  const RING = 52;
   // 外圈 1..52
   E.ORDER.forEach((color) => {
     const deg = ROT[color];
-    const first = E.COLORS[color].first;
+    const first = FIRST[color];
     QUARTER.forEach((q, k) => {
-      const n = ((first - 1 + k) % E.RING) + 1;
+      const n = ((first - 1 + k) % RING) + 1;
       add({
         id: String(n), kind: 'ring', n, color: E.ringColor(n),
         poly: rotPoly(q.poly, deg), c: rotPt(q.c, deg), entry: !!q.entry,
@@ -104,8 +164,7 @@
     });
   });
 
-  const zones = {};
-  const arrows = [], hangars = [], takeoffs = [], flights = [];
+  const { zones, arrows, hangars, takeoffs, flights } = geo;
   E.ORDER.forEach((color) => {
     const deg = ROT[color];
     const L = E.COLORS[color].letter;
@@ -133,14 +192,25 @@
     zones[color] = z;
     flights.push({
       color,
-      from: byId[String(E.ringNumber(color, E.FLY_FROM))].c,
-      to: byId[String(E.ringNumber(color, E.FLY_TO))].c,
+      from: byId[String(((FIRST[color] - 1 + 16) % RING) + 1)].c,   // 本色第 17 格
+      to: byId[String(((FIRST[color] - 1 + 28) % RING) + 1)].c,     // 本色第 29 格
     });
   });
+  return geo;
+  }
+
+  const classic = buildClassic();
+  const build = (map) => (map ? buildCustom(map) : classic);
+  let active = classic, activeMap = null;
+  /** 引擎换了地图：重新算几何。map 要传完整的地图数据 */
+  function use(map) {
+    if ((map ? map.id : '') !== active.id) { active = build(map); activeMap = map || null; }
+    return active;
+  }
 
   /** 进度 → 格子编号（外圈、过了入口的外圈 150..152、自家跑道、别家跑道 200+） */
   function cellIdFor(color, p, planeIdx) {
-    const z = zones[color];
+    const { zones } = active, z = zones[color];
     if (p === E.HANGAR || p === E.GONE) return z.hangar[planeIdx];   // 永久灵魂的本体不画（界面隐藏）
     if (p === E.TAKEOFF) return z.takeoff;
     if (p === E.FINISH) return z.finish;
@@ -149,7 +219,7 @@
     if (ln) return ln.j >= 5 ? zones[ln.lane].finish : zones[ln.lane].lane[ln.j];   // j = 5：停在终点格上没算到达
     return z.finish;
   }
-  const coordFor = (color, p, planeIdx) => byId[cellIdFor(color, p, planeIdx)].c;
+  const coordFor = (color, p, planeIdx) => active.byId[cellIdFor(color, p, planeIdx)].c;
 
   /** 正着走的下一格（只用来算机头朝向） */
   function aheadOf(color, p) {
@@ -226,23 +296,93 @@
     cell.labelOverlaps = !best;
     return best || fallback || cell.c;
   }
-  let labelsDone = false;
-  function computeLabels() {
-    if (labelsDone) return;
+  function computeLabels(g = active) {
+    if (g.labelsDone) return;
+    const { cells } = g;
     const circles = cells.map((c) => ({ x: c.c[0], y: c.c[1], r: c.r }));
     for (const cell of cells) {
-      cell.fs = cell.kind === 'ring' ? 13 : cell.kind === 'lane' ? 9.5 : 11;
+      cell.fs = cell.fs || (cell.kind === 'ring' ? 13 : cell.kind === 'lane' ? 9.5 : 11);
       const [x, y] = placeLabel(cell, cell.fs, circles);
       cell.label = { x, y };
     }
-    labelsDone = true;
+    g.labelsDone = true;
   }
 
   // 参考棋盘里的飞机图形（机头朝上，中心在原点）
   const PLANE_PATH = 'm0 -17.17a0.99998 12 0 0 0-0.975 9.3818l-1.3205 0.066-0.8013 4.2353-10.834 6.0542-0.7357 3.8619 11.958-2.3142 1.3403 7.0847-4.3064 3.1663-0.4377 2.7723 6.1118-1.2583 6.1118 1.2583-0.4377-2.7723-4.3064-3.1663 1.3403-7.0847 11.958 2.3142-0.7357-3.8619-10.834-6.0542-0.8013-4.2353-1.3208-0.066a0.99998 12 0 0 0-0.9747-9.3818z';
 
+  // ======================== 缩略图 ========================
+  const FLY_INK = { red: '#ff0000', blue: '#0000ff', yellow: '#e8c400', green: '#008800' };
+  const pts = (poly) => poly.map((p) => p.map((v) => +v.toFixed(1)).join(',')).join(' ');
+  const flightSvg = ({ color, from: [x1, y1], to: [x2, y2] }) => {
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    const a = [x1 + ux * 14, y1 + uy * 14], b = [x2 - ux * 20, y2 - uy * 20];
+    const tip = [[b[0] + ux * 16, b[1] + uy * 16], [b[0] - uy * 11, b[1] + ux * 11], [b[0] + uy * 11, b[1] - ux * 11]];
+    return `<g><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-width="13" stroke-opacity=".55"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${FLY_INK[color]}" stroke-width="7" stroke-dasharray="14 14"/><polygon points="${pts(tip)}" fill="${FLY_INK[color]}"/></g>`;
+  };
+  /** 小三角：从起飞点指向第一格、从入口格指向跑道 */
+  const turnSvg = ({ color, from, to }) => {
+    const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1, ux = (to[0] - from[0]) / len, uy = (to[1] - from[1]) / len;
+    const m = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+    return `<polygon points="${pts([[m[0] + ux * 9, m[1] + uy * 9], [m[0] - ux * 5 - uy * 9, m[1] - uy * 5 + ux * 9], [m[0] - ux * 5 + uy * 9, m[1] - uy * 5 - ux * 9]])}" fill="${INK[color]}" stroke="#fff" stroke-width="2"/>`;
+  };
+  /**
+   * 整张棋盘的静态 SVG（准备阶段的预览、选地图、编辑器都用它）。
+   * field：rollField 的结果；没有就只画地图自带的抽卡格和固定商店。labels：写不写编号
+   */
+  function svg(map, { field = null, labels = false, inner = '', frame = true, attrs = '' } = {}) {
+    const g = build(map);
+    const cards = map ? map.cards || [] : [10, 23, 36, 49], shops = field ? field.shops : map ? map.shops || [] : [];
+    const h = [];
+    if (frame) h.push(`<rect x="2.5" y="2.5" width="945" height="945" rx="25" fill="#fff" stroke="#1d2433" stroke-width="5"/>`);
+    h.push('<g stroke="#fff" stroke-width="3" stroke-linejoin="round">');
+    g.hangars.concat(g.arrows).forEach((x) => h.push(`<polygon points="${pts(x.poly)}" fill="${LIGHT[x.color]}"/>`));
+    g.cells.filter((c) => c.kind === 'ring').forEach((c) => h.push(`<polygon points="${pts(c.poly)}" fill="${LIGHT[c.color]}"/>`));
+    h.push('</g>');
+    g.takeoffs.forEach((t) => h.push(`<polygon points="${pts(t.poly)}" fill="${LIGHT[t.color]}" fill-opacity=".45" stroke="${INK[t.color]}" stroke-opacity=".6" stroke-width="3" stroke-dasharray="6 4"/>`));
+    g.cells.forEach((c) => {
+      const ink = INK[c.owner];
+      if (c.kind === 'ring') return;
+      if (c.kind === 'takeoff') { h.push(`<path d="${PLANE_PATH}" transform="translate(${c.c[0]} ${c.c[1]})" fill="${ink}" fill-opacity=".45"/>`); return; }
+      h.push(`<circle cx="${c.c[0]}" cy="${c.c[1]}" r="${c.r}" fill="#fff" stroke="${ink}" stroke-opacity=".25" stroke-width="1.5"/>`);
+      if (c.kind === 'hangar') h.push(`<circle cx="${c.c[0]}" cy="${c.c[1]}" r="${c.r * 0.55}" fill="${HEX[c.owner]}" fill-opacity=".55"/>`);
+      if (c.kind === 'finish') h.push(`<circle cx="${c.c[0]}" cy="${c.c[1]}" r="${c.r - 4}" fill="none" stroke="${ink}" stroke-width="2.5" stroke-opacity=".6"/><circle cx="${c.c[0]}" cy="${c.c[1]}" r="4" fill="${ink}"/>`);
+    });
+    g.flights.forEach((f) => h.push(flightSvg(f)));
+    g.turns.forEach((t) => h.push(turnSvg(t)));
+    if (labels) {
+      computeLabels(g);
+      h.push('<g text-anchor="middle" dominant-baseline="central" font-weight="600" font-family="Consolas, monospace" pointer-events="none">');
+      g.cells.forEach((c) => h.push(`<text x="${c.label.x}" y="${c.label.y}" font-size="${c.fs}" fill="${INK[c.kind === 'ring' ? c.color : c.owner]}" fill-opacity=".7">${c.id}</text>`));
+      h.push('</g>');
+    }
+    const marks = {};
+    const mark = (id, icon, fill, stroke) => (marks[id] = marks[id] || []).push({ icon, fill, stroke });
+    cards.forEach((n) => mark(n, '🃏', '#fff', '#8a93a5'));
+    shops.forEach((n) => mark(n, '🛒', '#ffe8f3', '#c2408a'));
+    if (field) {
+      field.supplies.forEach((n) => mark(n, '📦', '#e3f0ff', '#3b6fb6'));
+      field.chests.forEach((n) => mark(n, '🎁', '#fff3c4', '#c48a00'));
+      field.forts.forEach((c) => mark(E.COLORS[c].letter + 'L3', '🏯', '#ffd76a', '#c43c00'));
+    }
+    h.push('<g text-anchor="middle" dominant-baseline="central" pointer-events="none">');
+    Object.entries(marks).forEach(([id, list]) => {
+      const c = g.byId[id];
+      if (!c) return;
+      list.forEach((m, k) => {
+        const off = list.length > 1 ? (k ? 9 : -9) : 0, r = list.length > 1 ? 12 : 18;
+        h.push(`<circle cx="${c.c[0] + off}" cy="${c.c[1] + off}" r="${r}" fill="${m.fill}" stroke="${m.stroke}" stroke-width="2.5"/><text x="${c.c[0] + off}" y="${c.c[1] + off + 1}" font-size="${r * 1.2}">${m.icon}</text>`);
+      });
+    });
+    h.push('</g>', inner);
+    return `<svg viewBox="0 0 950 950" xmlns="http://www.w3.org/2000/svg" ${attrs}>${h.join('')}</svg>`;
+  }
+
   return {
-    SIZE, MID, HEX, LIGHT, INK, cells, byId, zones, arrows, hangars, takeoffs, flights, PLANE_PATH,
+    SIZE, MID, HEX, LIGHT, INK, PLANE_PATH, GRID, UNIT, PAD, corner, center, square,
+    build, use, svg, turnSvg, get id() { return active.id; }, get map() { return activeMap; }, get field() { return active.field; }, get turns() { return active.turns; },
+    get cells() { return active.cells; }, get byId() { return active.byId; }, get zones() { return active.zones; },
+    get arrows() { return active.arrows; }, get hangars() { return active.hangars; }, get takeoffs() { return active.takeoffs; }, get flights() { return active.flights; },
     cellIdFor, coordFor, headingFor, computeLabels,
   };
 });

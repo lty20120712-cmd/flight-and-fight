@@ -81,3 +81,10 @@
   .sim-setup { position: static; max-height: none; }
   .sim-foot { bottom: 0; }
 }
+
+/* 地图 */
+.sim-setup .sim-map { width: 100%; }
+.sim-map-pic { display: block; width: 100%; max-width: 240px; margin: 10px auto 0; }
+.fair-line { margin: 4px 0 6px; font-size: 18px; font-weight: 650; }
+.fair-line.fair { color: #17633a; }
+.fair-line.unfair { color: #9a3412; }

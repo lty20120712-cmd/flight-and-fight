@@ -23,8 +23,8 @@
   const NAME = (c) => gameNames[c] || DEFAULT_NAME(c);
   /** 卡名、卡面说明、补充说明（按语言） */
   const CN = (card) => (EN() && I18N.CARD_EN[card] ? I18N.CARD_EN[card][0] : E.CARDS[card].name);
-  const DESC = (card) => (EN() && I18N.CARD_EN[card] ? I18N.CARD_EN[card][1] : E.CARDS[card].desc);
-  const NOTE = (card) => (EN() && I18N.CARD_EN[card] ? I18N.CARD_EN[card][2] : E.CARDS[card].note || '');
+  const DESC = (card) => (EN() && I18N.CARD_EN[card] ? E.mapText(I18N.CARD_EN[card][1]) : E.mapText(E.CARDS[card].desc));
+  const NOTE = (card) => E.mapText(EN() && I18N.CARD_EN[card] ? I18N.CARD_EN[card][2] : E.CARDS[card].note || '');
   // 特性卡
   const TN = (id) => (EN() && I18N.TRAIT_EN[id] ? I18N.TRAIT_EN[id][0] : E.TRAITS[id].name);
   const TD = (id) => (EN() && I18N.TRAIT_EN[id] ? I18N.TRAIT_EN[id][1] : E.TRAITS[id].desc);
@@ -59,7 +59,7 @@
     if (!layerField || !state) return;
     layerField.innerHTML = '';
     const list = state.effects.filter((e) => FIELD_FX.includes(e.card));
-    const S = 46, G = 8, per = 3, cx = 372, cy = 362;
+    const S = 46, G = 8, per = 3, [cx, cy] = B.field;
     const rows = Math.ceil(list.length / per);
     list.forEach((e, k) => {
       const r = Math.floor(k / per), n = Math.min(per, list.length - r * per), c = k % per;
@@ -106,6 +106,7 @@
     traits: true,    // 启用特性卡
     ban: true,       // 卡片随机 Ban
     sketch: false,   // 使用简笔画卡面（不用 card-art 的卡面图）
+    map: null,       // 自制地图；null 是经典地图
     debug: false,    // 调试模式：能输改局面的斜杠命令（单机，或联机的房主）
   };   // 规则每次打开都是默认值，不记住上次的选择
   let selCard = null;        // 选中的手牌序号
@@ -270,7 +271,10 @@
   }
 
   function drawBoard() {
+    B.use(state ? state.map : null);
     B.computeLabels();
+    $('legend-ring').textContent = `1–${E.RING}`;
+    $('legend-cards').textContent = E.CARD_CELLS.join('/');
     svg.innerHTML = '';
     const defs = el('defs', {}, svg);
     E.ORDER.forEach((c) => {
@@ -326,6 +330,9 @@
         'stroke-dasharray': '14 14', 'stroke-linecap': 'butt', 'marker-end': `url(#arr-${fl.color})`,
       }, gFly);
     });
+
+    // 自制地图：小三角指明从哪里上外圈、从哪里拐进跑道
+    if (B.turns.length) el('g', {}, svg).innerHTML = B.turns.map(B.turnSvg).join('');
 
     // 编号
     const gLab = el('g', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-weight': 600 }, svg);
@@ -416,6 +423,8 @@
 
   // ======================== 棋子 ========================
   function createPieces() {
+    E.useMap(state.map);
+    if (B.id !== E.mapId) drawBoard();   // 这局用的地图和现在画着的不一样
     layerPieces.innerHTML = '';
     layerGhosts.innerHTML = '';
     for (const k in ghosts) delete ghosts[k];
@@ -754,7 +763,7 @@
         case 'noGain': toast(L(`${NAME(ev.color)}睡着了，${ev.src === 'pile' ? '捡不到金币' : ev.src === 'shop' ? '不能进商店' : '拿不到卡'}`, `${NAME(ev.color)} is asleep: ${ev.src === 'pile' ? 'can\'t pick up coins' : ev.src === 'shop' ? 'can\'t enter the shop' : 'gets no card'}`)); await sleep(400); break;
         case 'capture':
           if (ev.at) flash(B.byId[String(ev.at)].c, '#1d2433');
-          toast(L(`${ev.l3 ? `飞过${NAME(ev.lane)}跑道 L3，` : ev.rampage ? '所向披靡！' : ''}${NAME(ev.color)}撞回了 ${victimsText(ev.victims)}！`, `${ev.l3 ? `Flying over ${NAME(ev.lane)}'s L3: ` : ev.rampage ? 'Unstoppable! ' : ''}${NAME(ev.color)} knocked back ${victimsText(ev.victims)}!`));
+          toast(L(`${ev.l3 ? `飞过${NAME(ev.lane)}跑道 L${(ev.j ?? 2) + 1}，` : ev.line ? `飞过 ${ev.at} 号格，` : ev.rampage ? '所向披靡！' : ''}${NAME(ev.color)}撞回了 ${victimsText(ev.victims)}！`, `${ev.l3 ? `Flying over ${NAME(ev.lane)}'s L${(ev.j ?? 2) + 1}: ` : ev.line ? `Flying over cell ${ev.at}: ` : ev.rampage ? 'Unstoppable! ' : ''}${NAME(ev.color)} knocked back ${victimsText(ev.victims)}!`));
           await sendHome(ev.victims);
           break;
         case 'strike':
@@ -1168,7 +1177,7 @@
         case 'fly': moveOn(ev, '从'); line += `沿虚线飞 → ${id(ev.to)}`; break;
         case 'capture':
           if (!li) startMove(ev.color, 0);
-          line += `，<span class="bad">${ev.l3 ? `飞过${NAME(ev.lane)}跑道 L3，` : ev.rampage ? '所向披靡，' : ''}撞回 ${victimsText(ev.victims)}</span>`; break;
+          line += `，<span class="bad">${ev.l3 ? `飞过${NAME(ev.lane)}跑道 L${(ev.j ?? 2) + 1}，` : ev.line ? `飞过 ${ev.at} 号格，` : ev.rampage ? '所向披靡，' : ''}撞回 ${victimsText(ev.victims)}</span>`; break;
         case 'finish': line += '，<b>到达终点！</b>'; break;
         case 'barrierHit':
           if (!li) startMove(ev.color, ev.plane);
@@ -1361,7 +1370,7 @@
         case 'fly': moveOn(ev, 'from'); line += `flies → ${id(ev.to)}`; break;
         case 'capture':
           if (!li) startMove(ev.color, 0);
-          line += `, <span class="bad">${ev.l3 ? `flying over ${NAME(ev.lane)}'s L3, ` : ev.rampage ? 'Unstoppable, ' : ''}knocks back ${victimsText(ev.victims)}</span>`; break;
+          line += `, <span class="bad">${ev.l3 ? `flying over ${NAME(ev.lane)}'s L${(ev.j ?? 2) + 1}, ` : ev.line ? `flying over cell ${ev.at}, ` : ev.rampage ? 'Unstoppable, ' : ''}knocks back ${victimsText(ev.victims)}</span>`; break;
         case 'finish': line += ', <b>reaches the finish!</b>'; break;
         case 'barrierHit':
           if (!li) startMove(ev.color, ev.plane);
@@ -1719,9 +1728,9 @@
     if (p < 0) return 0;
     if (p === E.FINISH) return 1;
     const r = E.relOf(p);
-    if (r !== null) return (r <= E.ENTRY ? r : r - E.RING) / 55;
+    if (r !== null) return (r <= E.ENTRY ? r : r - E.RING) / E.FINISH;
     const ln = E.laneOf(color, p);
-    if (ln) return (50 + ln.j) / 55;
+    if (ln) return (E.LANE_START + ln.j) / E.FINISH;
     return 0;
   }
 
@@ -3301,7 +3310,8 @@
     LLM.startGame(players.filter((p) => p.type === 'llm').map((p) => ({ color: p.color, model: setup.llmModel[p.color], ctx: (LLM.getCfg().models.find((m) => m.id === setup.llmModel[p.color]) || {}).ctx || 0 })));
     thinking = null;
     viewerColor = null;
-    state = E.createGame({ players, mode: setup.mode, hidden: playMode === 'hotseat' ? false : setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits && setup.mode !== 'faf', ban: setup.ban, sketch: setup.sketch, debug: playMode !== 'hotseat' && setup.debug, preview: true });
+    state = E.createGame({ players, mode: setup.mode, hidden: playMode === 'hotseat' ? false : setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits && setup.mode !== 'faf', ban: setup.ban, sketch: setup.sketch, debug: playMode !== 'hotseat' && setup.debug, preview: true, map: setup.map, field: ensureField() });
+    setupField = null;   // 下一局重新摆
     state.levels = { ...setup.levels };
     // 大师电脑每局随机一种性格（含常规打法），不公开；其余难度不带偏好
     const styles = Object.keys(window.FXQ.Strategy.STYLES);
@@ -3328,17 +3338,17 @@
     const hidden = state.rules.hidden, twoLaps = state.rules.twoLaps;
     const llmLine = (p) => (role === 'guest' ? seatModel(p.color) : setup.llmModel[p.color]);
     if (EN()) {
-      log(`${mode === 'classic' ? 'Classic' : 'FAF mode'}${hidden ? ' · Hidden Cards' : ''}${twoLaps ? ' · Plane 4 Runs Two Laps' : ''}${state.rules.traits ? ' · Trait Cards' : ''}${state.rules.ban ? ' · Random Card Bans' : ''}${state.rules.debug ? ' · Debug Mode' : ''}. New game: ${players.map((p) => who(p.color)).join(', ')}. A roll-off after the mulligans sets the turn order. `
+      log(`${mode === 'classic' ? 'Classic' : 'FAF mode'}${hidden ? ' · Hidden Cards' : ''}${twoLaps ? ' · Plane 4 Runs Two Laps' : ''}${state.rules.traits ? ' · Trait Cards' : ''}${state.rules.ban ? ' · Random Card Bans' : ''}${state.rules.debug ? ' · Debug Mode' : ''}${state.map ? ` · Map "${escH(state.map.name)}"` : ''}. New game: ${players.map((p) => who(p.color)).join(', ')}. A roll-off after the mulligans sets the turn order. `
         + (mode === 'classic'
-          ? 'Everyone starts with 3 cards (one mulligan) and 2 coins; 2 chests on the board; the Card Exchange opens every 10 rounds.'
+          ? `Everyone starts with 3 cards (one mulligan) and 2 coins; ${state.chests.length} chests on the board; the Card Exchange opens every 10 rounds.`
           : `Everyone starts with 3 cards (one mulligan) + 2 basic cards, ${E.HP_START} HP and 2 coins; 2 chests and 2 basic-card depots on the board.`)
         + (hidden ? ' Cards from the start, chests, finishing and rewards are hidden from others (🔒); all other gained cards are public (👁).' : ''), 'sys');
       players.filter((p) => p.type === 'llm').forEach((p) => log(`🤖 ${who(p.color)} is played by a Real AI: ${escH(llmLine(p))}`, 'sys'));
     } else {
-    log(`${mode === 'classic' ? '经典飞行棋' : 'FAF 模式'}${hidden ? ' · 卡片隐藏' : ''}${twoLaps ? ' · 4号机跑两圈' : ''}${state.rules.traits ? ' · 特性卡' : ''}${state.rules.ban ? ' · 卡片随机 Ban' : ''}${state.rules.debug ? ' · 调试模式' : ''}。新对局：${players.map((p) => who(p.color)).join('、')}。换完牌后拼点决定回合顺序。`
+    log(`${mode === 'classic' ? '经典飞行棋' : 'FAF 模式'}${hidden ? ' · 卡片隐藏' : ''}${twoLaps ? ' · 4号机跑两圈' : ''}${state.rules.traits ? ' · 特性卡' : ''}${state.rules.ban ? ' · 卡片随机 Ban' : ''}${state.rules.debug ? ' · 调试模式' : ''}${state.map ? ` · 地图「${escH(state.map.name)}」` : ''}。新对局：${players.map((p) => who(p.color)).join('、')}。换完牌后拼点决定回合顺序。`
       + (mode === 'classic'
-        ? '每人 3 张卡（可以换）、2 金币；场上 2 个宝箱；每 10 轮开一次卡片交易所。'
-        : `每人 3 张卡（可以换）+ 2 张基础卡，血量 ${E.HP_START}、2 金币；场上 2 个宝箱、2 个基础卡补给点。`)
+        ? `每人 3 张卡（可以换）、2 金币；场上 ${state.chests.length} 个宝箱；每 10 轮开一次卡片交易所。`
+        : `每人 3 张卡（可以换）+ 2 张基础卡，血量 ${E.HP_START}、2 金币；场上 ${state.chests.length} 个宝箱、2 个基础卡补给点。`)
       + (hidden ? '开局、宝箱、到达终点、补偿得到的卡别人看不见（🔒），其余得到的卡公开（👁）。' : ''), 'sys');
     players.filter((p) => p.type === 'llm').forEach((p) => log(`🤖 ${who(p.color)} 由真AI 控制：${escH(llmLine(p))}`, 'sys'));
     }
@@ -3354,7 +3364,7 @@
   // ---------- 游戏界面以外的窗口（规则、卡片、主菜单、上报问题……）开着时，游戏里的弹窗先不出来，关掉后再显示 ----------
   // 游戏照常进行：出牌展示、获得卡片、提示条直接跳过；要你回答的提问和结算窗口先藏着，窗口关了再弹出来
   function covered() {
-    return ['modal-rules', 'modal-cards', 'modal-menu', 'modal-rooms', 'modal-setup', 'modal-llm', 'modal-report', 'modal-confirm']
+    return ['modal-rules', 'modal-cards', 'modal-menu', 'modal-rooms', 'modal-setup', 'modal-llm', 'modal-maps', 'modal-report', 'modal-confirm']
       .some((id) => { const m = document.getElementById(id); return m && !m.hidden; });
   }
   let askHeld = false, winHeld = false;
@@ -3381,7 +3391,7 @@
   }
   {
     const obs = new MutationObserver(syncCover);
-    ['modal-rules', 'modal-cards', 'modal-menu', 'modal-rooms', 'modal-setup', 'modal-llm', 'modal-report', 'modal-confirm']
+    ['modal-rules', 'modal-cards', 'modal-menu', 'modal-rooms', 'modal-setup', 'modal-llm', 'modal-maps', 'modal-report', 'modal-confirm']
       .forEach((id) => { const m = document.getElementById(id); if (m) obs.observe(m, { attributes: true, attributeFilter: ['hidden'] }); });
   }
 
@@ -3489,6 +3499,73 @@
   }
   const refreshModelSelects = () => document.querySelectorAll('#setup-rows .setup-row').forEach((row, k) => fillModelSelect(row, E.ORDER[k]));
 
+  // ---- 地图：准备阶段的预览、切换、导入 ----
+  const Maps = window.FXQ.Maps;
+  let setupField = null;     // 这一局棋盘上已经摆好的宝箱、商店等，开局时原样用
+  /** 换了地图、模式，或上一局开始以后，重新摆一次；否则一直是同一份 */
+  function ensureField() {
+    const mode = setup.mode === 'faf' ? 'faf' : 'classic', id = setup.map ? setup.map.id : '';
+    if (!setupField || setupField.map !== id || setupField.mode !== mode) setupField = E.rollField(setup.map, mode);
+    return setupField;
+  }
+  const mapName = (m) => (m ? m.name : L('经典地图', 'Classic map'));
+  /** 模拟结果的标签：只看 4 人局 */
+  function fairTag(m) {
+    if (!m) return '';
+    const f = m.fair && m.fair[4], v = f ? Maps.verdict(f.rates, f.games, 4) : 'few';
+    return v === 'fair' ? `<span class="map-tag ok">${L('模拟结果：公平', 'Simulated: fair')}</span>` : v === 'unfair' ? `<span class="map-tag bad">${L('模拟结果：不平衡', 'Simulated: unbalanced')}</span>` : `<span class="map-tag">${L('没有充分模拟过', 'Not fully simulated')}</span>`;
+  }
+  const mapFacts = (m) => { const c = E.compileMap(m); return L(`外圈 ${c.ring} 格 · 到终点 ${c.entry + 6} 步`, `${c.ring}-cell ring · ${c.entry + 6} steps to finish`); };
+  function renderSetupMap() {
+    const guest = role === 'guest';
+    const S = guest ? (guestSetup || {}) : setup;
+    const map = S.map || null, f = guest ? S.field : ensureField();
+    const btn = $('setup-map');
+    btn.innerHTML = B.svg(map, { field: f || null, attrs: 'aria-hidden="true"' })
+      + `<span class="map-cap"><b>${escH(mapName(map))}</b><small>${mapFacts(map)}</small>${fairTag(map)}${guest ? '' : `<em>${L('点击换地图', 'Tap to change')}</em>`}</span>`;
+    btn.disabled = guest;
+    btn.setAttribute('aria-label', L(`地图：${mapName(map)}`, `Map: ${mapName(map)}`));
+    $('setup-map-key').textContent = f ? L(`🎁 宝箱 ${f.chests.length}　🛒 商店 ${f.shops.length}　🃏 抽卡格 ${E.compileMap(map).cards.length}　🏯 开放的据点 ${f.forts.length}${f.supplies.length ? `　📦 补给点 ${f.supplies.length}` : ''}`,
+      `🎁 ${f.chests.length} chests · 🛒 ${f.shops.length} shops · 🃏 ${E.compileMap(map).cards.length} supply cells · 🏯 ${f.forts.length} open strongholds${f.supplies.length ? ` · 📦 ${f.supplies.length} depots` : ''}`) : '';
+  }
+  function pickMap(m) {
+    setup.map = m;
+    renderSetupMap();
+    sendLobby();
+  }
+  function renderMapList() {
+    const box = $('map-list'), cur = setup.map ? setup.map.id : '';
+    box.innerHTML = '';
+    [null, ...Maps.list()].forEach((m) => {
+      const id = m ? m.id : '';
+      const d = document.createElement('div');
+      d.className = 'map-item' + (id === cur ? ' on' : '');
+      d.innerHTML = `<button type="button" class="map-pick" aria-pressed="${id === cur}">${B.svg(m, { attrs: 'aria-hidden="true"' })}<b>${escH(mapName(m))}</b><small>${mapFacts(m)}</small>${fairTag(m)}</button>${m ? `<button type="button" class="ghost map-del">${L('删除', 'Delete')}</button>` : ''}`;
+      d.querySelector('.map-pick').onclick = () => { pickMap(m); closeModal('modal-maps'); };
+      if (m) d.querySelector('.map-del').onclick = async () => {
+        if (!await confirmBox(L(`删除地图“${m.name}”？`, `Delete the map "${m.name}"?`), L('只从这个浏览器里删掉，地图文件还在就能再导入。', 'It is only removed from this browser; you can import the file again.'), L('删除', 'Delete'), L('取消', 'Cancel'))) return;
+        Maps.remove(m.id);
+        if (setup.map && setup.map.id === m.id) pickMap(null);
+        renderMapList();
+      };
+      box.appendChild(d);
+    });
+  }
+  $('setup-map').onclick = () => { if (role === 'guest') return; $('map-error').textContent = ''; renderMapList(); openModal('modal-maps'); };
+  $('map-import').onclick = () => $('map-file').click();
+  $('map-file').onchange = async () => {
+    const files = [...$('map-file').files], bad = [];
+    $('map-file').value = '';
+    let last = null;
+    for (const f of files) {
+      try { if (f.size > 200000) throw { zh: '文件太大，不是地图文件。', en: 'The file is too big to be a map.' }; last = Maps.add(Maps.parse(await f.text())); }
+      catch (e) { bad.push(`${f.name}${L('：', ': ')}${e.zh ? L(e.zh, e.en) : L('这个浏览器存不下地图。', 'This browser can\'t store the map.')}`); }
+    }
+    $('map-error').textContent = bad.join(' ');
+    if (last) { pickMap(last); toast(L(`已导入地图「${last.name}」`, `Imported "${last.name}"`)); }
+    renderMapList();
+  };
+
   function openSetup() {
     const guest = role === 'guest';
     const lan = playMode === 'lan';
@@ -3576,6 +3653,7 @@
     $('opt-debug-note').textContent = hot ? L('热座模式不能用', 'Not available in hot seat')
       : L('在对局记录上面的输入框里输斜杠命令：回溯、加效果、给卡、弃牌、传送', 'Type slash commands in the box above the game log: go back, add effects, give or discard cards, teleport') + (lan ? L('。只有房主能用命令', '. Only the host can use commands') : '');
     rulesSummary();
+    renderSetupMap();
     $('opt-speed').disabled = guest;
     $('btn-llm').hidden = guest;
     $('setup-start').hidden = guest;
@@ -3664,6 +3742,7 @@
     if (role !== 'host' || inGame) return;
     NET.send('all', {
       t: 'lobby', mode: setup.mode, hidden: setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits, ban: setup.ban, sketch: setup.sketch, debug: setup.debug, speed: setup.speed, seats: { ...setup.seats }, assign: { ...assign },
+      map: setup.map, field: ensureField(),
       levels: { ...setup.levels },
       models: Object.fromEntries(E.ORDER.map((c) => [c, setup.seats[c] === 'llm' ? LLM.shortName(setup.llmModel[c]) : ''])),
     });
@@ -3881,6 +3960,7 @@
       document.querySelectorAll('#opt-mode button').forEach((x) => x.classList.toggle('on', x === b));
       traitOption(setup, false);
       rulesSummary();
+      renderSetupMap();
       sendLobby();
     };
   });
@@ -4207,6 +4287,8 @@
     if (role !== 'guest') return;
     switch (m.t) {
       case 'lobby':
+        // 房主的地图也按地图文件的规矩查一遍，不合规就当经典地图画
+        try { m.map = m.map ? Maps.parse({ format: 'faf-map', v: 1, ...m.map }) : null; } catch (e) { m.map = null; m.field = null; }
         guestSetup = m;
         if (!inGame && !$('modal-setup').hidden) openSetup();
         break;
@@ -4425,6 +4507,7 @@
       openSetup();
       document.querySelectorAll('#setup-rows .setup-row input').forEach((i, k) => { i.value = rows[k]; });
     }
+    if (!$('modal-maps').hidden) renderMapList();
     if (!llmPick) $('llm-picked').textContent = L('（未选）', '(none)');
     if (!$('modal-llm').hidden) { renderLLMModels(); renderLLMList(); }
   }

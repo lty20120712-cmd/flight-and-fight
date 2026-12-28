@@ -496,6 +496,7 @@
   }
 
   function decide(state,method,level,arg,limitMs = levels[level]?.ms) {
+    E.useMap(state.map);   // 后台线程里先切到这局的地图
     const cfg = levels[level];
     if (!cfg) return A[method](state,arg);
     const c = E.currentColor(state);

@@ -15,6 +15,10 @@
  *  150 ..152  外圈相对第 50..52 格：已经过了本色入口（错过跑道、被传送、倒着走），顺时针再绕一圈
  *  200 + 10k + j  第 k 种颜色（ORDER）的跑道 L(j+1)：“入乡随俗”拐进了别家跑道
  * 错过跑道的飞机（“借过一下”从入口格跳走）回到进度 1，再绕一圈。
+ *
+ * 以上数字是经典地图的。自制地图（地图编辑器导出的）外圈格数、入口、虚线、抽卡格都可以不同：
+ * 对局状态里带着 s.map，useMap() 把下面这些量换成那张地图的；没有 s.map 就是经典地图。
+ * start / resolve / createGame 等入口会自己切换；直接用 ringNumber 这类不带状态的函数前，先保证切到了对的地图。
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -22,23 +26,22 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const RING = 52;        // 外圈格数
+  let RING = 52;          // 外圈格数（随地图）
   const HANGAR = -1;
   const TAKEOFF = 0;
-  const ENTRY = 49;       // 本色跑道入口（外圈上）
-  const LANE_START = 50;  // 跑道 L1
+  let ENTRY = 49;         // 本色跑道入口（外圈上，随地图；四色相同）
+  let LANE_START = 50;    // 跑道 L1
   /** 版本号：主版本.卡片批次.小改动（第二位要先和用户确认，最后一位小改动自己加） */
-  const VERSION = '1.0.2';
-  const FINISH = 55;      // 终点格
+  const VERSION = '1.1-pre1';
+  let FINISH = 55;        // 终点格
   const LAP = 100;        // 150..152：外圈相对第 50..52 格
   const FOREIGN = 200;    // 别家跑道
   const JUMP = 4;         // 同色跳格距离
-  const FLY_FROM = 17;    // 虚线起点（进度）
-  const FLY_TO = 29;      // 虚线终点（进度）
+  let FLY = { red: [17, 29], blue: [17, 29], yellow: [17, 29], green: [17, 29] };   // 各色虚线的起点、终点（进度，随地图）
   const PLANES = 4;
   const HAND_MAX = 8;
   const START_HAND = 3;
-  const CARD_CELLS = [10, 23, 36, 49];   // 停在这里抽 2 选 1
+  let CARD_CELLS = [10, 23, 36, 49];   // 停在这里抽 2 选 1
   const CHEST_EVERY = 10;                // 每 10 轮生成一个宝箱
   const SHOP_CELLS = 3;                  // 开局随机 3 个外圈格做卡片商店格：停上去 6 选 1
   const FORTS_OPEN = 2;                  // L3 据点格：每轮 4 个里随机开放 2 个，停上去得 1 张卡
@@ -698,14 +701,55 @@
   const oppositeLane = (lane) => ORDER[(ORDER.indexOf(lane) + 2) % 4];
   const isInFlight = (p) => p >= TAKEOFF && p !== FINISH;
   /** 落点是否为“普通同色格”（入口格不触发跳格） */
-  const isOwnColorJumpCell = (p) => { const r = relOf(p); return r !== null && r < ENTRY && (r - 1) % JUMP === 0; };
+  const isOwnColorJumpCell = (p) => { const r = relOf(p); return r !== null && r + JUMP <= ENTRY && (r - 1) % JUMP === 0; };   // 再跳就越过自家入口的那格不跳
   /** 各色跑道入口格、虚线起止格（外圈编号） */
   const entryCell = (c) => ringNumber(c, ENTRY);
-  const FLY_LINES = ORDER.map((c) => ({ color: c, from: ringNumber(c, FLY_FROM), to: ringNumber(c, FLY_TO) }));
+  let FLY_LINES = [];
+  let CROSS = {};      // 颜色 -> 它的虚线从哪些格子上飞过：{ lane, j } 跑道格，或 { n } 外圈格
+
+  // ---------------- 地图 ----------------
+  /** 把地图数据换算成引擎用的量；map 为空就是经典地图 */
+  function compileMap(map) {
+    if (!map) {
+      const first = { red: 1, blue: 14, yellow: 27, green: 40 }, fly = {}, cross = {};
+      ORDER.forEach((c, k) => { fly[c] = [17, 29]; cross[c] = [{ lane: ORDER[(k + 2) % 4], j: 2 }]; });
+      return { id: '', ring: 52, entry: 49, first, fly, cross, cards: [10, 23, 36, 49], fixed: [], shops: SHOP_CELLS, chests: 2 };
+    }
+    const ring = map.ring.length, fly = {};
+    ORDER.forEach((c) => { fly[c] = map.fly[c].map((n) => ((n - map.first[c] + ring) % ring) + 1); });
+    return { id: map.id, ring, entry: ring - map.gap, first: map.first, fly, cross: map.cross, cards: map.cards, fixed: map.shops, shops: map.count.shops, chests: map.count.chests };
+  }
+  let MAP = null;      // 现在用的地图（compileMap 的结果）
+  /** 切换地图：传地图数据，或 null（经典地图） */
+  function useMap(map) {
+    if (!MAP || MAP.id !== (map ? map.id : '')) applyMap(compileMap(map));
+    return MAP;
+  }
+  function applyMap(m) {
+    MAP = m;
+    RING = MAP.ring; ENTRY = MAP.entry; LANE_START = ENTRY + 1; FINISH = ENTRY + 6;
+    FLY = MAP.fly; CROSS = MAP.cross; CARD_CELLS = MAP.cards;
+    ORDER.forEach((c) => { COLORS[c].first = MAP.first[c]; });
+    FLY_LINES = ORDER.map((c) => ({ color: c, from: ringNumber(c, FLY[c][0]), to: ringNumber(c, FLY[c][1]) }));
+  }
+  useMap(null);
+  /** 卡片、规则文字里写的是经典地图的格子编号，用自制地图时换成这张地图的 */
+  const mapText = (t) => (!MAP.id || !t ? t : String(t).replace(/10\/23\/36\/49/g, CARD_CELLS.length ? CARD_CELLS.join('/') : '—').replace(/1([~–])52/g, `1$1${RING}`));
+  /** 不会跳格的格子：抽卡格、各色跑道入口格 */
+  const noJump = (n) => CARD_CELLS.includes(n) || ORDER.some((c) => entryCell(c) === n);
+  /** 自制地图里有人走不到的格子（自家入口和第一格之间） */
+  const inGap = (n) => ORDER.some((c) => relFromCell(c, n) > ENTRY);
   /** 走完剩下多少步到终点（只算跑道里正向走的） */
   const toFinish = (color, p) => { const ln = laneOf(color, p); return ln && ln.j < 5 ? 5 - ln.j : null; };
 
-  function clone(state) { return JSON.parse(JSON.stringify(state)); }
+  /** 地图数据整局不变，副本共用同一份 */
+  function clone(state) {
+    if (!state.map) return JSON.parse(JSON.stringify(state));
+    const { map, ...rest } = state;
+    const s = JSON.parse(JSON.stringify(rest));
+    s.map = map;
+    return s;
+  }
   const currentColor = (state) => state.players[state.turn].color;
   const playerIndex = (s, color) => s.players.findIndex((p) => p.color === color);
   /** 已经全部到达终点、排好名次的玩家：不再有回合，也不参与用卡 */
@@ -798,10 +842,11 @@
   /** 卡片商店格：开局随机放 SHOP_CELLS 个，避开 10/23/36/49、虚线起点、跑道入口、各色起飞后第一格，整局不变 */
   function spawnShops(s) {
     const bad = new Set([...CARD_CELLS, ...FLY_LINES.map((l) => l.from), ...ORDER.map(entryCell), ...ORDER.map((c) => COLORS[c].first)]);
+    MAP.fixed.forEach((n) => bad.add(n));   // 固定商店格另外算，不占随机的个数
     const free = [];
-    for (let n = 1; n <= RING; n++) if (!bad.has(n)) free.push(n);
-    s.shops = [];
-    for (let k = 0; k < SHOP_CELLS && free.length; k++) s.shops.push(free.splice(Math.floor(rand(s) * free.length), 1)[0]);
+    for (let n = 1; n <= RING; n++) if (!bad.has(n) && !(MAP.id && inGap(n))) free.push(n);
+    s.shops = MAP.fixed.slice();
+    for (let k = 0; k < MAP.shops && free.length; k++) s.shops.push(free.splice(Math.floor(rand(s) * free.length), 1)[0]);
     s.shops.sort((a, b) => a - b);
   }
   /** 据点格：每轮开始时从 4 条跑道的 L3 里随机开放 FORTS_OPEN 个 */
@@ -811,6 +856,21 @@
     for (let k = 0; k < FORTS_OPEN; k++) s.forts.push(all.splice(Math.floor(rand(s) * all.length), 1)[0]);
     s.forts.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
     if (out) out.push({ type: 'forts', open: s.forts.slice(), round: s.round });
+  }
+
+  /** 开局时棋盘上的东西：商店格、开放的据点、宝箱、基础卡补给点 */
+  function layField(s) {
+    spawnShops(s); rollForts(s);
+    for (let k = 0; k < MAP.chests; k++) spawnChest(s);
+    if (s.rules.hp) { spawnSupply(s); spawnSupply(s); }
+  }
+  /** 准备阶段先摆好这一局的棋盘，开局时原样传给 createGame 的 field */
+  function rollField(map, mode, seed = Math.floor(Math.random() * 4294967296)) {
+    const was = MAP;
+    const s = { rng: seed >>> 0, rules: { hp: mode !== 'classic' }, chests: [], fakes: [], supplies: [], shops: [], forts: [], round: 1 };
+    applyMap(compileMap(map));
+    try { layField(s); } finally { applyMap(was); }
+    return { map: map ? map.id : '', mode: mode === 'classic' ? 'classic' : 'faf', shops: s.shops, forts: s.forts, chests: s.chests, supplies: s.supplies };
   }
 
   const newTurnInfo = () => ({
@@ -835,8 +895,10 @@
    *          firstColor?: string, cards?: boolean, seed?: number, mode?: 'faf'|'classic', hidden?: boolean}} cfg
    * mode：'faf'（默认，有血量系统）或 'classic'（经典飞行棋：没有血量，不用编号带字母的卡，商店免费领卡）
    * hidden：卡片隐藏规则
+   * map：自制地图（不传就是经典地图）；field：rollField 事先摆好的宝箱、商店等
    */
   function createGame(cfg) {
+    useMap(cfg.map || null);
     const players = ORDER
       .map((c) => cfg.players.find((p) => p.color === c))
       .filter(Boolean)
@@ -887,12 +949,13 @@
       mulligan: [], ti: newTurnInfo(),
       rollStart: !cfg.firstColor,   // 没指定先手：换完牌后拼点决定整局的回合顺序
     };
+    if (cfg.map) s.map = cfg.map;
     if (s.rules.cards) {
       if (s.rules.ban) rollBans(s);
       if (s.rules.traits) s.traitOffer = drawTraits(s);
-      spawnShops(s); rollForts(s);
-      spawnChest(s); spawnChest(s);
-      if (s.rules.hp) { spawnSupply(s); spawnSupply(s); }
+      const fd = cfg.field;
+      if (fd && fd.map === MAP.id && fd.mode === mode) ['shops', 'forts', 'chests', 'supplies'].forEach((k) => { s[k] = fd[k].slice(); });
+      else layField(s);
       // 开局预览页（Ban 的卡、翻倍的卡、本局特性）：真人都点了确认才抽卡
       s.preview = cfg.preview && (s.rules.ban || s.rules.traits) ? players.filter((p) => p.type === 'human').map((p) => p.color) : [];
       if (s.preview.length) s.phase = 'preview';
@@ -2468,20 +2531,22 @@
   }
   const isFCell = (color, p) => p === FINISH || atFCell(color, p);
 
-  /** 虚线 lineColor 穿过的别家跑道（红线穿黄方、蓝线穿绿方、黄线穿红方、绿线穿蓝方） */
+  /** 经典地图里虚线 lineColor 穿过的别家跑道（红线穿黄方、蓝线穿绿方、黄线穿红方、绿线穿蓝方） */
   const crossedLane = (lineColor) => ORDER[(ORDER.indexOf(lineColor) + 2) % 4];
-  /** 沿 lineColor 色虚线飞过别家跑道的 L3：撞掉上面别的颜色的飞机（隐形的除外） */
+  /** 沿 lineColor 色虚线飞过的格子（经典地图是对面跑道的 L3，自制地图可能有外圈格）：撞掉上面别的颜色的飞机（隐形的除外） */
   function* crossL3(s, out, color, lineColor) {
-    const lane = crossedLane(lineColor);
-    const victims = [];
-    s.players.forEach(({ color: oc }) => {
-      if (oc === color) return;
-      s.planes[oc].forEach((q, j) => {
-        const l = laneOf(oc, q);
-        if (l && l.lane === lane && l.j === 2 && !isHidden(s, oc, j)) victims.push({ color: oc, plane: j });
+    for (const x of CROSS[lineColor]) {
+      const victims = [];
+      s.players.forEach(({ color: oc }) => {
+        if (oc === color) return;
+        s.planes[oc].forEach((q, j) => {
+          const l = laneOf(oc, q);
+          const on = x.n ? isOnRing(q) && ringNumber(oc, q) === x.n : l && l.lane === x.lane && l.j === x.j;
+          if (on && !isHidden(s, oc, j)) victims.push({ color: oc, plane: j });
+        });
       });
-    });
-    if (victims.length) yield* hit(s, out, color, victims, false, null, { lane, l3: true });
+      if (victims.length) yield* hit(s, out, color, victims, false, x.n || null, x.n ? { line: true } : { lane: x.lane, l3: true, j: x.j });
+    }
   }
   /** 所向披靡：飞机走到的格子上别的颜色的飞机都被撞（终点格不算） */
   function* trample(s, out, color, i, pos) {
@@ -2497,6 +2562,7 @@
   function jumpTarget(r, dir) {
     if (dir > 0) {
       let t = r + (JUMP - ((r - 1) % JUMP)), lapped = false;
+      if (r < ENTRY && t > ENTRY) t = ENTRY;              // 自制地图：不会跳过自家入口，停在入口格
       if (t > RING) { lapped = r <= ENTRY; t -= RING; }   // 从入口格跳走，错过跑道，再绕一圈
       return { to: encRel(t), lapped };
     }
@@ -2620,10 +2686,10 @@
       const r = relOf(pos);
       if (r === null) return;
       let kind = null, to = null, lapped = false;
-      if (canFly && r === (dir > 0 ? FLY_FROM : FLY_TO)) {
+      if (canFly && r === FLY[color][dir > 0 ? 0 : 1]) {
         // 图 2 / 图 3：落在本色虚线起点 → 沿虚线飞
-        canFly = false; kind = 'fly'; to = dir > 0 ? FLY_TO : FLY_FROM;
-      } else if (canJump && !CARD_CELLS.includes(ringNumber(color, pos)) && (isOwnColorJumpCell(pos) || (yield* effectActive(s, out, findEffect(s, 'detour', color))))) {
+        canFly = false; kind = 'fly'; to = FLY[color][dir > 0 ? 1 : 0];
+      } else if (canJump && !noJump(ringNumber(color, pos)) && (isOwnColorJumpCell(pos) || (yield* effectActive(s, out, findEffect(s, 'detour', color))))) {
         // 图 1：落在同色格跳到下一个本色格（“借过一下”：任何格都跳）。各色跑道入口格（也就是抽卡格）永远不跳格
         canJump = false; kind = 'jump';
         ({ to, lapped } = jumpTarget(r, dir));
@@ -2727,8 +2793,8 @@
       const r = relOf(e.pos);
       if (r === null) return;
       let kind, to;
-      if (canFly && r === (dir > 0 ? FLY_FROM : FLY_TO)) { canFly = false; kind = 'fly'; to = dir > 0 ? FLY_TO : FLY_FROM; }
-      else if (canJump && isOwnColorJumpCell(e.pos)) { canJump = false; kind = 'jump'; to = jumpTarget(r, dir).to; }
+      if (canFly && r === FLY[color][dir > 0 ? 0 : 1]) { canFly = false; kind = 'fly'; to = FLY[color][dir > 0 ? 1 : 0]; }
+      else if (canJump && isOwnColorJumpCell(e.pos) && !noJump(ringNumber(color, e.pos))) { canJump = false; kind = 'jump'; to = jumpTarget(r, dir).to; }
       else return;
       out.push({ type: 'ghostJump', kind, color, plane: i, uid: e.uid, from: e.pos, to });
       e.pos = to; e.prev = null;
@@ -4150,10 +4216,11 @@
   }
 
   function start(state, action) {
+    useMap(state.map);
     const s = clone(state);
     const out = [];
     const g = dispatch(s, out, action);
-    return { state: s, take: () => out.splice(0), step: (ans) => g.next(ans) };
+    return { state: s, take: () => out.splice(0), step: (ans) => { useMap(s.map); return g.next(ans); } };
   }
 
   /** 一次跑完一个行动；answer(ask, state) 回答提问，默认都不用卡、选第一个 */
@@ -4169,20 +4236,28 @@
     return { state: job.state, events };
   }
 
+  /** 第一个参数是对局状态的函数：先切到这局的地图 */
+  const synced = (fn) => (state, ...rest) => { useMap(state.map); return fn(state, ...rest); };
   const applyRoll = (state, value, answer) => resolve(state, { type: 'roll', value }, answer);
   const applyMove = (state, plane, answer) => resolve(state, { type: 'move', plane }, answer);
 
   return {
-    VERSION, RING, HANGAR, TAKEOFF, ENTRY, LANE_START, FINISH, JUMP, FLY_FROM, FLY_TO, PLANES, LAP, FOREIGN,
-    HAND_MAX, CARD_CELLS, LAP_PLANE, LAPS, lapRule, lapsLeft, SHOP_CELLS, FORTS_OPEN, CRASH_POWER, L3, ORDER, COLORS, CARDS, CARD_IDS, FLY_LINES, TRAPS,
+    // 随地图变化的量：每次读都是现在这张地图的
+    get RING() { return RING; }, get ENTRY() { return ENTRY; }, get LANE_START() { return LANE_START; }, get FINISH() { return FINISH; },
+    get CARD_CELLS() { return CARD_CELLS; }, get FLY_LINES() { return FLY_LINES; }, get CROSS() { return CROSS; }, get mapId() { return MAP.id; },
+    get FLY_FROM() { return FLY.red[0]; }, get FLY_TO() { return FLY.red[1]; }, flyOf: (c) => FLY[c],
+    compileMap, useMap, rollField, mapText, inGap,
+    VERSION, HANGAR, TAKEOFF, JUMP, PLANES, LAP, FOREIGN,
+    HAND_MAX, LAP_PLANE, LAPS, lapRule, lapsLeft, SHOP_CELLS, FORTS_OPEN, CRASH_POWER, L3, ORDER, COLORS, CARDS, CARD_IDS, TRAPS,
     isLasting, ringColor, ringNumber, relOf, encRel, relFromCell, laneOf, lanePos, entryCell, toFinish,
     isOnRing, isInFlight, isOwnColorJumpCell, isOut, isDead, activeColors,
     isBasic, BASIC_IDS, SAVE_CARDS, ATTACKS, HP_START, HP_CAP, HP_PER_FINISH, DEF_PER_PLANE, SHOP_EVERY, SHOP_COST, SUPPLY_EVERY, FOREVER,
     GONE, START_COINS, PITY_COINS, COINS_EVERY, STORE_SIZE, SELL_PRICE, promoPrice, DISCOUNTS, discounted, DOLE_MAX, DOLE_COINS, lossOf, ROB_LIMIT, VALUES, valueOf, slumped, hubOn, closedF, fCell, atFCell, oppositeLane, tradeOptions,
     defense, attackValue, saveOptions, isLettered, SECRET_SRC, secretFlags, visibleHand,
     asleep, isHidden, hasFx, fxOn, canUseCards, canReact, dirOf, rollChoice, diceFx, trapAt, crossedLane, DICE_FX,
-    clone, createGame, currentColor, legalMoves, canPlayCards, cardOptions, impact,
+    clone, createGame, currentColor, impact,
+    legalMoves: synced(legalMoves), canPlayCards: synced(canPlayCards), cardOptions: synced(cardOptions),
     TRAITS, TRAIT_IDS, TRAIT_SHOW, SURPRISE_EVERY, SAFE_EVERY, PATIENT_ROUND, FINANCE_AT, BAN_N, DOUBLE_N, BOATS_PLANE, WIND_MAX, traitOf, hasTrait, handMax, pieWait, takeoffRoll, dieRange, dieValues, boatsPlane, boardItems, windMax,
-    start, resolve, applyRoll, applyMove, debugCmd, DBG_FX, colorOf: (t) => DBG_COLORS[String(t || '').toLowerCase()] || null,
+    start, resolve, applyRoll, applyMove, debugCmd: synced(debugCmd), DBG_FX, colorOf: (t) => DBG_COLORS[String(t || '').toLowerCase()] || null,
   };
 });

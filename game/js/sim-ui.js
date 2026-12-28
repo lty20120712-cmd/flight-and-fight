@@ -1,7 +1,7 @@
 /* 模拟对弈页的界面：设置、后台多线程运行、统计展示、导出。对局和统计在 sim.js。 */
 (function () {
   'use strict';
-  const { Engine: E, Strategy: S, Sim, I18N } = window.FXQ;
+  const { Engine: E, Strategy: S, Sim, I18N, Board: B, Maps } = window.FXQ;
   const L = I18N.L, $ = (id) => document.getElementById(id);
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const CORES = navigator.hardwareConcurrency || 4;
@@ -34,6 +34,13 @@
     rules: { hidden: true, twoLaps: true, traits: true, ban: true },
     rotate: true, styles: true, games: 200, seed: '', threads: Math.max(1, Math.min(16, CORES - 2)),
   };
+  // 可以选的地图；网址里的 ?map= 是进来时选好的那张
+  let maps = Maps.list();
+  cfg.map = new URLSearchParams(location.search).get('map') || '';
+  const mapOf = (id) => maps.find((m) => m.id === id) || null;
+  if (!mapOf(cfg.map)) cfg.map = '';
+  if (cfg.map) cfg.games = 1000;   // 测地图平衡至少要这么多局
+  const mapName = (m) => (m ? esc(m.name) : L('经典地图', 'Classic map'));
   let job = null;       // 正在跑的：{plan, next, games, errors, workers, t0}
   let result = null;    // 跑完的：{setup, games, errors, seconds, stopped, stats}
   let fatal = '';       // 后台线程起不来等
@@ -49,6 +56,7 @@
     const off = job ? ' disabled' : '';
     const same = new Set(cfg.levels.slice(0, cfg.players)).size === 1;
     $('sim-setup').innerHTML = `
+      <fieldset${off}><legend>${L('地图', 'Map')}</legend><select data-map class="sim-map" aria-label="${L('地图', 'Map')}"><option value="">${L('经典地图', 'Classic map')}</option>${maps.map((m) => `<option value="${m.id}"${m.id === cfg.map ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select>${B.svg(mapOf(cfg.map), { attrs: 'class="sim-map-pic" aria-hidden="true"' })}</fieldset>
       <fieldset${off}><legend>${L('人数', 'Players')}</legend>${seg('players', [2, 3, 4].map((n) => [n, L(`${n} 人`, n)]))}</fieldset>
       <fieldset${off}><legend>${L('模式', 'Mode')}</legend>${seg('mode', [['classic', L('经典飞行棋', 'Classic')], ['faf', L('FAF 模式', 'FAF mode')]])}</fieldset>
       <fieldset${off}><legend>${L('难度', 'Difficulty')}</legend>
@@ -81,7 +89,8 @@
   });
   $('sim-setup').addEventListener('change', (ev) => {
     const t = ev.target;
-    if (t.dataset.seat) { cfg.levels[t.dataset.seat] = t.value; renderSetup(); }
+    if ('map' in t.dataset) { cfg.map = t.value; renderSetup(); }
+    else if (t.dataset.seat) { cfg.levels[t.dataset.seat] = t.value; renderSetup(); }
     else if ('all' in t.dataset && t.value) { cfg.levels.fill(t.value); renderSetup(); }
     else if (t.dataset.check) { if (t.dataset.check in cfg.rules) cfg.rules[t.dataset.check] = t.checked; else cfg[t.dataset.check] = t.checked; }
   });
@@ -99,7 +108,7 @@
     $('sim-error').textContent = bad;
     if (bad) return;
     const setup = {
-      version: E.VERSION, players: cfg.players, mode: cfg.mode, rules: { ...cfg.rules, traits: cfg.rules.traits && cfg.mode !== 'faf' }, levels: cfg.levels.slice(0, cfg.players),
+      version: E.VERSION, map: mapOf(cfg.map), players: cfg.players, mode: cfg.mode, rules: { ...cfg.rules, traits: cfg.rules.traits && cfg.mode !== 'faf' }, levels: cfg.levels.slice(0, cfg.players),
       rotate: cfg.rotate, styles: cfg.styles, games: Number(cfg.games),
       seed: cfg.seed === '' ? Math.floor(Math.random() * 1e9) : Number(cfg.seed),
     };
@@ -127,9 +136,31 @@
     me.games.sort((a, b) => a.no - b.no);
     if (me.games.length || me.errors.length) {
       result = { setup: me.setup, games: me.games, errors: me.errors, stopped, seconds: (performance.now() - me.t0) / 1000, stats: Sim.summarize(me.games) };
+      if (me.games.length) keepFair();
     }
     renderSetup(); renderOut();
     if (window.innerWidth <= 900) $('sim-out').scrollIntoView({ behavior: 'smooth' });
+  }
+  /** 各色难度相同（或轮换过座位）时，结果能说明地图公不公平；记到地图上 */
+  const fairUsable = (s) => new Set(s.levels).size === 1 || s.rotate;
+  const colorRates = () => Object.fromEntries(result.stats.color.map((o) => [o.key, o.rate]));
+  function keepFair() {
+    const { setup, stats: st } = result;
+    if (!setup.map || !fairUsable(setup)) return;
+    const m = mapOf(setup.map.id), old = m && m.fair && m.fair[st.players];
+    if (!m || (old && old.games > st.games)) return;   // 局数更多的结果更可靠，不用小的盖掉
+    m.fair = { ...m.fair, [st.players]: { games: st.games, mode: setup.mode, rates: colorRates() } };
+    try { if (window.fafSaveFair) window.fafSaveFair(m); else Maps.add(m); } catch (e) { console.error(e); }
+  }
+  /** 地图公不公平的结论 */
+  function fairPanel() {
+    const { setup, stats: st } = result;
+    if (!fairUsable(setup)) return panel(L('地图公平性', 'Map balance'), '', `<p class="muted" style="margin:0">${L('各颜色难度不同又没有轮换座位，看不出地图公不公平。', 'Colors played at different difficulties without rotating, so this says nothing about the map.')}</p>`);
+    const v = Maps.verdict(colorRates(), st.games, st.players), lo = pct(st.base * Maps.FAIR.lo), hi = pct(st.base * Maps.FAIR.hi);
+    const off = st.color.filter((o) => o.rate < st.base * Maps.FAIR.lo || o.rate > st.base * Maps.FAIR.hi).map((o) => `${name(COLOR, o.key)} ${pct(o.rate)}`);
+    const head = v === 'few' ? L(`局数不够，还不能下结论（要 ${Maps.FAIR.games} 局以上）`, `Not enough games to judge (needs ${Maps.FAIR.games} or more)`) : v === 'fair' ? L('公平', 'Fair') : L(`不平衡：${off.join('、')}`, `Unbalanced: ${off.join(', ')}`);
+    const note = L(`每种颜色的胜率都在 ${lo}~${hi} 之间算公平。${st.players} 人局的结论只适用于 ${st.players} 人，别的人数要另外测。`, `A map is fair when every color wins ${lo}–${hi} of games. This covers ${st.players}-player games only.`);
+    return panel(L('地图公平性', 'Map balance'), '', `<p class="fair-line ${v}">${head}</p><p class="note" style="margin:0">${note}</p>`);
   }
   let drawn = 0;
   function progress() {
@@ -200,7 +231,7 @@
     return `<div class="sim-scroll sim-tall"><table class="sim-table"><thead><tr>${heads}<th></th></tr></thead><tbody>${rows.map((o) => `<tr>${td(`${E.CARDS[o.key].icon} ${esc(cardName(o.key))}`)}${td(num(o.got / st.games, 2))}${td(num(o.used / st.games, 2))}${td(o.n)}${rateCell(o, st.base, scale)}${sign(o, st.base)}</tr>`).join('')}</tbody></table></div>`;
   }
 
-  const ruleText = (s) => [s.mode === 'faf' ? L('FAF 模式', 'FAF mode') : L('经典飞行棋', 'Classic'), L(`${s.players} 人`, `${s.players} players`), s.levels.map((l) => name(LEVEL, l)).join(L('、', ', ')),
+  const ruleText = (s) => [s.map ? L(`地图「${s.map.name}」`, `Map "${s.map.name}"`) : L('经典地图', 'Classic map'), s.mode === 'faf' ? L('FAF 模式', 'FAF mode') : L('经典飞行棋', 'Classic'), L(`${s.players} 人`, `${s.players} players`), s.levels.map((l) => name(LEVEL, l)).join(L('、', ', ')),
     ...Sim.RULES.filter((r) => s.rules[r]).map((r) => name(RULE, r)), L(`种子 ${s.seed}`, `seed ${s.seed}`)].join(' · ');
 
   function renderOut() {
@@ -233,6 +264,7 @@
       </div>` : '')
       + `<div class="sim-actions"><button class="ghost" data-save="csv">${L('导出逐局表格（CSV）', 'Export games (CSV)')}</button><button class="ghost" data-save="json">${L('导出全部数据（JSON）', 'Export everything (JSON)')}</button></div>`);
     if (st.games) {
+      if (setup.map) html += fairPanel();
       const dot = (c) => `<i class="dot" style="background:var(--c-${c})"></i>${name(COLOR, c)}`;
       if (st.level.length > 1) html += panel(L('难度对比', 'By difficulty'), barNote() + (setup.rotate ? '' : L(' 这次没有轮换座位，结果里混有颜色的影响。', ' Seats were not rotated, so color effects are mixed in.')), groupTable(st.level, L('难度', 'Difficulty'), (k) => name(LEVEL, k)));
       html += panel(L('颜色', 'By color'), (st.level.length > 1 ? '' : barNote() + ' ') + L('用卡、撞机、金币等都是每人每局的平均值。', 'Cards, knock-backs, coins and so on are averages per player per game.') + (st.level.length > 1 && !setup.rotate ? L(' 各颜色难度不同，差别主要来自难度。', ' Colors played at different difficulties, which explains most of the gap.') : ''), groupTable(st.color, L('颜色', 'Color'), dot));
@@ -306,9 +338,11 @@
     document.documentElement.lang = L('zh-CN', 'en');
     document.title = L('模拟对弈 · 飞行棋', 'Simulation · Flying Chess');
     $('sim-title').textContent = L('模拟对弈', 'Simulation');
-    $('sim-version').textContent = 'v' + E.VERSION;
+    $('sim-version').textContent = 'v' + (window.fafVersion || E.VERSION);
     $('sim-lang').textContent = L('EN', '中文');
-    $('sim-back').textContent = L('返回游戏', 'Back to the game');
+    // 地图编辑器里打开时，回到编辑器
+    $('sim-back').textContent = window.fafBack ? L('返回编辑器', 'Back to the editor') : L('返回游戏', 'Back to the game');
+    if (window.fafBack) $('sim-back').href = window.fafBack;
     renderSetup(); renderOut();
   }
   $('sim-lang').onclick = () => I18N.set(I18N.lang === 'en' ? 'zh' : 'en');

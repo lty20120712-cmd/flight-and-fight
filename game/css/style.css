@@ -652,6 +652,8 @@ body { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 }
 
 @media (max-width: 520px) {
+  .side-head { flex-wrap: wrap; }
+  .head-actions { flex-wrap: wrap; }
   .side-head h1 small { display: none; }
   .dice { width: 58px; height: 58px; padding: 8px; }
   .dice .pip { width: 9px; height: 9px; }
@@ -847,3 +849,31 @@ button.firm-no:hover { filter: brightness(1.1); }
 .wind-input { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 6px 0; }
 .wind-input input { width: 90px; font-size: 22px; padding: 6px 10px; text-align: center; border: 2px solid var(--line); border-radius: 10px; }
 .wind-input .wind-err { color: #d32f2f; font-size: 13px; min-height: 1em; }
+
+/* ---------- 准备阶段的地图、选地图 ---------- */
+.setup-card { width: min(920px, 94vw); }
+.setup-body { display: grid; grid-template-columns: minmax(260px, 400px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.setup-map { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); overflow: hidden; text-align: left; }
+.setup-map:not(:disabled):hover, .map-pick:hover { border-color: var(--accent); }
+.setup-map:focus-visible, .map-pick:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+.setup-map:disabled { cursor: default; }
+.setup-map svg { display: block; width: 100%; height: auto; }
+.map-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 9px 12px; border-top: 1px solid var(--line); }
+.map-cap small, .map-pick small { color: var(--muted); }
+.map-cap em { margin-left: auto; font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
+.map-tag { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: #eef1f5; color: #4d5667; white-space: nowrap; }
+.map-tag.ok { background: #dff3e4; color: #17633a; }
+.map-tag.bad { background: #fde7df; color: #9a3412; }
+.setup-map-key { margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; }
+.maps-card { width: min(760px, 94vw); }
+.map-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.map-item { display: flex; flex-direction: column; gap: 6px; }
+.map-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; flex: 1; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-align: left; }
+.map-pick svg { width: 100%; height: auto; }
+.map-item.on .map-pick { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.map-del { align-self: flex-end; padding: 3px 10px; font-size: 13px; }
+@media (max-width: 760px) {
+  .setup-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .setup-side { max-width: 380px; width: 100%; margin: 0 auto; }
+  .map-list { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}

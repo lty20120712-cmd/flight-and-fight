@@ -242,12 +242,12 @@
   }
   function boardText() {
     const col = [];
-    for (let n = 1; n <= 52; n++) col.push(`${n}${E.COLORS[E.ringColor(n)].name}`);
+    for (let n = 1; n <= E.RING; n++) col.push(`${n}${E.COLORS[E.ringColor(n)].name}`);
     const lines = E.ORDER.map((c) => {
       const fl = E.FLY_LINES.find((l) => l.color === c);
       return `${N(c)}：起飞后第一格是 ${E.COLORS[c].first} 号格；跑道入口 ${E.ringNumber(c, E.ENTRY)} 号格；虚线从 ${fl.from} 号格飞到 ${fl.to} 号格；跑道 ${E.COLORS[c].letter}L1–${E.COLORS[c].letter}L5，然后是终点`;
     });
-    return `外圈 1–52 号格顺时针编号，格子颜色：${col.join(' ')}。\n${lines.join('\n')}。\n从起飞点到终点共 55 步。抽卡格：${E.CARD_CELLS.join('、')} 号格。`;
+    return `外圈 1–${E.RING} 号格顺时针编号，格子颜色：${col.join(' ')}。\n${lines.join('\n')}。\n从起飞点到终点共 ${E.FINISH} 步。抽卡格：${E.CARD_CELLS.length ? E.CARD_CELLS.join('、') + ' 号格' : '这张地图没有'}。${E.mapId ? `这是玩家自制的地图。沿虚线飞时，会撞掉线下面这些格子上别人的飞机：${E.ORDER.map((c) => `${N(c)}的虚线经过 ${E.CROSS[c].map((x) => (x.n ? x.n + ' 号格' : E.COLORS[x.lane].letter + 'L' + (x.j + 1))).join('、') || '（没有格子）'}`).join('；')}。规则里写的格子编号如果和这里不一样，以这里为准。` : ''}`;
   }
   const TIPS = [
     '获胜思路（供参考，结合局面判断）：',
@@ -269,18 +269,18 @@
       '最后一行只输出一个 JSON，例如 {"choice": 2, "note": "下回合优先撞蓝方3号机"}。',
       'choice 必须是给出的编号之一（要求多选时是编号数组）；note 是给下一次决策的自己看的备忘（可选，不超过 40 字）。',
       ...(seats[me] && isAgent(seats[me].model) ? ['你是通过对局接口接入的外部玩家。JSON 里还可以加 "say"：想对其他玩家公开说的一句话（可选，不超过 60 字），会显示在对局记录里，所有人都看得见，别把看不见的牌说漏了。'] : []),
-      '', '# 规则', H.rules(state) || '(见卡片说明)',
+      '', '# 规则', E.mapText(H.rules(state)) || '(见卡片说明)',
       '', '# 棋盘', boardText(),
-      '', '# 全部卡片', cardList(state),
+      '', '# 全部卡片', E.mapText(cardList(state)),
       ...(state.rules.traits ? ['', '# 特性卡（开局每人选一张，整局有效）', traitList()] : []),
-      '', '# ' + TIPS,
+      '', '# ' + E.mapText(TIPS),
     ].join('\n');
   }
 
   function remaining(c, p) {
     if (p === E.FINISH) return 0;
     const r = E.relOf(p);
-    if (r !== null) return 55 - (r <= E.ENTRY ? r : r - E.RING);
+    if (r !== null) return E.FINISH - (r <= E.ENTRY ? r : r - E.RING);
     const ln = E.laneOf(c, p);
     if (ln && ln.lane === c) return 5 - ln.j;
     return null;
@@ -301,7 +301,7 @@
     }
     if (E.atFCell(p)) return `停在${N(E.laneOf(c, p).lane)}的终点格上（还没到达）`;
     if (p === E.FINISH) return '已到终点';
-    if (p === E.TAKEOFF) return '在起飞点（离终点 55 步）';
+    if (p === E.TAKEOFF) return `在起飞点（离终点 ${E.FINISH} 步）`;
     let s;
     const ln = E.laneOf(c, p);
     if (E.isOnRing(p)) s = `在外圈 ${E.ringNumber(c, p)} 号格`;
