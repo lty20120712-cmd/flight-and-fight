@@ -108,6 +108,8 @@
       return i!=null && gain(q.options[i])>1 ? i : null;
     }
     if (q.kind === 'react') {
+      const both = E.answerSplit(q, (x) => answer(s, x));   // 除你武器和无懈可击、反弹一起问
+      if (both !== undefined) return both;
       const ctx = q.ctx;
       if (q.card==='together' && ctx.choices?.length) return best(ctx.choices,o=>T.farms(s,o)+(T.near(s,o)?100:0));
       if (q.card==='nogo') {

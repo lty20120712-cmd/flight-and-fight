@@ -210,10 +210,17 @@
   }
   function relay(m, len) { m.cards = m.cards || []; const keep = m.cards; m.cards = []; const sh = m.shops; m.shops = []; M.placeFly(m, len); m.cards = keep; m.shops = sh; settle(m); }
   const curLen = (m) => { const c = ORDER.find((x) => m.fly && m.fly[x]); return c ? M.flyLen(m, c) : 12; };
+  /** 自动摆一版；放不下那么长的跑道就短一点 */
+  function layoutFor(gap, len) {
+    const loop = M.traceLoop(rec.cells).loop;
+    let m = M.autoLayout(loop, gap, len);
+    for (let k = len - 1; k >= M.LIMIT.laneMin && ORDER.some((c) => !m.lanes[c]); k--) m = M.autoLayout(loop, gap, k);
+    return m;
+  }
   function enterLayout() {
     change(() => {
       if (sameRing()) return;
-      const old = rec.m, m = M.autoLayout(M.traceLoop(rec.cells).loop, old ? old.gap : 3);
+      const old = rec.m, m = layoutFor(old ? old.gap : 3, old ? M.laneLen(old) : 5);
       m.count = old ? old.count : m.count;
       m.cards = M.placeCards(m, old ? old.cards.length : 4) || M.placeCards(m, 4) || [];
       rec.m = m;
@@ -233,7 +240,7 @@
       });
     } else if (step === 2 && part === 'lane') {
       const busy = M.busyCells(m, (what, c) => what !== 'lane' || c === col);   // 起飞点、机库会让开
-      M.laneRoutes(m, col, busy).forEach((r) => { const p = r.path[5]; if (m.lanes[col] && M.same(m.lanes[col][5], p)) return; out.push({ p, go: () => { m.lanes[col] = r.path; M.placeBases(m, true); settle(m); } }); });
+      M.laneRoutes(m, col, busy).forEach((r) => { const p = r.path[r.path.length - 1], now = m.lanes[col]; if (now && M.same(now[now.length - 1], p)) return; out.push({ p, go: () => { m.lanes[col] = r.path; M.placeBases(m, true); settle(m); } }); });
     } else if (step === 2 && part === 'fly') {
       const len = curLen(m), b = bare(m);
       for (let n = 1; n <= N; n++) if (!(m.fly[col] && m.fly[col][0] === n) && !M.flyProblem(b, col, n, len)) out.push({ p: m.ring[n - 1], go: () => { m.fly[col] = [n, M.cellOf(m, col, M.relOf(m, col, n) + len)]; settle(m); } });
@@ -260,6 +267,7 @@
       const p = x.lane ? m.lanes[x.lane][x.j] : m.ring[x.n - 1], [a, b] = B.corner(p);
       h.push(`<rect x="${a + 4}" y="${b + 4}" width="42" height="42" rx="6" fill="none" stroke="${B.INK[c]}" stroke-width="4" stroke-dasharray="7 4"/>`);
     }));
+    if (step === 2 && part === 'lane') { const [x, y] = B.center(m.ring[M.entryOf(m, col) - 1]); h.push(`<circle cx="${x}" cy="${y}" r="22" fill="none" stroke="${B.INK[col]}" stroke-width="5" style="cursor:grab" pointer-events="all"/>`); }
     if (step === 3) m.shops.forEach((n) => { const [a, b] = B.corner(m.ring[n - 1]); h.push(`<rect x="${a + 2}" y="${b + 2}" width="46" height="46" rx="5" fill="none" stroke="#c2408a" stroke-width="4"/>`); });
     const bad = new Set(errorsNow().flatMap((e) => e.cells).filter((p) => Array.isArray(p)).map(M.key));
     bad.forEach((k) => { const [a, b] = B.corner(k.split(',').map(Number)); h.push(`<rect x="${a + 2}" y="${b + 2}" width="46" height="46" rx="5" fill="#c43c00" fill-opacity=".25" stroke="#c43c00" stroke-width="4"/>`); });
@@ -283,7 +291,7 @@
   const colors = () => `<div class="colors">${ORDER.map((c) => `<button data-act="col" data-v="${c}" style="--pc:var(--c-${c});--pt:var(--t-${c})" class="${c === col ? 'on' : ''}" aria-pressed="${c === col}"><i></i>${NAME(c)}</button>`).join('')}</div>`;
   function fairTable(m) {
     const f = M.fairness(m);
-    const rows = [['steps', L('到终点的步数', 'Steps to finish')], ['skip', L('少走的格数', 'Skipped cells')], ['jumps', L('能跳格的格子', 'Jump cells')], ['saved', L('虚线省的步数', 'Steps saved by line')], ['ahead', L('离前一家起点', 'Cells to next start')], ['laneHit', L('跑道被虚线穿过', 'Lines over its lane')], ['sweep', L('虚线飞过几格', 'Cells its line crosses')]];
+    const rows = [['steps', L('到终点的步数', 'Steps to finish')], ['lane', L('跑道格数', 'Lane length')], ['skip', L('少走的格数', 'Skipped cells')], ['jumps', L('能跳格的格子', 'Jump cells')], ['saved', L('虚线省的步数', 'Steps saved by line')], ['ahead', L('离前一家起点', 'Cells to next start')], ['laneHit', L('跑道被虚线穿过', 'Lines over its lane')], ['sweep', L('虚线飞过几格', 'Cells its line crosses')]];
     return `<div><h3>${L('公平对照', 'Fairness check')}</h3><table class="fair-t"><thead><tr><th></th>${ORDER.map((c) => `<th style="--pt:var(--t-${c})">${NAME(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(([k, t]) => { const v = ORDER.map((c) => f.rows[c][k]); return `<tr class="${new Set(v).size > 1 ? 'diff' : ''}"><th>${t}</th>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>${f.notes.length ? `<ul class="notes">${f.notes.map((n) => `<li>${esc(T(n))}</li>`).join('')}</ul>` : ''}`;
   }
   const foot = (next) => `<div class="foot">${step > 1 ? `<button class="ghost" data-act="step" data-v="${step - 1}">${L('上一步', 'Back')}</button>` : '<span></span>'}${step < 4 ? `<button class="primary" data-act="step" data-v="${step + 1}" ${next ? '' : 'disabled'}>${L('下一步', 'Next')}</button>` : ''}</div>`;
@@ -301,7 +309,7 @@
     if (step === 2) {
       const hint = {
         first: col === 'red' ? L('点一格，把它定为 1 号格（红方第一格）。编号会重排，另外三家跟着一起转。', 'Click a cell to make it cell 1, Red\'s first cell. Numbers shift and the other three starts move with it.') : L(`点${NAME(col)}的本色格，定为${NAME(col)}的第一格。圆点是可以选的，两家起点至少隔 ${M.LIMIT.apart} 格。`, `Click one of ${NAME(col)}'s own cells as its first cell. Dots mark the options; starts must be at least ${M.LIMIT.apart} cells apart.`),
-        lane: L('点一个圆点作为终点，跑道会从入口格自动连过去，正好 5 格加终点格，可以拐弯。', 'Click a dot as the finish. The lane links itself from the entry: 5 cells plus the finish, bends allowed.'),
+        lane: L('点一个圆点作为终点，跑道会从入口格自动连过去。想自己定走法，就从带圈的入口格按住拖动，画满跑道和终点格。', 'Click a dot as the finish and the lane links itself. To choose the path yourself, drag from the circled entry cell through the whole lane to the finish.'),
         fly: L('点一个圆点作为虚线的起点，终点按省的步数自动算出来。虚线框标出飞过时会撞掉飞机的格子。', 'Click a dot as the start of the line; its end follows from the steps saved. Dashed boxes mark cells where flying over knocks planes back.'),
         takeoff: L('点一个圆点放起飞点，要挨着第一格。', 'Click a dot for the launch pad, next to the first cell.'),
         hangar: L('点一个圆点放机库，圆点是 2×2 机库的中心。', 'Click a dot for the hangar; the dot is the center of the 2×2 block.'),
@@ -311,6 +319,7 @@
         <div class="row between"><span>${L('少走的格数', 'Skipped cells')} <small>${L('入口到第一格之间，四家相同', 'between entry and first cell, same for all')}</small></span>${stepper('gap', m.gap, 0, M.LIMIT.gapMax, L('少走的格数', 'Skipped cells'))}</div>
         ${seg('part', part, [['first', L('起点', 'Start')], ['lane', L('终点', 'Finish')], ['fly', L('虚线', 'Line')], ['takeoff', L('起飞点', 'Pad')], ['hangar', L('机库', 'Hangar')]])}${colors()}<p class="muted">${hint}</p>
         ${part === 'fly' ? `<div class="row between"><span>${L('虚线省的步数', 'Steps saved')} <small>${L('四家相同', 'same for all')}</small></span>${stepper('len', curLen(m), M.LIMIT.flyMin, M.LIMIT.flyMax, L('虚线省的步数', 'Steps saved'))}</div>${hits ? `<p>${hits.length ? L(`${NAME(col)}的虚线会撞到：${hits.join('、')}`, `${NAME(col)}'s line hits: ${hits.join(', ')}`) : L(`${NAME(col)}的虚线不经过任何格子。`, `${NAME(col)}'s line crosses no cells.`)}</p>` : ''}` : ''}
+        ${part === 'lane' ? `<div class="row between"><span>${L('跑道格数', 'Lane length')} <small>${L('不算终点格，四家相同', 'without the finish, same for all')}</small></span>${stepper('lanelen', M.laneLen(m), M.LIMIT.laneMin, M.LIMIT.laneMax, L('跑道格数', 'Lane length'))}</div>` : ''}
         <button class="ghost" data-act="auto">${L('全部重新自动摆放', 'Rearrange everything automatically')}</button>
         ${statusBox(errs, L('布局合规。', 'The layout is valid.'))}${fairTable(m)}${foot(!errs.length)}`;
     }
@@ -344,6 +353,7 @@
     $('app').innerHTML = `<div class="work"><div class="canvas">${pic}</div><section class="side-ed" data-step="${step}">${side()}</section></div>`;
     document.querySelector('.side-ed').scrollTop = top;
     if (step === 1) bindDraw($('pad'));
+    if (step === 2 && part === 'lane') bindLane($('pad'));
     if ($('name2')) { $('name2').oninput = (ev) => { rec.name = M.cleanName(ev.target.value) || L('未命名', 'Untitled'); touch(); }; $('name2').onchange = render; }
   }
   function goStep(n) {
@@ -360,6 +370,47 @@
       if (cards) { m.cards = cards; return; }
     }
     toast(L('这张地图摆不下更多抽卡格了：再多就没法让跳格机会一样多。', 'No more supply cells fit without making jumps unequal.'), 4000);
+  }
+  /** 四家的跑道一起变长、变短 */
+  function setLane(d) {
+    const m = rec.m, len = M.laneLen(m) + d;
+    const t = copy(m); t.laneLen = len; t.hangar = {}; t.takeoff = {};   // 起飞点、机库给跑道让位
+    M.placeLanes(t); M.placeBases(t);
+    if (len < M.LIMIT.laneMin || len > M.LIMIT.laneMax || M.checkPlaces(t).length) { toast(L(`这张地图放不下 ${len} 格的跑道。`, `Lanes of ${len} cells don't fit this map.`), 4000); return; }
+    Object.assign(m, t); settle(m);
+  }
+  // ---- 从入口格拖着画跑道 ----
+  let lane = null;
+  const laneFree = (p) => { const busy = M.busyCells(rec.m, (what, c) => what !== 'lane' || c === col); return M.inside(p) && !busy.has(M.key(p)); };
+  function bindLane(svg) {
+    const size = M.laneLen(rec.m) + 1, entry = rec.m.ring[M.entryOf(rec.m, col) - 1];
+    const cellAt = (ev) => where(svg, ev).map((v) => clamp(Math.round(v)));
+    const live = () => {
+      let g = svg.querySelector('#lane-live');
+      if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'lane-live'; g.setAttribute('pointer-events', 'none'); svg.appendChild(g); }
+      g.innerHTML = lane.map((p, i) => { const [x, y] = B.corner(p); return rect(p, i === size - 1 ? B.INK[col] : B.HEX[col], 'stroke="#1d2433" stroke-width="3"') + `<text x="${x + 25}" y="${y + 26}" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="700" fill="#fff" stroke="#1d2433" stroke-width="4" paint-order="stroke">${i === size - 1 ? 'F' : i + 1}</text>`; }).join('');
+    };
+    svg.style.touchAction = 'none';
+    svg.addEventListener('pointerdown', (ev) => { if (ev.button === 0 && M.same(cellAt(ev), entry)) { ev.preventDefault(); lane = []; svg.setPointerCapture(ev.pointerId); live(); } });
+    svg.addEventListener('pointermove', (ev) => {
+      if (!lane) return;
+      const to = cellAt(ev);
+      for (const p of line(lane[lane.length - 1] || entry, to).slice(1)) {
+        const k = lane.findIndex((q) => M.same(q, p));
+        if (k >= 0) lane.length = k + 1;                       // 往回拖就缩短
+        else if (M.same(p, entry)) lane.length = 0;
+        else if (lane.length < size && laneFree(p)) lane.push(p);
+        else break;
+      }
+      live();
+    });
+    svg.addEventListener('pointerup', () => {
+      if (!lane) return;
+      const got = lane; lane = null;
+      if (got.length === size) change(() => { rec.m.lanes[col] = got; M.placeBases(rec.m, true); settle(rec.m); });
+      else { render(); if (got.length) toast(L(`跑道加终点格一共要画 ${size} 格，刚才只画了 ${got.length} 格。`, `Draw ${size} cells, finish included; you drew ${got.length}.`), 4000); }
+    });
+    svg.addEventListener('pointercancel', () => { lane = null; render(); });
   }
   function setLen(d) {
     const m = rec.m;
@@ -388,8 +439,9 @@
     tmpl: (d) => change(() => { rec.cells = copy(TEMPLATES[d.v][1]); }),
     part: (d) => { part = d.v; render(); }, col: (d) => { col = d.v; render(); }, kind: (d) => { kind = d.v; render(); },
     gap: (d) => change(() => { const m = rec.m; m.gap += +d.v; M.placeLanes(m); M.placeBases(m, true); relay(m); }),
+    lanelen: (d) => change(() => setLane(+d.v)),
     len: (d) => change(() => setLen(+d.v)),
-    auto: () => change(() => { const o = rec.m, m = M.autoLayout(M.traceLoop(rec.cells).loop, o.gap); m.count = o.count; m.cards = M.placeCards(m, o.cards.length) || M.placeCards(m, 4) || []; m.shops = []; rec.m = m; }),
+    auto: () => change(() => { const o = rec.m, m = layoutFor(o.gap, M.laneLen(o)); m.count = o.count; m.cards = M.placeCards(m, o.cards.length) || M.placeCards(m, 4) || []; m.shops = []; rec.m = m; }),
     ncards: (d) => change(() => setCards(+d.v)),
     nshops: (d) => change(() => { rec.m.count.shops += +d.v; }),
     nchests: (d) => change(() => { rec.m.count.chests += +d.v; }),
@@ -403,7 +455,7 @@
     if (b && !b.disabled) Promise.resolve(ACT[b.dataset.act](b.dataset)).catch((e) => toast(L('出错了：', 'Error: ') + e.message, 6000));
   });
   document.addEventListener('keydown', (ev) => {
-    if (!rec || stroke || !(ev.ctrlKey || ev.metaKey) || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
+    if (!rec || stroke || lane || !(ev.ctrlKey || ev.metaKey) || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
     const k = ev.key.toLowerCase();
     if (k === 'z' || k === 'y') { ev.preventDefault(); if (k === 'y' || ev.shiftKey) travel(redo, undo); else travel(undo, redo); }
   });

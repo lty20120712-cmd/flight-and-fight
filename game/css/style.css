@@ -607,6 +607,11 @@ button.wind-num { min-width: 44px; }
 .store-card .store-hand .card-desc { display: none; }
 @media (max-width: 680px) { .store-card .ask-cards.store-shelf { grid-template-columns: repeat(2, 150px); } }
 
+/* 交易所促销、自由买卖：宽弹窗，6 张促销卡一眼看全 */
+.ask-card.market-card { width: min(1060px, 96vw); max-height: 94vh; }
+.market-card .ask-cards { gap: 10px 14px; }
+@media (min-width: 561px) { #ask-actions { flex-wrap: wrap; } #ask-actions button { white-space: nowrap; } }
+
 /* ---- 语言：规则窗口中英两份，按 body.en 显示一份；英文卡名长，允许折成两行 ---- */
 body.en .lang-zh, body:not(.en) .lang-en { display: none; }
 .lang-btn { min-width: 46px; }

@@ -3416,6 +3416,59 @@ test('除你武器：被动打出的无懈可击也能抢，抢走后作废不�
   assert.deepStrictEqual(r.state.hands.blue, ['nullify']);
   assert.strictEqual(r.state.pool.nullify, p0.nullify);
 });
+test('除你武器和无懈可击、反弹能同时用时只问一次，选哪张用哪张', () => {
+  const go = (pick) => {
+    const s = cardGame();
+    s.hands.blue = ['disarm', 'nullify', 'bounce'];
+    const asks = [];
+    const r = play(s, 'skip', { target: 'blue' }, (q) => { if (q.kind === 'react' && q.player === 'blue') { asks.push(q); return pick; } return q.kind === 'react' ? false : 0; });
+    return { asks, r };
+  };
+  for (const pick of [false, 'disarm', 'nullify', 'bounce']) {
+    const { asks, r } = go(pick);
+    assert.strictEqual(asks.length, 1, String(pick));
+    assert.deepStrictEqual(asks[0].options, ['disarm', 'nullify', 'bounce']);
+    const left = ['disarm', 'nullify', 'bounce'].filter((c) => c !== pick);
+    assert.deepStrictEqual(r.state.hands.blue, pick === 'disarm' ? [...left, 'skip'] : left);
+    assert.strictEqual(r.state.skips.blue, pick === false ? 1 : 0);
+    assert.strictEqual(r.events.some((e) => e.type === 'bounced' && e.target === 'red'), pick === 'bounce');
+  }
+});
+test('除你武器被作废后，手里的无懈可击还能接着用', () => {
+  const s = cardGame();
+  s.hands.blue = ['disarm', 'nullify']; s.hands.yellow = ['nullify'];
+  const seen = [];
+  const r = play(s, 'skip', { target: 'blue' }, (q) => {
+    if (q.kind !== 'react') return 0;
+    if (q.player === 'yellow') return q.ctx.card === 'disarm';
+    seen.push(q.options);
+    return q.ctx.card === 'skip' ? q.options[0] : false;
+  });
+  assert.deepStrictEqual(seen.filter((o) => o[0] === 'disarm').length, 1);
+  assert.strictEqual(r.state.skips.blue, 0);
+  assert.deepStrictEqual(r.state.hands.blue, []);
+});
+test('电脑回答合在一起的提问：先看抢不抢，再看别的卡', () => {
+  const s = cardGame();
+  s.hands.blue = ['disarm', 'nullify'];
+  const ask = { kind: 'react', card: 'disarm', options: ['disarm', 'nullify'], player: 'blue', ctx: { kind: 'play', card: 'skip', by: 'red', target: 'blue', harms: 'blue', helps: 'red' } };
+  for (const f of [require('../js/ai.js'), require('../js/strategy.js')]) assert.strictEqual(f.answer(s, ask), 'disarm');
+  assert.strictEqual(E.answerSplit(ask, (q) => q.card === 'nullify'), 'nullify');
+  assert.strictEqual(E.answerSplit(ask, () => false), false);
+  assert.strictEqual(E.answerSplit({ ...ask, card: 'nullify', options: ['nullify'] }, () => true), undefined);
+});
+test('作废“作废”时，提问里带着陷阱的格子号', () => {
+  let s = cardGame();
+  s.planes.red = [1, -1, -1, -1]; s.barriers = [{ cell: 5, kind: 'block', by: 'yellow' }];
+  s.hands.red = ['nullify']; s.hands.blue = ['nullify'];
+  let vs = null;
+  E.applyMove(E.applyRoll(s, 5).state, 0, (q) => {
+    if (q.kind === 'react' && q.ctx.kind === 'nullify') { vs = q.ctx.vs; return false; }
+    return q.kind === 'react' ? q.player === 'red' : 0;
+  });
+  assert.strictEqual(vs.kind, 'barrier');
+  assert.strictEqual(vs.cell, 5);
+});
 test('除你武器：抢别人得到的卡，看不见的也能抢，抢到后公开', () => {
   let ctx = null;
   const r = cardChest(() => {

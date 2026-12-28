@@ -2,11 +2,11 @@
  * 自制地图：检查、导入导出、公平性。游戏和地图编辑器共用，纯逻辑，不碰界面。
  *
  * 地图文件（.fafmap，内容是 JSON）：
- *   format 'faf-map'，v 1，name 名称
+ *   format 'faf-map'，v 1（跑道不是 5 格时是 2，老版本游戏会提示要更新），name 名称
  *   ring    外圈格子 [[列, 行], …]，第 1 个就是 1 号格，顺时针；格数是 4 的倍数
  *   gap     少走的格数：每色跑道入口和自家第一格之间隔几格（经典地图是 3），四色相同
  *   first   {颜色: 第一格的编号}；红方固定是 1
- *   lanes   {颜色: [L1..L5, 终点格]}
+ *   lanes   {颜色: [L1..Ln, 终点格]}；跑道 3~8 格，四色相同（经典地图是 5）
  *   takeoff {颜色: 起飞点}，hangar {颜色: 2×2 机库的左上角}
  *   fly     {颜色: [虚线起点编号, 终点编号]}
  *   cards   抽卡格编号，shops 固定商店格编号，count {chests, shops} 开局随机的宝箱、商店个数
@@ -19,7 +19,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (E, B) {
   'use strict';
   const ORDER = E.ORDER, GRID = B.GRID;
-  const LIMIT = { ringMin: 36, ringMax: 68, gapMax: 6, apart: 8, flyMin: 4, flyMax: 24, cards: 8, shops: 6, chests: 8, fixed: 4 };
+  const LIMIT = { ringMin: 36, ringMax: 68, gapMax: 6, apart: 8, laneMin: 3, laneMax: 8, flyMin: 4, flyMax: 24, cards: 8, shops: 6, chests: 8, fixed: 4 };
   const NAME = { red: ['红方', 'Red'], blue: ['蓝方', 'Blue'], yellow: ['黄方', 'Yellow'], green: ['绿方', 'Green'] };
   const key = ([x, y]) => x + ',' + y;
   const same = (a, b) => a[0] === b[0] && a[1] === b[1];
@@ -66,6 +66,8 @@
   /** 相对第几格（1 = 本色第一格） */
   const relOf = (m, c, n) => wrap(n - m.first[c] + 1, m.ring.length);
   const cellOf = (m, c, rel) => wrap(m.first[c] + rel - 1, m.ring.length);
+  /** 跑道几格（不算终点）。laneLen 只在编辑器的草稿里有 */
+  const laneLen = (m) => { const c = ORDER.find((x) => m.lanes && m.lanes[x]); return m.laneLen || (c ? m.lanes[c].length - 1 : 5); };
   const entryRel = (m) => m.ring.length - m.gap;
   const entryOf = (m, c) => cellOf(m, c, entryRel(m));
   const colorOk = (c, n) => E.ringColor(n) === c;
@@ -96,7 +98,7 @@
     };
     const hits = [];
     m.ring.forEach((p, k) => { if (k + 1 === fl[0] || k + 1 === fl[1]) return; const t = clip(p); if (t !== null) hits.push([t, { n: k + 1 }]); });
-    ORDER.forEach((lane) => ((m.lanes || {})[lane] || []).slice(0, 5).forEach((p, j) => { const t = clip(p); if (t !== null) hits.push([t, { lane, j }]); }));
+    ORDER.forEach((lane) => ((m.lanes || {})[lane] || []).slice(0, -1).forEach((p, j) => { const t = clip(p); if (t !== null) hits.push([t, { lane, j }]); }));
     return hits.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   }
   const crossAll = (m) => Object.fromEntries(ORDER.map((c) => [c, crossOf(m, c)]));
@@ -127,7 +129,8 @@
     };
     ORDER.forEach((c) => {
       const [zh, en] = NAME[c], ln = (m.lanes || {})[c];
-      if (!ln || ln.length !== 6) { out.push(err(`${zh}还没定终点。`, `${en} has no finish yet.`)); return; }
+      if (!Array.isArray(ln) || !ln.length) { out.push(err(`${zh}还没定终点。`, `${en} has no finish yet.`)); return; }
+      if (ln.length - 1 < LIMIT.laneMin || ln.length - 1 > LIMIT.laneMax) out.push(err(`${zh}的跑道要有 ${LIMIT.laneMin}~${LIMIT.laneMax} 格，现在 ${ln.length - 1} 格。`, `${en}'s lane needs ${LIMIT.laneMin}–${LIMIT.laneMax} cells; it has ${ln.length - 1}.`, ln));
       ln.forEach((p) => take(p, `${zh}的跑道`, `${en}'s lane`));
       const path = [m.ring[entryOf(m, c) - 1], ...ln];
       if (path.some((p, i) => i && Math.abs(p[0] - path[i - 1][0]) + Math.abs(p[1] - path[i - 1][1]) !== 1)) out.push(err(`${zh}的跑道没有从入口格连到终点。`, `${en}'s lane isn't connected to its entry.`, ln));
@@ -141,6 +144,8 @@
       }
       if (!h) out.push(err(`${zh}的机库没地方放。`, `No room for ${en}'s hangar.`)); else [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, b]) => take([h[0] + a, h[1] + b], `${zh}的机库`, `${en}'s hangar`, `${zh}的机库 `));
     });
+    const lens = ORDER.map((c) => ((m.lanes || {})[c] || []).length - 1);
+    if (lens.every((n) => n > 0) && new Set(lens).size > 1) out.push(err(`四条跑道要一样长：现在是 ${ORDER.map((c, k) => NAME[c][0] + lens[k]).join('、')} 格。`, `All four lanes must be the same length; now ${ORDER.map((c, k) => NAME[c][1] + ' ' + lens[k]).join(', ')}.`));
     // 机库的 4 格互相不算重叠：take 里每格的坐标不同，不会误报
     return out;
   }
@@ -217,7 +222,7 @@
     const by = ORDER.slice().sort((a, b) => m.first[a] - m.first[b]);
     by.forEach((c, k) => {
       rows[c] = {
-        steps: N - m.gap + 6, skip: m.gap, jumps: jumpCells(m, c).length, saved: flyLen(m, c),
+        steps: N - m.gap + laneLen(m) + 1, lane: ((m.lanes || {})[c] || []).length - 1, skip: m.gap, jumps: jumpCells(m, c).length, saved: flyLen(m, c),
         ahead: (m.first[by[(k + 1) % 4]] - m.first[c] + N) % N || N,                   // 离前面那家起点几格
         laneHit: ORDER.filter((o) => o !== c && cross[o].some((x) => x.lane === c)).length,   // 自家跑道被几条别人的虚线飞过
         sweep: cross[c].filter((x) => x.lane !== c).length,                            // 自家虚线能撞到几格
@@ -241,12 +246,12 @@
   }
 
   // ======================== 自动摆放 ========================
-  /** 从入口格出发、刚好 6 格、走空格的所有路线：终点格 -> 拐弯最少的一条 */
+  /** 从入口格出发、刚好走完跑道和终点格、走空格的所有路线：终点格 -> 拐弯最少的一条 */
   function laneRoutes(m, c, busy) {
-    const start = m.ring[entryOf(m, c) - 1], out = new Map();
+    const start = m.ring[entryOf(m, c) - 1], out = new Map(), size = laneLen(m) + 2;
     const walk = (path, dir, turns) => {
       const at = path[path.length - 1];
-      if (path.length === 7) { const k = key(at), old = out.get(k); if (!old || turns < old.turns) out.set(k, { path: path.slice(1), turns }); return; }
+      if (path.length === size) { const k = key(at), old = out.get(k); if (!old || turns < old.turns) out.set(k, { path: path.slice(1), turns }); return; }
       DIR.forEach(([a, b], d) => {
         const q = [at[0] + a, at[1] + b];
         if (!inside(q) || busy.has(key(q)) || path.some((p) => same(p, q))) return;
@@ -310,7 +315,7 @@
       if (only && only !== c) return;
       const busy = new Set(base);
       if (only) m.lanes[c] && m.lanes[c].forEach((p) => busy.delete(key(p)));
-      opts[c] = [...laneRoutes(m, c, busy).values()].map((r) => ({ ...r, cost: r.turns * 2 + dist(r.path[5], center) * 0.6 })).sort((a, b) => a.cost - b.cost).slice(0, 40);
+      opts[c] = [...laneRoutes(m, c, busy).values()].map((r) => ({ ...r, cost: r.turns * 2 + dist(r.path[r.path.length - 1], center) * 0.6 })).sort((a, b) => a.cost - b.cost).slice(0, 40);
     });
     if (only) { m.lanes[only] = opts[only].length ? opts[only][0].path : null; return m; }
     let best = null, tries = 0;
@@ -356,7 +361,7 @@
     return m;
   }
   /** 新画好的外圈：起点尽量均匀，其余自动摆一遍，用户再改 */
-  function autoLayout(loop, gap = 3) {
+  function autoLayout(loop, gap = 3, len = 5) {
     const N = loop.length, step = N / 4;
     const first = {};
     // 本色格要求：蓝 ≡ 2、黄 ≡ 3、绿 ≡ 0（除以 4 的余数），取离均匀位置最近的
@@ -364,10 +369,10 @@
     // 1 号格放在哪里：挑能摆得下、跑道最直的
     let best = null;
     for (let off = 0; off < N; off++) {
-      const m = { ring: loop.slice(off).concat(loop.slice(0, off)), gap, first: { ...first }, lanes: {}, takeoff: {}, hangar: {}, fly: {}, cards: [], shops: [], count: { chests: 2, shops: 3 } };
+      const m = { ring: loop.slice(off).concat(loop.slice(0, off)), gap, laneLen: len, first: { ...first }, lanes: {}, takeoff: {}, hangar: {}, fly: {}, cards: [], shops: [], count: { chests: 2, shops: 3 } };
       const straight = ORDER.map((c) => {
         const p = m.ring[entryOf(m, c) - 1], used = new Set(loop.map(key)), center = mid(loop);
-        return Math.min(9, ...DIR.map(([a, b]) => { for (let k = 1; k <= 6; k++) { const q = [p[0] + a * k, p[1] + b * k]; if (!inside(q) || used.has(key(q))) return 9; } return dist([p[0] + a * 6, p[1] + b * 6], center) * 0.3; }));
+        return Math.min(9, ...DIR.map(([a, b]) => { for (let k = 1; k <= len + 1; k++) { const q = [p[0] + a * k, p[1] + b * k]; if (!inside(q) || used.has(key(q))) return 9; } return dist([p[0] + a * (len + 1), p[1] + b * (len + 1)], center) * 0.3; }));
       }).reduce((a, b) => a + b, 0);
      
       if (!best || straight < best.score) best = { score: straight, m };
@@ -434,7 +439,7 @@
     let raw = src;
     if (typeof src === 'string') { if (src.length > 200000) fail('文件太大，不是地图文件。', 'The file is too big to be a map.'); try { raw = JSON.parse(src.replace(/^\ufeff/, '')); } catch (e) { fail('读不懂这个文件，它不是地图文件。', 'This file isn\'t a map.'); } }
     if (!raw || raw.format !== 'faf-map') fail('这不是 FAF 地图文件。', 'This isn\'t a FAF map file.');
-    if (raw.v !== 1) fail('这张地图是更新版本的编辑器做的，请先更新游戏。', 'This map was made with a newer editor; update the game first.');
+    if (raw.v !== 1 && raw.v !== 2) fail('这张地图是更新版本的编辑器做的，请先更新游戏。', 'This map was made with a newer editor; update the game first.');
     let list, m;
     try {
       const xy = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger) && inside(p);
@@ -453,7 +458,7 @@
   /** 导出成文件内容 */
   function stringify(m) {
     const { id, cross, ...rest } = finish(m);
-    return JSON.stringify({ format: 'faf-map', v: 1, editor: E.VERSION, ...rest });
+    return JSON.stringify({ format: 'faf-map', v: laneLen(rest) === 5 ? 1 : 2, editor: E.VERSION, ...rest });
   }
   const fileName = (m) => (cleanName(m.name) || 'map') + '.fafmap';
 
@@ -479,7 +484,7 @@
   const remove = (id) => save(list().filter((m) => m.id !== id));
 
   return {
-    LIMIT, NAME, FAIR, DIR, key, same, inside, near, traceLoop, relOf, cellOf, entryRel, entryOf, entries, skippedBy, jumpCells, crossOf, crossAll, flyLen, flyProblem, specialProblem,
+    LIMIT, NAME, FAIR, laneLen, DIR, key, same, inside, near, traceLoop, relOf, cellOf, entryRel, entryOf, entries, skippedBy, jumpCells, crossOf, crossAll, flyLen, flyProblem, specialProblem,
     checkStarts, checkPlaces, checkFly, checkSpecials, check, fairness, verdict, laneRoutes, busyCells, block, hangarSpots, takeoffSpots, placeBases, placeLanes, placeFly, placeCards, autoLayout,
     cleanName, finish, parse, stringify, fileName, list, add, remove,
   };

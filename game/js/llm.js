@@ -245,7 +245,7 @@
     for (let n = 1; n <= E.RING; n++) col.push(`${n}${E.COLORS[E.ringColor(n)].name}`);
     const lines = E.ORDER.map((c) => {
       const fl = E.FLY_LINES.find((l) => l.color === c);
-      return `${N(c)}：起飞后第一格是 ${E.COLORS[c].first} 号格；跑道入口 ${E.ringNumber(c, E.ENTRY)} 号格；虚线从 ${fl.from} 号格飞到 ${fl.to} 号格；跑道 ${E.COLORS[c].letter}L1–${E.COLORS[c].letter}L5，然后是终点`;
+      return `${N(c)}：起飞后第一格是 ${E.COLORS[c].first} 号格；跑道入口 ${E.ringNumber(c, E.ENTRY)} 号格；虚线从 ${fl.from} 号格飞到 ${fl.to} 号格；跑道 ${E.COLORS[c].letter}L1–${E.COLORS[c].letter}L${E.LANE_LEN}，然后是终点`;
     });
     return `外圈 1–${E.RING} 号格顺时针编号，格子颜色：${col.join(' ')}。\n${lines.join('\n')}。\n从起飞点到终点共 ${E.FINISH} 步。抽卡格：${E.CARD_CELLS.length ? E.CARD_CELLS.join('、') + ' 号格' : '这张地图没有'}。${E.mapId ? `这是玩家自制的地图。沿虚线飞时，会撞掉线下面这些格子上别人的飞机：${E.ORDER.map((c) => `${N(c)}的虚线经过 ${E.CROSS[c].map((x) => (x.n ? x.n + ' 号格' : E.COLORS[x.lane].letter + 'L' + (x.j + 1))).join('、') || '（没有格子）'}`).join('；')}。规则里写的格子编号如果和这里不一样，以这里为准。` : ''}`;
   }
@@ -282,7 +282,7 @@
     const r = E.relOf(p);
     if (r !== null) return E.FINISH - (r <= E.ENTRY ? r : r - E.RING);
     const ln = E.laneOf(c, p);
-    if (ln && ln.lane === c) return 5 - ln.j;
+    if (ln && ln.lane === c) return E.LANE_LEN - ln.j;
     return null;
   }
   /** 灵魂的位置：外圈第几格 / 谁的跑道第几格，带离终点的步数 */

@@ -507,12 +507,12 @@
       case 'teamwork': return ps.includes(E.HANGAR) && !mine('teamwork') ? act({}) : null;
       case 'hub': {
         // 领先对手有飞机在终点跑道、自己没有：让他走过头穿出去
-        const theirs = lead && state.planes[lead].some((p) => { const ln = E.laneOf(lead, p); return ln && ln.j >= 2; });
+        const theirs = lead && state.planes[lead].some((p) => { const ln = E.laneOf(lead, p); return ln && ln.j >= E.LANE_LEN - 3; });
         return theirs && !ps.some((p) => E.laneOf(color, p)) && !state.effects.some((e) => e.card === 'hub') ? act({}) : null;
       }
       case 'despair': {
         if (!lead) return null;
-        const near = state.planes[lead].some((p) => { const ln = E.laneOf(lead, p); return ln && ln.lane === lead && ln.j >= 2; });
+        const near = state.planes[lead].some((p) => { const ln = E.laneOf(lead, p); return ln && ln.lane === lead && ln.j >= E.LANE_LEN - 3; });
         return near && opt.choices.includes(lead) ? act({ target: lead }) : null;
       }
       case 'link': {
@@ -782,7 +782,7 @@
     if (ask.kind === 'tradeRaise') return tradeRaise(state, ask);
     if (ask.kind === 'soulEnd') return soulEnd(state, ask);
     if (ask.kind === 'lastDance') return true;
-    if (ask.kind === 'react') return react(state, ask);
+    if (ask.kind === 'react') { const v = E.answerSplit(ask, (q) => react(state, q)); return v === undefined ? react(state, ask) : v; }
     if (ask.kind === 'pick') return pick(state, ask);
     if (ask.kind === 'discard') return discard(state, ask);
     if (ask.kind === 'steal') return steal(state, ask);

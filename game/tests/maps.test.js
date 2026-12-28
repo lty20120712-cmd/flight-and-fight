@@ -34,7 +34,8 @@ test('不公平的改法会被拦下', () => {
   t = copy(m); t.first.blue = 6; fails(t, /至少要 8 格/);
   t = copy(m); t.fly.red = [t.fly.red[0], t.fly.red[1] + 4]; fails(t, /省的步数要一样/);
   t = copy(m); t.gap = 7; fails(t, /少走的格数/);
-  t = copy(m); t.lanes.red = t.lanes.red.slice(0, 5); fails(t, /还没定终点/);
+  t = copy(m); t.lanes.red = t.lanes.red.slice(0, 5); fails(t, /一样长/); t.lanes.red = []; fails(t, /还没定终点/);
+  t = copy(m); for (const c of E.ORDER) t.lanes[c] = t.lanes[c].slice(0, 3); fails(t, /3~8 格/);
   t = copy(m); t.hangar.red = t.ring[5]; fails(t, /重叠/);
   t = copy(m); const only = M.jumpCells(m, 'red').find((x) => !M.specialProblem(m, 'cards', x)); t.cards.push(only); fails(t, /跳格机会不一样多/);
   t = copy(m); t.shops = [t.ring.length]; fails(t, /走不到/);
@@ -46,7 +47,7 @@ test('导出再导入是同一张；改过的文件不认它自带的 cross、id
   const f = file(m); f.cross = { red: [{ n: 9 }] }; f.id = 'x'; f.evil = 1;
   assert.deepEqual(M.parse(f), m);
   assert.notEqual(M.finish({ ...m, count: { chests: 3, shops: 3 } }).id, m.id);
-  for (const [bad, re] of [['x', /不是地图/], ['{}', /不是 FAF/], [{ ...f, v: 2 }, /更新/], [{ ...f, ring: f.ring.slice(1) }, /不合规/], [{ ...f, ring: f.ring.slice().reverse() }, /顺序/], [{ format: 'faf-map', v: 1, ring: f.ring }, /不完整|不合规/]]) assert.throws(() => M.parse(bad), re);
+  for (const [bad, re] of [['x', /不是地图/], ['{}', /不是 FAF/], [{ ...f, v: 3 }, /更新/], [{ ...f, ring: f.ring.slice(1) }, /不合规/], [{ ...f, ring: f.ring.slice().reverse() }, /顺序/], [{ format: 'faf-map', v: 1, ring: f.ring }, /不完整|不合规/]]) assert.throws(() => M.parse(bad), re);
   assert.equal(M.parse({ ...f, name: '<img src=x>'.repeat(9) }).name.includes('<'), false);
 });
 test('公平结论：局数不够不下结论，胜率要在 88%~112%', () => {
@@ -102,6 +103,26 @@ test('自制地图能让电脑从头下到尾，之后经典地图不受影响',
   assert.ok(mine.every((g) => !g.error));
   assert.deepEqual(Sim.schedule(cfg).map(Sim.play), before);
   assert.deepEqual([E.useMap(null), E.RING, E.ENTRY].slice(1), [52, 49]);
+});
+test('跑道 3~8 格：步数、终点、退回、穿到对面都按这张图的长度；文件标成新版本', () => {
+  for (const len of [3, 4, 6, 8]) {
+    const m = M.autoLayout(M.traceLoop(ODD).loop, 3, len); m.cards = M.placeCards(m, 4); m.name = '长'; assert.deepEqual(M.check(m), []);
+    assert.equal(file(m).v, 2);
+    const map = M.parse(file(m)); assert.equal(map.lanes.red.length, len + 1); assert.equal('laneLen' in map, false);
+    const g = () => { const s = E.clone(E.createGame({ players: four, map, mode: 'classic', cards: false, firstColor: 'red', seed: 5 })); return s; };
+    const go = (s, v) => { let r = E.resolve(s, { type: 'roll', value: v }); if (r.state.phase === 'move') r = E.resolve(r.state, { type: 'move', plane: 0 }); return r.state; };
+    let s = g(); assert.deepEqual([E.LANE_LEN, E.FINISH], [len, 53 + len + 1]);
+    s.planes.red[0] = E.ENTRY; assert.equal(go(s, 1).planes.red[0], E.LANE_START);
+    s = g(); s.planes.red[0] = E.LANE_START; assert.equal(go(s, Math.min(len, 6)).planes.red[0], len <= 6 ? E.FINISH : E.LANE_START + 6);
+    s = g(); s.planes.red[0] = E.FINISH - 1; assert.equal(go(s, 3).planes.red[0], E.FINISH - 2);
+    // 四通八达：穿到对面的终点格，再沿那条跑道往外走
+    s = g(); s.planes.red[0] = E.FINISH - 1; s.effects.push({ uid: 9, card: 'hub', by: 'red', target: 'all', left: 3, tick: 'red' });
+    const p = E.laneOf('red', go(s, 3).planes.red[0]); assert.deepEqual(p, { lane: 'yellow', j: len - 1 });
+    const cfg = { games: 1, seed: 3, rules: { hidden: true, twoLaps: true, traits: true, ban: true }, levels: ['easy', 'normal', 'easy', 'normal'], rotate: false, styles: false, map };
+    for (const mode of ['classic', 'faf']) assert.ok(Sim.schedule({ ...cfg, mode }).map(Sim.play).every((x) => !x.error));
+  }
+  assert.equal(file(make(ODD)).v, 1);
+  E.useMap(null); assert.deepEqual([E.LANE_LEN, E.FINISH], [5, 55]);
 });
 test('卡片文字里的入口、编号跟着地图变', () => {
   const map = M.parse(file(make(ODD, 2)));

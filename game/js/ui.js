@@ -274,6 +274,7 @@
     B.use(state ? state.map : null);
     B.computeLabels();
     $('legend-ring').textContent = `1–${E.RING}`;
+    $('legend-lane').textContent = `RL1–RL${E.LANE_LEN}`;
     $('legend-cards').textContent = E.CARD_CELLS.join('/');
     svg.innerHTML = '';
     const defs = el('defs', {}, svg);
@@ -2010,7 +2011,7 @@
     }
     const nm = `<span style="color:${TEXT[q.player]}">${NAME(q.player)}</span>`;
     if (q.kind === 'trait') return humanTrait(q);
-    if (q.kind === 'react' && q.card === 'disarm') return disarmBanner(q);
+    if (q.kind === 'react' && q.card === 'disarm' && !q.options) return disarmBanner(q);   // 还能用别的卡回应时，几张卡一起在弹窗里选
     if (q.kind === 'react' && q.card === 'together') {
       const c = q.ctx;
       const what = { coins: L(`少了 ${c.amount} 金币`, `lost ${nCoins(c.amount)}`), hp: L(`扣了 ${c.amount} 血`, `lost ${c.amount} HP`), hangar: L('有飞机回了机库', 'had a plane sent to the hangar'), takeoff: L('有飞机被送回起飞点', 'had a plane sent back to the launch pad') }[c.what];
@@ -2072,7 +2073,7 @@
       const v = await ask({
         title: L(`🏛️ ${NAME(q.player)}：卡片交易所 · 促销`, `🏛️ ${NAME(q.player)}: Card Exchange · promotion`),
         text: L(`${nm}可以买一张卡（价值 2–3 的 1 金币，4–5 的 2 金币，6 及以上 3 金币）${q.hpCost ? `，同时扣 ${q.hpCost} 血（现在 ${q.hp} 血）` : ''}。你有 🪙 ${coinStr(q.coins)}。顺序：${q.order.map((c) => NAME(c)).join(' → ')}。`, `${nm} may buy one card (value 2–3: 1 coin, 4–5: 2 coins, 6+: 3 coins)${q.hpCost ? ` and ${q.hpCost} HP (now ${q.hp} HP)` : ''}. You have 🪙 ${coinStr(q.coins)}. Order: ${q.order.map((c) => NAME(c)).join(' → ')}.`),
-        bodyNode: row,
+        bodyNode: row, cls: 'market-card',
         choices: [{ label: L('不买', 'Don\'t buy'), value: -1 }],
       });
       return v > 0 ? v - 1 : -1;
@@ -2091,7 +2092,7 @@
       const v = await ask({
         title: L(`🤝 ${NAME(q.player)}：自由买卖`, `🤝 ${NAME(q.player)}: free trade`),
         text: L(`${nm}可以向一名对手问价一张卡（只有一次机会）。先按卡片价值出价，被拒绝可以加价，最多到价值的 2 倍。你有 🪙 ${coinStr(q.coins)}。`, `${nm} may make an offer for one opponent's card (one chance only). You offer its value first; if refused you can raise, up to twice the value. You have 🪙 ${coinStr(q.coins)}.`),
-        bodyNode: row,
+        bodyNode: row, cls: 'market-card',
         choices: [{ label: L('跳过', 'Skip'), value: -1 }],
       });
       return v > 0 ? v - 1 : null;
@@ -3515,7 +3516,7 @@
     const f = m.fair && m.fair[4], v = f ? Maps.verdict(f.rates, f.games, 4) : 'few';
     return v === 'fair' ? `<span class="map-tag ok">${L('模拟结果：公平', 'Simulated: fair')}</span>` : v === 'unfair' ? `<span class="map-tag bad">${L('模拟结果：不平衡', 'Simulated: unbalanced')}</span>` : `<span class="map-tag">${L('没有充分模拟过', 'Not fully simulated')}</span>`;
   }
-  const mapFacts = (m) => { const c = E.compileMap(m); return L(`外圈 ${c.ring} 格 · 到终点 ${c.entry + 6} 步`, `${c.ring}-cell ring · ${c.entry + 6} steps to finish`); };
+  const mapFacts = (m) => { const c = E.compileMap(m); return L(`外圈 ${c.ring} 格 · 跑道 ${c.lane} 格 · 到终点 ${c.entry + 1 + c.lane} 步`, `${c.ring}-cell ring · ${c.lane}-cell lanes · ${c.entry + 1 + c.lane} steps to finish`); };
   function renderSetupMap() {
     const guest = role === 'guest';
     const S = guest ? (guestSetup || {}) : setup;
@@ -4250,7 +4251,7 @@
       const gone = !pid || playerOf(c).type !== 'human';
       const longOff = pid && offSince[pid] && Date.now() - offSince[pid] >= REMOTE_WAIT;
       if (gone || longOff) settleAsk(aiAnswer(q));
-      else if (q.kind in TIMED && Date.now() - t0 > (q.card === 'disarm' ? 8000 : 25000)) settleAsk(TIMED[q.kind]);   // 除你武器只有 5 秒（留一点网络延迟）
+      else if (q.kind in TIMED && Date.now() - t0 > (q.card === 'disarm' && !q.options ? 8000 : 25000)) settleAsk(TIMED[q.kind]);   // 除你武器只有 5 秒（留一点网络延迟）
     }
     if (!busy && waitingRemote && !remoteWaiting(waitingRemote)) { waitingRemote = null; next(); }
     if (!busy && state.phase === 'preview') previewStep();   // 客人掉线太久：替他确认
@@ -4288,7 +4289,7 @@
     switch (m.t) {
       case 'lobby':
         // 房主的地图也按地图文件的规矩查一遍，不合规就当经典地图画
-        try { m.map = m.map ? Maps.parse({ format: 'faf-map', v: 1, ...m.map }) : null; } catch (e) { m.map = null; m.field = null; }
+        try { m.map = m.map ? Maps.parse({ format: 'faf-map', v: 2, ...m.map }) : null; } catch (e) { m.map = null; m.field = null; }
         guestSetup = m;
         if (!inGame && !$('modal-setup').hidden) openSetup();
         break;

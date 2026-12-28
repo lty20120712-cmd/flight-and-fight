@@ -125,7 +125,7 @@
       if (ln) {
         ln.forEach((p, i) => {
           g.arrows.push({ color, poly: square(p) });
-          if (i < 5) { g.add({ id: `${L}L${i + 1}`, kind: 'lane', color, owner: color, c: center(p), r: R_LANE, poly: square(p), fs: 9.5 }); z.lane.push(`${L}L${i + 1}`); }
+          if (i < ln.length - 1) { g.add({ id: `${L}L${i + 1}`, kind: 'lane', color, owner: color, c: center(p), r: R_LANE, poly: square(p), fs: 9.5 }); z.lane.push(`${L}L${i + 1}`); }
           else g.add({ id: z.finish, kind: 'finish', color, owner: color, c: center(p), r: 17, poly: square(p), fs: 9 });
         });
         if (first) g.turns.push({ color, from: center(map.ring[(first - 1 - map.gap - 1 + 2 * N) % N]), to: center(ln[0]) });
@@ -216,7 +216,7 @@
     if (p === E.FINISH) return z.finish;
     if (E.isOnRing(p)) return String(E.ringNumber(color, p));
     const ln = E.laneOf(color, p);
-    if (ln) return ln.j >= 5 ? zones[ln.lane].finish : zones[ln.lane].lane[ln.j];   // j = 5：停在终点格上没算到达
+    if (ln) return ln.j >= E.LANE_LEN ? zones[ln.lane].finish : zones[ln.lane].lane[ln.j];   // j = 跑道格数：停在终点格上没算到达
     return z.finish;
   }
   const coordFor = (color, p, planeIdx) => active.byId[cellIdFor(color, p, planeIdx)].c;
@@ -227,7 +227,7 @@
     const r = E.relOf(p);
     if (r !== null) return r === E.ENTRY ? E.LANE_START : E.encRel((r % E.RING) + 1);
     const ln = E.laneOf(color, p);
-    if (ln) return ln.j >= 4 ? E.FINISH : E.lanePos(color, ln.lane, ln.j + 1);
+    if (ln) return ln.j >= E.LANE_LEN - 1 ? E.FINISH : E.lanePos(color, ln.lane, ln.j + 1);
     return E.FINISH;
   }
 

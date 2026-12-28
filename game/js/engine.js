@@ -32,7 +32,8 @@
   let ENTRY = 49;         // 本色跑道入口（外圈上，随地图；四色相同）
   let LANE_START = 50;    // 跑道 L1
   /** 版本号：主版本.卡片批次.小改动（第二位要先和用户确认，最后一位小改动自己加） */
-  const VERSION = '1.1-pre1';
+  const VERSION = '1.1.0';
+  let LANE_LEN = 5;        // 终点跑道几格（自制地图 3~8，四家相同）
   let FINISH = 55;        // 终点格
   const LAP = 100;        // 150..152：外圈相对第 50..52 格
   const FOREIGN = 200;    // 别家跑道
@@ -492,7 +493,7 @@
     disarm: {
       no: 81, name: "除你武器", icon: "🫴", cat: "res", count: 5, target: "none", react: true,
       desc: "别人用卡或得到卡、卡片弹出时，把这张卡抢过来",
-      note: "有卡片弹出就能抢：主动、被动用的卡（包括除你武器本身）和得到的卡都算，看不见的卡也能抢，抢到后所有人可见。被抢的卡不生效。救命卡抢不了。棋盘上方弹出横幅，只有 5 秒决定；几个人都有时从卡的主人下家开始依次问。可以被无懈可击作废。",
+      note: "有卡片弹出就能抢：主动、被动用的卡（包括除你武器本身）和得到的卡都算，看不见的卡也能抢，抢到后所有人可见。被抢的卡不生效。救命卡抢不了。棋盘上方弹出横幅，只有 5 秒决定；同时还能用无懈可击、反弹等卡时，改成一个弹窗一起选（10 秒）；几个人都有时从卡的主人下家开始依次问。可以被无懈可击作废。",
     },
     evict: {
       no: 82, name: "驱逐令", icon: "🚷", cat: "attack", count: 5, target: "piece",
@@ -692,12 +693,12 @@
   }
   const lanePos = (color, lane, j) => (lane === color ? LANE_START + j : FOREIGN + 10 * ORDER.indexOf(lane) + j);
   /**
-   * 跑道颜色 lane 的终点格上“没有到达”的位置（j = 5）：
+   * 跑道颜色 lane 的终点格上“没有到达”的位置（j = 跑道格数）：
    *   绝望时刻关闭了终点，停在上面的飞机；四通八达穿过对面终点格时停在别家终点格上的飞机。
    * 真正到达终点仍是 FINISH。
    */
-  const fCell = (lane) => FOREIGN + 10 * ORDER.indexOf(lane) + 5;
-  const atFCell = (color, p) => { const ln = laneOf(color, p); return !!(ln && ln.j === 5); };
+  const fCell = (lane) => FOREIGN + 10 * ORDER.indexOf(lane) + LANE_LEN;
+  const atFCell = (color, p) => { const ln = laneOf(color, p); return !!(ln && ln.j === LANE_LEN); };
   const oppositeLane = (lane) => ORDER[(ORDER.indexOf(lane) + 2) % 4];
   const isInFlight = (p) => p >= TAKEOFF && p !== FINISH;
   /** 落点是否为“普通同色格”（入口格不触发跳格） */
@@ -713,11 +714,11 @@
     if (!map) {
       const first = { red: 1, blue: 14, yellow: 27, green: 40 }, fly = {}, cross = {};
       ORDER.forEach((c, k) => { fly[c] = [17, 29]; cross[c] = [{ lane: ORDER[(k + 2) % 4], j: 2 }]; });
-      return { id: '', ring: 52, entry: 49, first, fly, cross, cards: [10, 23, 36, 49], fixed: [], shops: SHOP_CELLS, chests: 2 };
+      return { id: '', ring: 52, entry: 49, lane: 5, first, fly, cross, cards: [10, 23, 36, 49], fixed: [], shops: SHOP_CELLS, chests: 2 };
     }
     const ring = map.ring.length, fly = {};
     ORDER.forEach((c) => { fly[c] = map.fly[c].map((n) => ((n - map.first[c] + ring) % ring) + 1); });
-    return { id: map.id, ring, entry: ring - map.gap, first: map.first, fly, cross: map.cross, cards: map.cards, fixed: map.shops, shops: map.count.shops, chests: map.count.chests };
+    return { id: map.id, ring, entry: ring - map.gap, lane: map.lanes.red.length - 1, first: map.first, fly, cross: map.cross, cards: map.cards, fixed: map.shops, shops: map.count.shops, chests: map.count.chests };
   }
   let MAP = null;      // 现在用的地图（compileMap 的结果）
   /** 切换地图：传地图数据，或 null（经典地图） */
@@ -727,20 +728,22 @@
   }
   function applyMap(m) {
     MAP = m;
-    RING = MAP.ring; ENTRY = MAP.entry; LANE_START = ENTRY + 1; FINISH = ENTRY + 6;
+    RING = MAP.ring; ENTRY = MAP.entry; LANE_LEN = MAP.lane; LANE_START = ENTRY + 1; FINISH = LANE_START + LANE_LEN;
     FLY = MAP.fly; CROSS = MAP.cross; CARD_CELLS = MAP.cards;
     ORDER.forEach((c) => { COLORS[c].first = MAP.first[c]; });
     FLY_LINES = ORDER.map((c) => ({ color: c, from: ringNumber(c, FLY[c][0]), to: ringNumber(c, FLY[c][1]) }));
   }
   useMap(null);
   /** 卡片、规则文字里写的是经典地图的格子编号，用自制地图时换成这张地图的 */
-  const mapText = (t) => (!MAP.id || !t ? t : String(t).replace(/10\/23\/36\/49/g, CARD_CELLS.length ? CARD_CELLS.join('/') : '—').replace(/1([~–])52/g, `1$1${RING}`));
+  /** 四通八达的例子：红方从自家跑道最后一格走到黄方入口再出去 */
+  const hubText = (t) => { const y = entryCell('yellow'), next = (k) => ((y - 1 + k) % RING) + 1; return t.replace(/([RY])L5/g, `$1L${LANE_LEN}`).replace(/走 8 步/, `走 ${LANE_LEN + 3} 步`).replace(/moves 8:/, `moves ${LANE_LEN + 3}:`).replace(/\b2([345])\b/g, (_, d) => next(d - 3)); };
+  const mapText = (t) => (!MAP.id || !t ? t : (/RL5/.test(t) ? hubText(String(t)) : String(t)).replace(/10\/23\/36\/49/g, CARD_CELLS.length ? CARD_CELLS.join('/') : '—').replace(/1([~–])52/g, `1$1${RING}`));
   /** 不会跳格的格子：抽卡格、各色跑道入口格 */
   const noJump = (n) => CARD_CELLS.includes(n) || ORDER.some((c) => entryCell(c) === n);
   /** 自制地图里有人走不到的格子（自家入口和第一格之间） */
   const inGap = (n) => ORDER.some((c) => relFromCell(c, n) > ENTRY);
   /** 走完剩下多少步到终点（只算跑道里正向走的） */
-  const toFinish = (color, p) => { const ln = laneOf(color, p); return ln && ln.j < 5 ? 5 - ln.j : null; };
+  const toFinish = (color, p) => { const ln = laneOf(color, p); return ln && ln.j < LANE_LEN ? LANE_LEN - ln.j : null; };
 
   /** 地图数据整局不变，副本共用同一份 */
   function clone(state) {
@@ -1139,81 +1142,139 @@
    */
   function* contest(s, out, ctx) {
     if (!s.rules.cards) return false;
-    // 除你武器：卡片一弹出就能抢（打出的卡已经离手：play 还没进卡池，nullify/bounce 已经进了）
-    if ((ctx.kind === 'play' || ctx.kind === 'nullify' || ctx.kind === 'bounce') && (yield* snatchPlayed(s, out, ctx.by, ctx.card, ctx.kind !== 'play', ctx.harms))) return true;
-    if (ctx.kind === 'play' && ctx.card === 'mute') return false;   // 有懈可击：不能被无懈可击、反弹作用（护体也挡不住）
     const sender = ctx.src || ctx.by;
     const basic = isBasic(ctx.card);   // 基础卡不能被无懈可击作废（反弹照旧可以）
-    if (!basic && ctx.target && sender && ctx.target !== sender && hasShield(s, ctx.target)) {
-      out.push({ type: 'shielded', color: ctx.target, ctx: slim(ctx) });
-      return true;
-    }
-    if (ctx.lasting) return false;   // 持续多轮的卡生效期间不能被无懈可击（打出时可以）
+    const mute = ctx.kind === 'play' && ctx.card === 'mute';   // 有懈可击：不能被无懈可击、反弹作用（护体也挡不住）
+    const shielded = () => !basic && ctx.target && sender && ctx.target !== sender && hasShield(s, ctx.target);
     const n = s.players.length;
-    const start = sender ? playerIndex(s, sender) : s.turn;
-    for (let k = 1; k <= n; k++) {
-      const p = s.players[(start + k) % n].color;
-      if (p === sender || isOut(s, p)) continue;
+    /** p 此刻能用来回应的卡（不含除你武器） */
+    const optionsOf = (p) => {
       const opts = [];
-      if (!basic && canReact(s, p, 'nullify')) opts.push('nullify');
       let redirect = [];
+      if (p === sender || mute || ctx.lasting || shielded()) return { opts, redirect };
+      if (!basic && canReact(s, p, 'nullify')) opts.push('nullify');
       if (ctx.bounceable && p === ctx.target && canReact(s, p, 'bounce')) {
         redirect = bounceTargets(s, ctx);
         if (redirect.length) opts.push('bounce');
       }
       if ((ctx.base || ctx.card) === 'bully' && p === ctx.target && canReact(s, p, 'free')) opts.push('free');
+      return { opts, redirect };
+    };
+    // 除你武器：卡片一弹出就能抢（打出的卡已经离手：play 还没进卡池，nullify/bounce 已经进了），所以先问有这张卡的人。
+    // 同时还能用无懈可击、反弹等的人只问一次，几张卡一起给他选；答过“不用”的后面不再问。
+    const asked = new Set();
+    const owner = ctx.by;
+    if ((ctx.kind === 'play' || ctx.kind === 'nullify' || ctx.kind === 'bounce') && canSnatch(s, owner, ctx.card)) {
+      const from = playerIndex(s, owner);
+      for (let k = 1; k < n; k++) {
+        const p = s.players[(from + k) % n].color;
+        if (isOut(s, p) || isOut(s, owner) || !canReact(s, p, 'disarm')) continue;
+        const { opts, redirect } = optionsOf(p);
+        let pick;
+        if (opts.length) {
+          const options = ['disarm', ...opts];
+          const ans = yield { kind: 'react', card: 'disarm', options, player: p, ctx: slim(ctx) };
+          pick = ans === true ? 'disarm' : ans;
+          asked.add(p);
+        } else if (yield snatchAsk(p, owner, ctx.card, 'play', false, ctx.harms)) pick = 'disarm';
+        if (pick === 'disarm') {
+          if (yield* useDisarm(s, out, p, owner, ctx.card, 'play', false)) {
+            yield* takePlayed(s, out, p, owner, ctx.card, ctx.kind !== 'play');
+            return true;
+          }
+          asked.delete(p);   // 除你武器被作废：其余的卡还可以用
+        } else if (pick) {
+          const r = yield* useReact(s, out, ctx, p, pick, opts, redirect);
+          if (r !== null) return r;
+        }
+      }
+    }
+    if (mute) return false;
+    if (shielded()) {
+      out.push({ type: 'shielded', color: ctx.target, ctx: slim(ctx) });
+      return true;
+    }
+    if (ctx.lasting) return false;   // 持续多轮的卡生效期间不能被无懈可击（打出时可以）
+    const start = sender ? playerIndex(s, sender) : s.turn;
+    for (let k = 1; k <= n; k++) {
+      const p = s.players[(start + k) % n].color;
+      if (p === sender || isOut(s, p) || asked.has(p)) continue;
+      const { opts, redirect } = optionsOf(p);
       if (!opts.length) continue;
       const ans = yield { kind: 'react', card: opts[0], options: opts, player: p, ctx: slim(ctx) };
-      const pick = ans === true ? opts[0] : ans;
-      if (pick === 'nullify' && opts.includes('nullify') && canReact(s, p, 'nullify')) {
-        s.hands[p].splice(s.hands[p].indexOf('nullify'), 1);
-        toPool(s, 'nullify');
-        out.push({ type: 'card', color: p, card: 'nullify', react: true, vs: slim(ctx) });
-        const countered = yield* contest(s, out, {
-          kind: 'nullify', card: 'nullify', by: p, target: sender, helps: ctx.harms || null, harms: ctx.helps || sender || null, vs: slim(ctx),
-        });
-        if (!countered) {
-          out.push({ type: 'negated', ctx: slim(ctx), by: p });
-          return true;
-        }
-      } else if (pick === 'free' && opts.includes('free')) {
-        // 免费主义：钱不被抢走
-        takeCard(s, p, s.hands[p].indexOf('free'));
-        out.push({ type: 'card', color: p, card: 'free', react: true, vs: slim(ctx) });
-        const countered = yield* contest(s, out, { kind: 'play', card: 'free', by: p, target: p, helps: p, harms: sender || null });
-        toPool(s, 'free');
-        if (!countered) {
-          out.push({ type: 'free', color: p, why: 'bully', by: sender });
-          out.push({ type: 'negated', ctx: slim(ctx), by: p, free: true });
-          return true;
-        }
-      } else if (pick === 'bounce' && opts.includes('bounce')) {
-        s.hands[p].splice(s.hands[p].indexOf('bounce'), 1);
-        toPool(s, 'bounce');
-        let plane;
-        if (redirect[0] !== null) {
-          if (redirect.length === 1) plane = redirect[0];
-          else {
-            const q = yield { kind: 'bouncePlane', player: p, color: sender, choices: redirect, ctx: slim(ctx) };
-            plane = redirect.includes(q) ? q : redirect[0];
-          }
-        }
-        out.push({ type: 'card', color: p, card: 'bounce', react: true, vs: slim(ctx) });
-        const bctx = {
-          kind: 'bounce', card: 'bounce', base: ctx.base || ctx.card, by: p, src: p, target: sender, plane,
-          bounceable: true, helps: p, harms: sender, vs: slim(ctx),
-        };
-        if (!(yield* contest(s, out, bctx))) {
-          ctx.target = bctx.target; ctx.plane = bctx.plane; ctx.src = bctx.src;
-          out.push({ type: 'bounced', by: p, card: ctx.base || ctx.card, target: ctx.target, plane: ctx.plane });
-          return false;
-        }
-        // 反弹被作废：效果仍作用在原目标上，继续问后面的人
-      }
+      const r = yield* useReact(s, out, ctx, p, ans === true ? opts[0] : ans, opts, redirect);
+      if (r !== null) return r;
     }
     return false;
   }
-  const slim = (ctx) => { const o = { ...ctx }; if (o.vs) o.vs = { kind: o.vs.kind, card: o.vs.card, by: o.vs.by, target: o.vs.target }; return o; };
+  /** p 用 pick 回应 ctx：true 作废了，false 反弹成功（不再问别人），null 没用成（继续问） */
+  function* useReact(s, out, ctx, p, pick, opts, redirect) {
+    const sender = ctx.src || ctx.by;
+    if (pick === 'nullify' && opts.includes('nullify') && canReact(s, p, 'nullify')) {
+      s.hands[p].splice(s.hands[p].indexOf('nullify'), 1);
+      toPool(s, 'nullify');
+      out.push({ type: 'card', color: p, card: 'nullify', react: true, vs: slim(ctx) });
+      const countered = yield* contest(s, out, {
+        kind: 'nullify', card: 'nullify', by: p, target: sender, helps: ctx.harms || null, harms: ctx.helps || sender || null, vs: slim(ctx),
+      });
+      if (!countered) {
+        out.push({ type: 'negated', ctx: slim(ctx), by: p });
+        return true;
+      }
+    } else if (pick === 'free' && opts.includes('free')) {
+      // 免费主义：钱不被抢走
+      takeCard(s, p, s.hands[p].indexOf('free'));
+      out.push({ type: 'card', color: p, card: 'free', react: true, vs: slim(ctx) });
+      const countered = yield* contest(s, out, { kind: 'play', card: 'free', by: p, target: p, helps: p, harms: sender || null });
+      toPool(s, 'free');
+      if (!countered) {
+        out.push({ type: 'free', color: p, why: 'bully', by: sender });
+        out.push({ type: 'negated', ctx: slim(ctx), by: p, free: true });
+        return true;
+      }
+    } else if (pick === 'bounce' && opts.includes('bounce')) {
+      s.hands[p].splice(s.hands[p].indexOf('bounce'), 1);
+      toPool(s, 'bounce');
+      let plane;
+      if (redirect[0] !== null) {
+        if (redirect.length === 1) plane = redirect[0];
+        else {
+          const q = yield { kind: 'bouncePlane', player: p, color: sender, choices: redirect, ctx: slim(ctx) };
+          plane = redirect.includes(q) ? q : redirect[0];
+        }
+      }
+      out.push({ type: 'card', color: p, card: 'bounce', react: true, vs: slim(ctx) });
+      const bctx = {
+        kind: 'bounce', card: 'bounce', base: ctx.base || ctx.card, by: p, src: p, target: sender, plane,
+        bounceable: true, helps: p, harms: sender, vs: slim(ctx),
+      };
+      if (!(yield* contest(s, out, bctx))) {
+        ctx.target = bctx.target; ctx.plane = bctx.plane; ctx.src = bctx.src;
+        out.push({ type: 'bounced', by: p, card: ctx.base || ctx.card, target: ctx.target, plane: ctx.plane });
+        return false;
+      }
+      // 反弹被作废：效果仍作用在原目标上，继续问后面的人
+    }
+    return null;
+  }
+  // 连锁时（作废“作废”）提问里要写清原来那张卡：目标、飞机、格子都带上
+  const VS_KEYS = ['kind', 'card', 'base', 'by', 'target', 'plane', 'plane2', 'cell', 'taken'];
+  const slimVs = (v) => { const o = {}; for (const k of VS_KEYS) if (v[k] !== undefined) o[k] = v[k]; if (v.vs) o.vs = slimVs(v.vs); return o; };
+  const slim = (ctx) => { const o = { ...ctx }; if (o.vs) o.vs = slimVs(o.vs); return o; };
+  /** 除你武器和别的卡放在一起问时，拆成两问（电脑用）：先看抢不抢，再看其余的卡 */
+  function splitReact(ask) {
+    if (ask.kind !== 'react' || ask.card !== 'disarm' || !ask.options || ask.options.length < 2) return null;
+    const rest = ask.options.filter((c) => c !== 'disarm');
+    return [snatchAsk(ask.player, ask.ctx.by, ask.ctx.card, 'play', false, ask.ctx.harms), { ...ask, card: rest[0], options: rest }];
+  }
+  /** 电脑回答合在一起的提问；answer 是平时回答单个提问的函数 */
+  function answerSplit(ask, answer) {
+    const two = splitReact(ask);
+    if (!two) return undefined;
+    if (answer(two[0])) return 'disarm';
+    const v = answer(two[1]);
+    return v === true ? two[1].card : v;
+  }
 
   /** 持续卡在本回合是否生效（第一次用到时开“无懈可击”窗口，结果缓存到回合结束） */
   function* effectActive(s, out, e) {
@@ -1292,29 +1353,39 @@
    * 抢到（没被作废）返回抢的人；救命卡抢不了。hidden：看不见的得卡，提问里不给卡名。
    */
   function* snatch(s, out, owner, card, why, hidden, harms) {
-    if (!s.rules.cards || !card || SAVE_CARDS.includes(card) || isOut(s, owner)) return null;
+    if (!canSnatch(s, owner, card)) return null;
     const n = s.players.length, start = playerIndex(s, owner);
     for (let k = 1; k < n; k++) {
       const p = s.players[(start + k) % n].color;
       if (isOut(s, p) || isOut(s, owner) || !canReact(s, p, 'disarm')) continue;
-      const use = yield { kind: 'react', card: 'disarm', player: p, ctx: { kind: 'disarm', by: p, target: owner, card: hidden ? null : card, why, harms: harms || null } };
-      if (!use || !s.hands[p].includes('disarm')) continue;
-      takeReact(s, p, 'disarm');
-      out.push({ type: 'card', color: p, card: 'disarm', react: true, vs: { card: hidden ? null : card, by: owner, why } });
-      const neg = yield* contest(s, out, { kind: 'play', card: 'disarm', by: p, target: owner, helps: p, harms: owner });
-      toPool(s, 'disarm');
-      if (!neg) return p;
+      const use = yield snatchAsk(p, owner, card, why, hidden, harms);
+      if (use && (yield* useDisarm(s, out, p, owner, card, why, hidden))) return p;
     }
     return null;
   }
-  /** 打出的卡被抢：pooled 表示这张卡已经放回卡池了（要拿回来），否则记一笔，之后那次放回卡池跳过 */
+  const canSnatch = (s, owner, card) => !!(s.rules.cards && card && !SAVE_CARDS.includes(card) && !isOut(s, owner));
+  const snatchAsk = (p, owner, card, why, hidden, harms) => ({ kind: 'react', card: 'disarm', player: p, ctx: { kind: 'disarm', by: p, target: owner, card: hidden ? null : card, why, harms: harms || null } });
+  /** p 用除你武器抢 owner 的卡；返回有没有抢成（没被作废） */
+  function* useDisarm(s, out, p, owner, card, why, hidden) {
+    if (!s.hands[p].includes('disarm')) return false;
+    takeReact(s, p, 'disarm');
+    out.push({ type: 'card', color: p, card: 'disarm', react: true, vs: { card: hidden ? null : card, by: owner, why } });
+    const neg = yield* contest(s, out, { kind: 'play', card: 'disarm', by: p, target: owner, helps: p, harms: owner });
+    toPool(s, 'disarm');
+    return !neg;
+  }
+  /** 打出的卡被抢（不经过 contest 的，如防御） */
   function* snatchPlayed(s, out, owner, card, pooled, harms) {
     const th = yield* snatch(s, out, owner, card, 'play', false, harms);
     if (!th) return false;
+    yield* takePlayed(s, out, th, owner, card, pooled);
+    return true;
+  }
+  /** pooled 表示这张卡已经放回卡池了（要拿回来），否则记一笔，之后那次放回卡池跳过 */
+  function* takePlayed(s, out, th, owner, card, pooled) {
     if (pooled) s.pool[card]--;
     else (s.unpool = s.unpool || {})[card] = (s.unpool[card] || 0) + 1;
     yield* giveSnatched(s, out, th, owner, card, 'play');
-    return true;
   }
   /** 抢到的卡进 thief 手里（所有人可见），手牌超了照常弃 */
   function* giveSnatched(s, out, thief, from, card, why) {
@@ -1903,7 +1974,7 @@
       if (isOut(s, c)) continue;
       for (let i = 0; i < PLANES; i++) {
         const p = s.planes[c][i], ln = laneOf(c, p);
-        if (ln && ln.j === 5 && !s.cross[c][i] && !closedF(s, ln.lane)) {
+        if (ln && ln.j === LANE_LEN && !s.cross[c][i] && !closedF(s, ln.lane)) {
           out.push({ type: 'reopen', color: c, plane: i, lane: ln.lane });
           yield* finishPlane(s, out, c, i, 'reopen');
         }
@@ -1911,7 +1982,7 @@
     }
     for (const e of s.effects.filter((x) => (x.card === 'soul' || x.card === 'spirit') && x.pos != null)) {
       const ln = laneOf(e.target, e.pos);
-      if (ln && ln.j === 5 && !e.cross && !closedF(s, ln.lane) && s.effects.includes(e)) {
+      if (ln && ln.j === LANE_LEN && !e.cross && !closedF(s, ln.lane) && s.effects.includes(e)) {
         e.pos = FINISH;
         yield* ghostFinish(s, out, e.target, e);
       }
@@ -2309,7 +2380,7 @@
     const victims = [];
     const n = isOnRing(p) ? ringNumber(color, p) : null;
     const ln = laneOf(color, p);
-    if (n === null && (!ln || ln.j === 5)) return victims;   // 终点格（包括没算到达的）不撞
+    if (n === null && (!ln || ln.j === LANE_LEN)) return victims;   // 终点格（包括没算到达的）不撞
     s.players.forEach(({ color: oc }) => {
       if (oc === color) return;
       s.planes[oc].forEach((q, j) => {
@@ -2485,12 +2556,12 @@
   function stepPos(s, color, i, pos, dir, noTurn) {
     if (pos === TAKEOFF) return { pos: dir > 0 ? 1 : encRel(RING) };
     const L = s.lane[color][i] || color;
-    if (pos === FINISH) return { pos: lanePos(color, L, 4) };   // 到终点后沿原跑道退回
+    if (pos === FINISH) return { pos: lanePos(color, L, LANE_LEN - 1) };   // 到终点后沿原跑道退回
     const ln = laneOf(color, pos);
     if (ln) {
       if (dir > 0) {
-        if (ln.j === 5) return { pos: lanePos(color, ln.lane, 4), dir: -1 };   // 停在没算到达的终点格上：往回走
-        if (ln.j < 4) return { pos: lanePos(color, ln.lane, ln.j + 1) };
+        if (ln.j === LANE_LEN) return { pos: lanePos(color, ln.lane, LANE_LEN - 1), dir: -1 };   // 停在没算到达的终点格上：往回走
+        if (ln.j < LANE_LEN - 1) return { pos: lanePos(color, ln.lane, ln.j + 1) };
         return { pos: closedF(s, ln.lane) ? fCell(ln.lane) : FINISH };        // 绝望时刻：终点关着，停在上面不算到达
       }
       if (ln.j > 0) return { pos: lanePos(color, ln.lane, ln.j - 1) };
@@ -3052,7 +3123,7 @@
       case 'bounty': case 'lastDance': {
         res.target = 'piece';
         res.choices = fieldPieces(s, color).filter((v) => { const old = lastingOn(s, card, v.color); return !old || old.plane === v.plane; });
-        if (card === 'lastDance') res.choices = res.choices.filter((v) => { const ln = laneOf(v.color, s.planes[v.color][v.plane]); return ln && ln.j < 5 && !s.cross[v.color][v.plane]; });
+        if (card === 'lastDance') res.choices = res.choices.filter((v) => { const ln = laneOf(v.color, s.planes[v.color][v.plane]); return ln && ln.j < LANE_LEN && !s.cross[v.color][v.plane]; });
         if (!res.choices.length) no(card === 'lastDance' ? '终点跑道上没有能选的飞机' : '场上没有能选的飞机');
         break;
       }
@@ -4181,18 +4252,18 @@
     if (!ghost && s.phase === 'move' && color === currentColor(s)) throw new DebugError('已经掷完骰子在选飞机，现在不能传送自家飞机；走完这步再传，或者用 /back', "You've rolled and are picking a plane; teleport after this move, or use /back");
     const cellTok = toks[1].toUpperCase();
     const letter = { red: 'R', blue: 'B', yellow: 'Y', green: 'G' }[color];
-    const m = /^([RBYG])?(L[1-5]|T|H\d?|F)$/.exec(cellTok);
+    const m = /^([RBYG])?(L[1-9]|T|H\d?|F)$/.exec(cellTok);
     let to;
     const n = dbgInt(toks[1]);
     if (n !== null) {
       if (n < 1 || n > RING) throw new DebugError(`格子「${toks[1]}」不对：外圈是 1~${RING}`, `Cell "${toks[1]}" is invalid: the outer ring is 1–${RING}`);
       to = encRel(relFromCell(color, n));
-    } else if (m) {
+    } else if (m && !(m[2][0] === 'L' && Number(m[2][1]) > LANE_LEN)) {
       if (m[1] && m[1] !== letter) throw new DebugError(`「${toks[1]}」是别家的格子：${zhNames(color)}只能去自家的跑道、起飞点、机库`, `"${toks[1]}" belongs to another color: ${enNames(color)} can only go to its own lane, launch pad or hangar`);
       if (m[2] === 'F') throw new DebugError('不能直接传送到终点（会跳过到达终点的结算）', "Can't teleport straight to the finish (it would skip the finishing steps)");
       if (ghost && (m[2] === 'T' || m[2][0] === 'H')) throw new DebugError('灵魂只能传送到外圈或自家跑道', 'A ghost can only go to the outer ring or its own lane');
       to = m[2] === 'T' ? TAKEOFF : m[2][0] === 'H' ? HANGAR : LANE_START + Number(m[2][1]) - 1;
-    } else throw new DebugError(`格子「${toks[1]}」不对：写外圈 1~${RING}，或 L1~L5、T（起飞点）、H（机库）`, `Cell "${toks[1]}" is invalid: use outer ring 1–${RING}, or L1–L5, T (launch pad), H (hangar)`);
+    } else throw new DebugError(`格子「${toks[1]}」不对：写外圈 1~${RING}，或 L1~L${LANE_LEN}、T（起飞点）、H（机库）`, `Cell "${toks[1]}" is invalid: use outer ring 1–${RING}, or L1–L${LANE_LEN}, T (launch pad), H (hangar)`);
     const out = [];
     if (ghost) {
       ghost.pos = to;
@@ -4243,7 +4314,7 @@
 
   return {
     // 随地图变化的量：每次读都是现在这张地图的
-    get RING() { return RING; }, get ENTRY() { return ENTRY; }, get LANE_START() { return LANE_START; }, get FINISH() { return FINISH; },
+    get RING() { return RING; }, get ENTRY() { return ENTRY; }, get LANE_START() { return LANE_START; }, get LANE_LEN() { return LANE_LEN; }, get FINISH() { return FINISH; },
     get CARD_CELLS() { return CARD_CELLS; }, get FLY_LINES() { return FLY_LINES; }, get CROSS() { return CROSS; }, get mapId() { return MAP.id; },
     get FLY_FROM() { return FLY.red[0]; }, get FLY_TO() { return FLY.red[1]; }, flyOf: (c) => FLY[c],
     compileMap, useMap, rollField, mapText, inGap,
@@ -4258,6 +4329,6 @@
     clone, createGame, currentColor, impact,
     legalMoves: synced(legalMoves), canPlayCards: synced(canPlayCards), cardOptions: synced(cardOptions),
     TRAITS, TRAIT_IDS, TRAIT_SHOW, SURPRISE_EVERY, SAFE_EVERY, PATIENT_ROUND, FINANCE_AT, BAN_N, DOUBLE_N, BOATS_PLANE, WIND_MAX, traitOf, hasTrait, handMax, pieWait, takeoffRoll, dieRange, dieValues, boatsPlane, boardItems, windMax,
-    start, resolve, applyRoll, applyMove, debugCmd: synced(debugCmd), DBG_FX, colorOf: (t) => DBG_COLORS[String(t || '').toLowerCase()] || null,
+    start, resolve, answerSplit, applyRoll, applyMove, debugCmd: synced(debugCmd), DBG_FX, colorOf: (t) => DBG_COLORS[String(t || '').toLowerCase()] || null,
   };
 });
