@@ -599,7 +599,7 @@ button.wind-num { min-width: 44px; }
 /* 商店弹窗：货架 4×2，手牌缩小放在下面 */
 .ask-card.store-card { width: min(760px, 96vw); max-height: 94vh; }
 .store-card .ask-cards.store-shelf { display: grid; grid-template-columns: repeat(4, 150px); justify-content: center; gap: 8px 12px; }
-.store-card .store-shelf .card-desc { font-size: 11px; line-height: 1.3; max-height: 2.6em; overflow: hidden; margin: 2px 0 0; }
+.store-card .store-shelf .card-desc { font-size: 11px; line-height: 1.35; max-height: 5.4em; overflow: hidden; margin: 2px 0 0; }
 .store-card .ask-cards.store-hand { gap: 6px; }
 .store-card .store-hand .card-box { width: 96px; }
 .store-card .store-hand .card.big { width: 88px; height: 113px; font-size: 11px; padding-top: 12px; }
@@ -881,4 +881,44 @@ button.firm-no:hover { filter: brightness(1.1); }
   .setup-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .setup-side { max-width: 380px; width: 100%; margin: 0 auto; }
   .map-list { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+
+/* 简略说明后面的小标签：持续 N 轮、可被动 */
+.brief-tag { display: inline-block; padding: 0 5px; border-radius: 5px; background: #e8eefb; color: #3a5bb8; font-size: .9em; font-weight: 600; white-space: nowrap; }
+.card-row { cursor: pointer; }
+.card-row:hover { background: #edf1f8; }
+.card-row p { flex: 1; min-width: 0; }
+.card-more { flex: none; white-space: nowrap; align-self: center; padding: 5px 9px; font-size: 12px; }
+.chip-card[data-card] { cursor: pointer; }
+.chip-card[data-card]:hover { background: #f1f4f9; }
+
+#modal-cards .modal-card { width: min(860px, 94vw); }
+#modal-cards .card-grid { grid-template-columns: repeat(auto-fill, minmax(min(350px, 100%), 1fr)); }
+
+/* 卡片详情页：左边卡面和简略说明，右边名字、属性、功能、补充说明 */
+.detail-card { position: relative; width: min(800px, 94vw); display: flex; gap: 28px; padding: 28px; }
+.dt-x { position: absolute; right: 16px; top: 16px; width: 34px; height: 34px; padding: 0; z-index: 1; }
+.dt-left { flex: none; width: 210px; }
+.dt-left .card.big { width: 210px; height: 270px; font-size: 20px; padding-top: 26px; }
+.dt-left .card.big .no { font-size: 14px; top: 5px; left: 10px; }
+.dt-left .card.big .ic { font-size: 20px; }
+.dt-left .card.big .art-ic { font-size: 76px; }
+.dt-left .card.long .nm { font-size: 16px; }
+.dt-left .card.xlong .nm { font-size: 13px; }
+#dt-brief { margin: 14px 0 0; font-size: 14px; line-height: 1.6; text-align: center; font-weight: 600; }
+.dt-main { flex: 1; min-width: 0; }
+.dt-main h2 { font-size: 24px; margin: 0; padding-right: 44px; }
+.dt-main h2 span { margin-right: 8px; }
+.dt-main h2 small { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; color: var(--muted); }
+.dt-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.dt-facts span { background: #f3f5f9; border-radius: 8px; padding: 5px 10px; font-size: 13px; }
+.dt-facts em { font-style: normal; color: var(--muted); margin-right: 6px; }
+.dt-main h3 { font-size: 14px; margin: 16px 0 6px; color: #3a5bb8; }
+.dt-main p { margin: 0; font-size: 15px; line-height: 1.75; white-space: pre-line; }
+#dt-note { font-size: 14px; color: #4a5468; }
+@media (max-width: 680px) {
+  .detail-card { flex-direction: column; gap: 16px; padding: 22px 18px; }
+  .dt-left { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .dt-left .card.big { width: 180px; height: 231px; font-size: 17px; padding-top: 22px; }
+  #dt-brief { max-width: 290px; margin-top: 10px; }
 }

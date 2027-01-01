@@ -26,7 +26,7 @@ const TARGET = {
 const CAT = { '骰子': 'dice', '移动': 'move', '攻击': 'attack', '防御': 'guard', '资源': 'res', '功能': 'func', '陷阱': 'trap', '基础': 'basic' };
 const COLS = {
   no: '编号', name: '名称', id: '代码ID', icon: '图标', cat: '分类', count: '卡池数量',
-  target: '目标', value: '价值', dur: '持续轮数', react: '可被动使用', desc: '功能', note: '补充说明',
+  target: '目标', value: '价值', dur: '持续轮数', react: '可被动使用', brief: '简略说明', desc: '功能', note: '补充说明',
 };
 
 // ---------------- zip ----------------
@@ -113,7 +113,7 @@ function cardSheets(file, warnings) {
 
 /**
  * 读卡片表。返回 { cards: [...], warnings: [...], file, mtime }
- * 每张卡：{ id, no, name, icon, cat, count, target, dur, react, desc, note, row }
+ * 每张卡：{ id, no, name, icon, cat, count, target, dur, react, brief, desc, note, row }
  */
 function load(file = DEFAULT_FILE) {
   const warnings = [];
@@ -162,6 +162,7 @@ function load(file = DEFAULT_FILE) {
         value: get(r, 'value') == null || get(r, 'value') === '' ? null : Number(get(r, 'value')),
         dur: forever ? '无限' : Math.floor(dur),
         react: str(get(r, 'react')) === '是',
+        brief: str(get(r, 'brief')),
         desc: str(get(r, 'desc')),
         note: str(get(r, 'note')),
         row: where,
@@ -176,7 +177,7 @@ function diff(file = DEFAULT_FILE) {
   const E = require('../js/engine.js');
   const { cards, warnings } = load(file);
   const out = warnings.map((w) => '表格问题：' + w);
-  const FIELDS = { name: '名称', icon: '图标', cat: '分类', count: '卡池数量', target: '目标', value: '价值', dur: '持续轮数', react: '可被动使用', desc: '功能', note: '补充说明' };
+  const FIELDS = { name: '名称', icon: '图标', cat: '分类', count: '卡池数量', target: '目标', value: '价值', dur: '持续轮数', react: '可被动使用', brief: '简略说明', desc: '功能', note: '补充说明' };
   const seen = new Set(), idless = [];
   const icons = [];   // [图标, 说明]：查重用
   for (const t of cards) {

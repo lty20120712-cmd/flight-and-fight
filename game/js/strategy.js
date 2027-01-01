@@ -271,7 +271,7 @@
       const v = ({whim:22,sixes:13,twoDice:10,invest:13,again3:17,again:8,ascend:10,earlyBird:10,
         soul:14,spirit:12,quick:9,untouch:10,nullify:9,permit:7,knife:-14,
         sleep:-18,ones:-10,skip:-10,mute:-9,tired:-9,silence:-9,spite:-6,hide:9,armor:9,hold:9,
-        rage:8,coinDrip:11,wrongway:-8,despair:-18,half:7,far:8})[e.card] ?? 4;
+        rage:8,coinDrip:11,wrongway:-8,despair:-18,backfire:-8,bounty:-5,half:7,far:8})[e.card] ?? 4;
       if (e.card==='slump') score-=8;
       else if (e.card==='armor' && !E.defense(s,c).base) continue;
       else score += v * (t === 'boats' && dice.includes(e.card) ? 1.6 : 1);

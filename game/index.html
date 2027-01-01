@@ -53,6 +53,7 @@
           <div id="card-detail" class="card-detail" hidden>
             <div class="cd-text"><b id="cd-name"></b> <span id="cd-desc"></span> <span id="cd-why" class="cd-why"></span></div>
             <div class="cd-actions">
+              <button id="cd-more" class="ghost" data-en="Details">卡片详情</button>
               <button id="cd-cancel" class="ghost" data-en="Close">收起</button>
             </div>
           </div>
@@ -124,6 +125,8 @@
           <small class="muted" data-en="20 random numbered cards are left out of this game's pool and 20 others are doubled">本局随机 20 种数字编号的卡不进卡池，另外 20 种数量翻倍</small></label>
         <label class="row-inline check-row"><input type="checkbox" id="opt-sketch"><span data-en="Sketch Card Faces">使用简笔画卡面</span>
           <small class="muted" data-en="All cards use the original stick-figure drawings instead of the illustrated card art">所有卡面换回原来的简笔画，不用插画卡面</small></label>
+        <label class="row-inline check-row"><input type="checkbox" id="opt-fulltext"><span data-en="Show Full Card Text">显示具体卡片功能</span>
+          <small class="muted" data-en="Cards show their full text everywhere instead of the short description">所有卡片的描述都写完整功能，不用简略说明</small></label>
         <label class="row-inline check-row"><input type="checkbox" id="opt-debug"><span data-en="Debug Mode">调试模式</span>
           <small id="opt-debug-note" class="muted">在对局记录上面的输入框里输斜杠命令：回溯、加效果、给卡、弃牌、传送</small></label>
       </div>
@@ -224,7 +227,7 @@
     <div class="modal-card wide">
       <h2 data-en="Rules">规则说明</h2>
       <div class="lang-zh">
-      <p class="rules-intro">这里是完整规则。每张卡的功能点右上角“卡片”看；对局里鼠标停在卡、效果、特性上（手机上点一下）也能看说明。</p>
+      <p class="rules-intro">这里是完整规则。每张卡的功能点右上角“卡片”看，点一张卡进入它的详情页，里面有完整功能和补充说明；对局里点玩家栏里看得见的卡、或选中自己的手牌后点“卡片详情”，也能进详情页。鼠标停在卡、效果、特性上（手机上点效果、特性）能看说明。</p>
       <nav class="rules-toc">
         <a href="#rz-s1">1 目标与模式</a><a href="#rz-s2">2 开局流程</a><a href="#rz-s3">3 一个回合</a><a href="#rz-s4">4 走棋与撞子</a><a href="#rz-s5">5 棋盘特殊格</a><a href="#rz-s6">6 定期活动</a><a href="#rz-s7">7 卡片</a><a href="#rz-s8">8 金币</a><a href="#rz-s9">9 可选规则</a><a href="#rz-s10">10 特性卡</a><a href="#rz-s11">11 血量与防御（FAF 模式）</a><a href="#rz-s12">12 细节与特殊情况</a><a href="#rz-s13">13 自制地图</a>
       </nav>
@@ -242,7 +245,7 @@
 
       <h3 id="rz-s2">2 开局流程</h3>
       <ol class="rules">
-        <li><b>设置</b>：选游戏模式、每个颜色由谁来下，点“规则选择”展开可选规则（见第 9 节）。新游戏默认是经典飞行棋，前四个可选规则都勾上，“使用简笔画卡面”“调试模式”不勾；热座模式不能用卡片隐藏和调试模式。每次打开都是默认设置，不记住上次的选择。</li>
+        <li><b>设置</b>：选游戏模式、每个颜色由谁来下，点“规则选择”展开可选规则（见第 9 节）。新游戏默认是经典飞行棋，前四个可选规则都勾上，“使用简笔画卡面”“显示具体卡片功能”“调试模式”不勾；热座模式不能用卡片隐藏和调试模式。每次打开都是默认设置，不记住上次的选择。</li>
         <li><b>布置棋盘</b>：外圈随机放 2 个宝箱、3 个卡片商店格；FAF 模式再放 2 个基础卡补给点。每人 2 金币。</li>
         <li><b>开局预览</b>（勾了卡片随机 Ban 或特性卡时）：先弹出一整页预览，列出本局被 Ban 的卡（灰框）、数量翻倍的卡（金框，写出张数变化）和本局摆出的 6 个特性，只显示图标和名称，鼠标停上去看功能。所有真人都点了确认才往下走；联机时先点完的人等其他人。</li>
         <li><b>发牌与换牌</b>：每人从卡池抽 3 张，可以换一次牌：任选几张放回卡池，再抽同样张数。FAF 模式换完后每人再发 2 张基础卡，基础卡不能换。</li>
@@ -334,8 +337,9 @@
         <li><b>卡片隐藏</b>：开局发的卡（含换牌、基础卡）、宝箱或假宝箱的卡、据点的卡、到达终点奖励的卡、两种补偿的卡、特性给的卡（理财大师的除外），只有自己看得见，别人只看到灰色问号。其余得到的卡公开：用卡得到的（多多益善、有福同享、长远投资、拿来主义、循环利用、礼尚往来传过来的整手牌……）、抽卡格、补给点、卡片交易所、卡片商店、自由买卖。自己的手牌右上角贴着圆形贴纸：🔒 是隐藏，👁 是公开。别人得到你看不见的卡时，“获得”展示里是灰色问号。热座模式不能用。</li>
         <li><b>4号机跑两圈</b>：只对 4 号机生效，不管它是不是场上最后一架。4 号机第一次经过自家跑道入口不拐进去，继续绕外圈，第二次经过才拐进跑道。正着走、倒着走经过，停在入口上，跳格、飞行、传送落到入口上都算一次；连续几回合停在入口上只算一次；跳过、飞过入口不算。回到机库次数清零；回起飞点（金蝉脱壳）、被传送不清零。4 号机灵魂出窍的灵魂经过入口也算，和本体共用次数：灵魂拐进跑道后，效果结束时可以把本体传送过去。飞黄腾达、入乡随俗这类直接进跑道的卡不受影响。4 号机旁边的小标记“1/2”是已经经过入口的次数。</li>
         <li><b>启用特性卡</b>（只有经典模式能开）：开局每人选一个整局有效的特性，见第 10 节。</li>
-        <li><b>卡片随机 Ban</b>：开局抽卡之前，从本局卡池里有的数字编号卡（1~80）里随机挑 20 种不放进卡池，再挑另外 20 种数量翻倍。基础卡（B 开头）、F1 不参加。所有从卡池抽卡的地方都受影响；不从卡池拿的卡不受影响（开局的基础卡、“这就完了？”变出来的随心所欲）。本局 Ban 和翻倍的卡在开局预览里列出；“卡片”一览里被 Ban 的卡灰掉，翻倍的标“×2”。</li>
+        <li><b>卡片随机 Ban</b>：开局抽卡之前，从本局卡池里有的数字编号卡里随机挑 20 种不放进卡池，再挑另外 20 种数量翻倍。基础卡（B 开头）、F1 不参加。所有从卡池抽卡的地方都受影响；不从卡池拿的卡不受影响（开局的基础卡、“这就完了？”变出来的随心所欲）。本局 Ban 和翻倍的卡在开局预览里列出；“卡片”一览里被 Ban 的卡灰掉，翻倍的标“×2”。</li>
         <li><b>使用简笔画卡面</b>：所有卡面换回原来的简笔画，不用插画卡面。只改样子，不影响玩法；联机时跟着房主的设置。</li>
+        <li><b>显示具体卡片功能</b>：平时出牌、选卡、商店、卡片一览等地方只写卡片的简略说明，另外标出持续几轮、能不能被动用；勾选后这些地方都写完整的功能。不影响玩法；联机时跟着房主的设置。</li>
         <li><b>调试模式</b>（单机、联机的房主能开，默认不勾）：在对局记录上面的输入框里输斜杠命令，直接改局面，用来试规则、复现问题。圆括号里的可以不写，方括号里的必须写。颜色写 R/r/red、B/b/blue、Y/y/yellow、G/g/green，不写就是你自己。飞机写颜色字母加几号机：r1、B2、y3、g4，大小写都行；永久灵魂（我怎么飞起来了）用原来那架飞机的编码，灵魂出窍的灵魂在后面加 s，比如 g1s 是绿方 1 号机的灵魂。卡片写编号（7、B5、F1），也认代码名和中文名。</li>
         <li><b>/back (回合数)</b>：回到几回合以前、你掷骰子之前，默认 1。每次轮到你都会存一份；这回合还没出卡、掷骰时输的命令算准备工作，回溯回来时还在。现在正停在你回合的开头、什么都没做时，/back 1 回到上一个回合。</li>
         <li><b>/effect (颜色或飞机) [卡片] (轮数)</b>：加上这张卡留下的效果，默认用卡面上的轮数（小刀一直有效；长远投资、一步登天、野蛮、我怎么飞起来了不按轮数，不能写轮数）。作用于飞机的效果写飞机编码（<b>/effect r2 22</b>）；只写颜色或不写，就挂在那个颜色第一架在场上的飞机上。灵魂（两种都算）不能挂效果。给别人挂上的效果和出卡一样，从对方下一个回合起算。不开无懈窗口，无懈护体照常挡。</li>
@@ -393,7 +397,7 @@
       </ul>
       </div>
       <div class="lang-en">
-      <p class="rules-intro">These are the full rules. For what each card does, open "Cards" at the top right; during a game you can also hover over (or tap) a card, effect or trait to read about it.</p>
+      <p class="rules-intro">These are the full rules. For what each card does, open "Cards" at the top right and click a card to see its details page, with the full text and notes; during a game you can also click a visible card in a player's box, or select a card in your hand and click "Details". Hover over a card, effect or trait (tap an effect or trait on a phone) to read about it.</p>
       <nav class="rules-toc">
         <a href="#re-goal">1 Goal and modes</a><a href="#re-setup">2 Setting up</a><a href="#re-turn">3 A turn</a><a href="#re-move">4 Moving and collisions</a><a href="#re-cells">5 Special cells</a><a href="#re-events">6 Regular events</a><a href="#re-cards">7 Cards</a><a href="#re-coins">8 Coins</a><a href="#re-options">9 Options</a><a href="#re-traits">10 Trait cards</a><a href="#re-faf">11 HP and defense (FAF)</a><a href="#re-detail">12 Details and special cases</a><a href="#re-maps">13 Custom maps</a>
       </nav>
@@ -411,7 +415,7 @@
 
       <h3 id="re-setup">2 Setting up</h3>
       <ol class="rules">
-        <li><b>Setup</b>: pick the mode and who plays each color, and open "Rule options" for the options (see section 9). A new game defaults to Classic with the first four options checked and Sketch Card Faces and Debug Mode unchecked; Hidden Cards and Debug Mode aren't available in hot seat. The setup always opens with these defaults and doesn't remember your last choice.</li>
+        <li><b>Setup</b>: pick the mode and who plays each color, and open "Rule options" for the options (see section 9). A new game defaults to Classic with the first four options checked and Sketch Card Faces, Show Full Card Text and Debug Mode unchecked; Hidden Cards and Debug Mode aren't available in hot seat. The setup always opens with these defaults and doesn't remember your last choice.</li>
         <li><b>The board</b>: 2 chests and 3 card shops are placed on random outer-ring cells; FAF mode also places 2 basic-card depots. Everyone gets 2 coins.</li>
         <li><b>Game preview</b> (with Random Card Bans or Trait Cards checked): a full-page preview lists this game's banned cards (grey frame), doubled cards (gold frame, with the new count) and the 6 traits on offer, by icon and name; hover one to see what it does. The game goes on once every human has confirmed; in a room, whoever confirms first waits for the others.</li>
         <li><b>Deal and mulligan</b>: everyone draws 3 cards from the pool and may mulligan once: put back any number and draw as many. In FAF mode everyone then also gets 2 basic cards, which can't be swapped.</li>
@@ -503,8 +507,9 @@
         <li><b>Hidden Cards</b>: starting cards (including mulligans and basic cards), cards from chests or fake chests, strongholds, finishing, both rewards and traits (except Money Master) are visible only to you; others see a grey question mark. All other gained cards are public: cards from playing cards (The More the Merrier, Share the Wealth, Long-Term Investment, Finders Keepers, Recycle, hands passed by Tables Turn…), supply cells, depots, the Card Exchange, card shops and free trade. Your own cards carry a round sticker on the top-right corner: 🔒 hidden, 👁 public. When someone gains a card you can't see, the gain box shows a grey question mark. Not available in hot seat.</li>
         <li><b>Plane 4 Runs Two Laps</b>: affects only plane 4, whether or not it's your last plane out. The first time plane 4 passes its own lane entry it doesn't turn in and keeps circling; it turns in on the second pass. Passing forward or backward, stopping on the entry, and hops, flights or teleports landing on it each count once; staying on the entry for several turns counts once; hopping or flying over it doesn't count. Going back to the hangar resets the count; going back to the launch pad (Shed the Shell) or being teleported doesn't. Plane 4's Out of Body ghost passing the entry counts too and shares the count: if the ghost turns into the lane, the body can teleport there when the effect ends. Cards that put a plane straight into a lane, like Fast Track and When in Rome, aren't affected. The small "1/2" badge by plane 4 shows how many times it has passed.</li>
         <li><b>Trait Cards</b> (Classic only): each player picks a trait that lasts the whole game; see section 10.</li>
-        <li><b>Random Card Bans</b>: before the cards are dealt, 20 random numbered cards (1–80) that this game's pool contains are left out of the pool, and 20 others are doubled. Basic cards (B…) and F1 aren't included. Everything that draws from the pool is affected; cards that don't come from the pool aren't (starting basic cards, the As You Wish from That's It?). The game preview lists this game's banned and doubled cards; in the card list, banned cards are greyed out and doubled ones marked "×2".</li>
+        <li><b>Random Card Bans</b>: before the cards are dealt, 20 random numbered cards that this game's pool contains are left out of the pool, and 20 others are doubled. Basic cards (B…) and F1 aren't included. Everything that draws from the pool is affected; cards that don't come from the pool aren't (starting basic cards, the As You Wish from That's It?). The game preview lists this game's banned and doubled cards; in the card list, banned cards are greyed out and doubled ones marked "×2".</li>
         <li><b>Sketch Card Faces</b>: all cards use the original stick-figure drawings instead of the illustrated card art. It only changes the look, not the game; in a room everyone follows the host's setting.</li>
+        <li><b>Show Full Card Text</b>: normally a played card, card choices, shops and the card list show only a short description, plus how many rounds the card lasts and whether it can be used passively; with this on, they all show the full text. It doesn't affect the game; in a room everyone follows the host's setting.</li>
         <li><b>Debug Mode</b> (single player, or the host of a room; off by default): type slash commands in the box above the game log to change the game directly, for trying out rules or reproducing problems. Parts in round brackets are optional; square brackets are required. Colors are R/r/red, B/b/blue, Y/y/yellow, G/g/green; leave the color out for yourself. Planes are the color letter plus the plane number: r1, B2, y3, g4, in either case; a permanent ghost (Why Am I Flying?) keeps its plane's code, and a Soul Projection ghost adds s, so g1s is the ghost of Green's plane 1. Cards are ids (7, B5, F1); code names and Chinese names work too.</li>
         <li><b>/back (turns)</b>: go back that many turns, to before you roll; default 1. A save is made each time your turn starts; commands typed before you use a card or roll that turn count as setup and are still there when you come back. If you're at the start of your turn and haven't done anything, /back 1 goes to your previous turn.</li>
         <li><b>/effect (color or plane) [card] (rounds)</b>: add the effect that card leaves, for the rounds printed on the card by default (Knife lasts forever; Long-Term Investment, Skyrocket, Savage and Why Am I Flying? aren't timed in rounds, so no rounds can be given). For an effect on a plane, give the plane code (<b>/effect r2 22</b>); with just a color, or nothing, it goes on that color's first plane on the board. Ghosts (either kind) can't take effects. An effect put on someone else counts from their next turn, as when a card is played. No Ironclad window opens; Ironclad's lasting protection still blocks as usual.</li>
@@ -571,6 +576,27 @@
       <h2 data-en="All cards">卡片一览</h2>
       <div id="card-list" class="card-list"></div>
       <div class="modal-actions"><button class="primary" data-close data-en="Close">关闭</button></div>
+    </div>
+  </div>
+
+  <!-- 卡片详情页 -->
+  <div id="modal-card" class="modal" hidden>
+    <div class="modal-card detail-card">
+      <button class="ghost dt-x" data-close aria-label="关闭" data-en-aria="Close">✕</button>
+      <div class="dt-left">
+        <div id="dt-art"></div>
+        <p id="dt-brief"></p>
+      </div>
+      <div class="dt-main">
+        <h2 id="dt-name"></h2>
+        <div id="dt-facts" class="dt-facts"></div>
+        <h3 data-en="What it does">功能</h3>
+        <p id="dt-desc"></p>
+        <div id="dt-note-box">
+          <h3 data-en="Notes">补充说明</h3>
+          <p id="dt-note"></p>
+        </div>
+      </div>
     </div>
   </div>
 

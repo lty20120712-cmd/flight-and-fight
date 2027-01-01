@@ -25,6 +25,18 @@
   const CN = (card) => (EN() && I18N.CARD_EN[card] ? I18N.CARD_EN[card][0] : E.CARDS[card].name);
   const DESC = (card) => (EN() && I18N.CARD_EN[card] ? E.mapText(I18N.CARD_EN[card][1]) : E.mapText(E.CARDS[card].desc));
   const NOTE = (card) => E.mapText(EN() && I18N.CARD_EN[card] ? I18N.CARD_EN[card][2] : E.CARDS[card].note || '');
+  /** 勾了“显示具体卡片功能”：对局里看这局的规则，没开局时看设置。勾了就到处写完整的功能，不用简略说明 */
+  const fullText = () => !!(state ? state.rules.fullText : setup.fullText);
+  const BRIEF = (card) => (EN() && I18N.BRIEF_EN[card] ? I18N.BRIEF_EN[card] : E.CARDS[card].brief || DESC(card));
+  const durText = (k) => (k.forever ? L('一直持续', 'permanent') : k.dur ? L(`持续 ${k.dur} 轮`, `${k.dur} round${k.dur === 1 ? '' : 's'}`) : '');
+  /** 卡片下面的说明（HTML）：简略说明里不写轮数，持续几轮、能不能被动用另外标出来 */
+  function briefHtml(card) {
+    if (fullText()) return escH(DESC(card));
+    const k = E.CARDS[card];
+    return escH(BRIEF(card)) + [durText(k), k.react ? L('可被动', 'passive') : ''].filter(Boolean).map((t) => ` <span class="brief-tag">${t}</span>`).join('');
+  }
+  /** 鼠标悬停在卡上：只写功能（勾了“显示具体卡片功能”时连补充说明一起写） */
+  const hoverText = (card) => `${CN(card)}${L('：', ': ')}${DESC(card)}${fullText() && NOTE(card) ? '\n\n' + NOTE(card) : ''}`;
   // 特性卡
   const TN = (id) => (EN() && I18N.TRAIT_EN[id] ? I18N.TRAIT_EN[id][0] : E.TRAITS[id].name);
   const TD = (id) => (EN() && I18N.TRAIT_EN[id] ? I18N.TRAIT_EN[id][1] : E.TRAITS[id].desc);
@@ -106,6 +118,7 @@
     traits: true,    // 启用特性卡
     ban: true,       // 卡片随机 Ban
     sketch: false,   // 使用简笔画卡面（不用 card-art 的卡面图）
+    fullText: false, // 显示具体卡片功能（不用简略说明）
     map: null,       // 自制地图；null 是经典地图
     debug: false,    // 调试模式：能输改局面的斜杠命令（单机，或联机的房主）
   };   // 规则每次打开都是默认值，不记住上次的选择
@@ -610,7 +623,7 @@
     head.innerHTML = `<b>${NAME(ev.color)}</b> ${ev.react ? L('打出', 'plays') : L('使用', 'uses')}`;
     const tail = document.createElement('div');
     tail.className = 'sc-tail';
-    tail.innerHTML = cardTargetText(ev).replace(/^[，、]/, '').replace(/^, /, '').replace(/^ → /, '→ ') || DESC(ev.card);
+    tail.innerHTML = cardTargetText(ev).replace(/^[，、]/, '').replace(/^, /, '').replace(/^ → /, '→ ') || briefHtml(ev.card);
     box.append(head, cardEl(ev.card, { big: true }), tail);
     wrap.appendChild(box);
     const hold = (ev.react ? 900 : 1300) * speed;
@@ -675,7 +688,8 @@
         case 'negated': toast(L(`「${CN(ev.ctx.card)}」被${NAME(ev.by)}作废了`, `"${CN(ev.ctx.card)}" was cancelled by ${NAME(ev.by)}`)); await sleep(600); break;
         case 'shielded': toast(L(`${NAME(ev.color)}有「无懈可击」护体，「${CN(ev.ctx.card)}」无效`, `${NAME(ev.color)} is shielded by Ironclad: "${CN(ev.ctx.card)}" has no effect`)); await sleep(600); break;
         case 'boatsFree': toast(L(`⚓ 破釜沉舟：${NAME(ev.color)}第一次被撞，不丢金币`, `⚓ Burn the Boats: ${NAME(ev.color)}'s first collision costs no coins`)); await sleep(600); break;
-        case 'disarmed': renderSide(); toast(L(`🫴 除你武器：${NAME(ev.color)}抢走了${NAME(ev.from)}${ev.why === 'gain' ? '刚得到' : '打出'}的「${CN(ev.card)}」`, `🫴 Expelliarmus!: ${NAME(ev.color)} snatches the "${CN(ev.card)}" ${NAME(ev.from)} just ${ev.why === 'gain' ? 'gained' : 'played'}`)); await sleep(700); break;
+        case 'calm': toast(L(`🍵 无事发生：全场 ${ev.n} 个效果都清掉了`, `🍵 Nothing Happened: all ${ev.n} effect${ev.n === 1 ? '' : 's'} cleared`)); await sleep(600); break;
+        case 'disarmed': renderSide(); toast(L(`🫴 除你武器：${NAME(ev.color)}抢走了${NAME(ev.from)}打出的「${CN(ev.card)}」`, `🫴 Expelliarmus!: ${NAME(ev.color)} snatches the "${CN(ev.card)}" ${NAME(ev.from)} just played`)); await sleep(700); break;
         case 'evict': if (pc) pc.g.classList.add('frozen'); toast(L(`🚷 驱逐令：${planeName(ev.color, ev.plane)}冻住一回合，之后必须离开 ${ev.at} 号格`, `🚷 Eviction Notice: ${planeName(ev.color, ev.plane)} is frozen for a turn and must then leave cell ${ev.at}`)); await sleep(600); break;
         case 'evictHit': toast(L(`🚷 驱逐令：${planeName(ev.color, ev.plane)}没离开 ${ev.at} 号格，受到一次碰撞`, `🚷 Eviction Notice: ${planeName(ev.color, ev.plane)} didn't leave cell ${ev.at} and takes a collision`)); await sleep(600); break;
         case 'immune': toast(ev.trait ? L(`⚓ 破釜沉舟：${NAME(ev.color)}免除第一次碰撞`, `⚓ Burn the Boats: ${NAME(ev.color)} ignores the first collision`) : L(`${NAME(ev.color)}「无法选中」，免除碰撞`, `${NAME(ev.color)} is Untargetable: the collision is cancelled`)); await sleep(600); break;
@@ -1201,7 +1215,7 @@
         case 'negated': li = null; log(`${cardTag(ev.ctx.card)}被 ${who(ev.by)} 用「无懈可击」作废`, 'bad'); break;
         case 'shielded': li = null; log(`${who(ev.color)} 有「无懈可击」护体，${cardTag(ev.ctx.card)}无效`, 'sys'); break;
         case 'boatsFree': log(`${who(ev.color)} ${traitTag('boats')}：第一次被撞，不丢金币`, 'sys'); break;
-        case 'disarmed': li = null; log(`${who(ev.color)} 用「除你武器」抢走了 ${who(ev.from)} ${ev.why === 'gain' ? '刚得到' : '打出'}的${cardTag(ev.card)}${ev.why === 'play' ? '，那张卡不生效' : ''}`, 'bad'); break;
+        case 'disarmed': li = null; log(`${who(ev.color)} 用「除你武器」抢走了 ${who(ev.from)} 打出的${cardTag(ev.card)}，那张卡不生效`, 'bad'); break;
         case 'evict': li = null; log(`${planeName(ev.color, ev.plane)} 被 ${who(ev.by)} 的「驱逐令」冻住一回合，之后必须离开 ${ev.at} 号格`, 'sys'); break;
         case 'evictHold': li = null; log(`${planeName(ev.color, ev.plane)} 被驱逐令冻住，${ev.at} 号格这回合不触发`, 'sys'); break;
         case 'evictHit': li = null; log(`${planeName(ev.color, ev.plane)} 没离开 ${ev.at} 号格，受到驱逐令的碰撞`, 'bad'); break;
@@ -1290,6 +1304,7 @@
         case 'expire':
           if (ev.why === 'end') log(`${fxOwner(ev.effect)}${cardTag(ev.effect.card)}效果结束`, 'sys');
           if (ev.why === 'override') log(`${cardTag(ev.effect.card)}被新的效果覆盖`, 'sys');
+          if (ev.why === 'calm') log(`${fxOwner(ev.effect)}${cardTag(ev.effect.card)}效果被清除`, 'sys');
           break;
         case 'chestSpawn': log(`${cellTag(ev.at)} 出现了宝箱`, 'sys'); break;
         case 'supplySpawn': log(`${cellTag(ev.at)} 出现了基础卡补给点`, 'sys'); break;
@@ -1394,7 +1409,7 @@
         case 'negated': li = null; log(`${cardTag(ev.ctx.card).trim()} was cancelled by ${who(ev.by)} with "Ironclad"`, 'bad'); break;
         case 'shielded': li = null; log(`${who(ev.color)} is shielded by "Ironclad":${cardTag(ev.ctx.card)} has no effect`, 'sys'); break;
         case 'boatsFree': log(`${who(ev.color)}${traitTag('boats')}: first collision, no coins lost`, 'sys'); break;
-        case 'disarmed': li = null; log(`${who(ev.color)} uses "Expelliarmus!" to snatch${cardTag(ev.card)} that ${who(ev.from)} just ${ev.why === 'gain' ? 'gained' : 'played'}${ev.why === 'play' ? '; it has no effect' : ''}`, 'bad'); break;
+        case 'disarmed': li = null; log(`${who(ev.color)} uses "Expelliarmus!" to snatch${cardTag(ev.card)} that ${who(ev.from)} just played; it has no effect`, 'bad'); break;
         case 'evict': li = null; log(`${planeName(ev.color, ev.plane)} is frozen for a turn by ${who(ev.by)}'s "Eviction Notice" and must then leave cell ${ev.at}`, 'sys'); break;
         case 'evictHold': li = null; log(`${planeName(ev.color, ev.plane)} is frozen by the eviction: cell ${ev.at} doesn't trigger this turn`, 'sys'); break;
         case 'evictHit': li = null; log(`${planeName(ev.color, ev.plane)} didn't leave cell ${ev.at}: the eviction hits it`, 'bad'); break;
@@ -1483,6 +1498,7 @@
         case 'expire':
           if (ev.why === 'end') log(`${fxOwner(ev.effect)}${cardTag(ev.effect.card)} has ended`, 'sys');
           if (ev.why === 'override') log(`${cardTag(ev.effect.card).trim()} was replaced by a newer effect`, 'sys');
+          if (ev.why === 'calm') log(`${fxOwner(ev.effect)}${cardTag(ev.effect.card)} was cleared`, 'sys');
           break;
         case 'chestSpawn': log(`A chest appeared on ${cellTag(ev.at)}`, 'sys'); break;
         case 'supplySpawn': log(`A basic-card depot appeared on ${cellTag(ev.at)}`, 'sys'); break;
@@ -1589,8 +1605,7 @@
       d.innerHTML = `<span class="no">${k.no}</span><span class="ic">${k.icon}</span>`
         + (art || `<span class="art art-ic">${k.icon}</span>`) + `<span class="nm">${nm}</span>`;
     }
-    const ds = typeof card === 'string' ? DESC(card) : k.desc, nt = typeof card === 'string' ? NOTE(card) : k.note;
-    d.title = `${nm}${L('：', ': ')}${ds}${nt ? '\n\n' + nt : ''}`;
+    d.title = typeof card === 'string' ? hoverText(card) : `${nm}${L('：', ': ')}${k.desc}`;
     if (vis) {
       const v = document.createElement('span');
       v.className = 'vis ' + vis;   // 圆形贴纸，贴在卡的右上角，略微探出卡外
@@ -1610,7 +1625,8 @@
     const d = cardEl(card, { big: true, cls: 'playable', vis });
     const p = document.createElement('p');
     p.className = 'card-desc';
-    p.textContent = card === null ? L('看不见这张卡，只能盲拿', 'You can\'t see this card: a blind pick') : DESC(card);
+    if (card === null) p.textContent = L('看不见这张卡，只能盲拿', 'You can\'t see this card: a blind pick');
+    else p.innerHTML = briefHtml(card);
     wrap.append(d, p);
     return { wrap, d };
   }
@@ -1711,7 +1727,8 @@
     const opt = playable ? E.cardOptions(state, handColor, card) : { ok: false, reason: '' };
     box.hidden = false;
     $('cd-name').textContent = `${ICON[card]} ${CN(card)}`;
-    $('cd-desc').textContent = DESC(card);
+    $('cd-desc').innerHTML = briefHtml(card);
+    $('cd-more').onclick = () => openCard(card);
     $('cd-why').textContent = !playable ? (E.CARDS[card].react ? L('别人的回合里满足条件时会弹窗问你。', 'You\'ll be asked when the condition is met on someone\'s turn.') : L('轮到自己、掷骰前可以使用。', 'Usable on your turn, before rolling.'))
       : opt.ok ? (E.CARDS[card].react ? L('现在使用是第二种用法（持续生效）。再点一下这张卡使用。', 'Using it now is the second use (lasting). Click the card again to use it.') : L('再点一下这张卡使用。', 'Click the card again to use it.')) : L('现在不能用：', 'Can\'t use it now: ') + I18N.msg(opt.reason);
     $('cd-why').classList.toggle('ok', opt.ok || !playable);
@@ -1786,7 +1803,7 @@
       const chips = state.rules.cards
         ? handFor(pl.color).map(({ card: c, vis }) => (c === null
           ? `<span class="chip-card back" title="${L('看不见的卡（卡片隐藏规则）', 'Hidden card (Hidden Cards rule)')}">❓</span>`
-          : `<span class="chip-card cat-${CAT[c]}${vis === 'secret' ? ' secret' : ''}" title="${escH(CN(c) + L('：', ': ') + DESC(c))}${vis ? '\n' + VIS_TIP[vis] : ''}">${vis === 'secret' ? '🔒' : ''}${ICON[c]} ${escH(CN(c))}</span>`)).join('')
+          : `<span class="chip-card cat-${CAT[c]}${vis === 'secret' ? ' secret' : ''}" data-card="${c}" role="button" title="${escH(CN(c) + L('：', ': ') + DESC(c))}${vis ? '\n' + VIS_TIP[vis] : ''}">${vis === 'secret' ? '🔒' : ''}${ICON[c]} ${escH(CN(c))}</span>`)).join('')
         : '';
       const hpOn = state.rules.hp;
       const prog = ps.reduce((a, p) => a + planeProg(pl.color, p), 0) / 4;
@@ -1811,6 +1828,7 @@
         </div>
         <div class="fx">${fx.join('')}</div>
         <div class="chips">${chips}</div>`;
+      div.querySelectorAll('.chip-card[data-card]').forEach((n) => { n.onclick = () => openCard(n.dataset.card); });
       box.appendChild(div);
     });
   }
@@ -1948,7 +1966,7 @@
       case 'rolloff': return `A roll-off is about to start (${{ start: 'it sets the turn order for the whole game', shop: 'it sets the Card Exchange order', fight: 'Why Are You Fighting?', bet: 'Rigged Bet' }[ctx.why] || ''}). Use "Sure Thing" to skip the spin and come first`;
       case 'pay': return `You have to pay ${ctx.amount} coin${ctx.amount === 1 ? '' : 's'} (${{ shop: 'buying in a shop', promo: 'Exchange promotion', trade: 'free trade', lastDance: 'Last Dance', bully: 'Bully taking your coins', loss: 'a plane went back to the hangar and dropped its share', bet: 'you lost a Rigged Bet' }[ctx.why] || ''})${ctx.to ? ` to ${NAME(ctx.to)}` : ''}. Use "Freebie" to pay nothing${ctx.to ? ', and they get nothing' : ''}`;
       case 'emergency': return `You have only ${ctx.coins} coin${ctx.coins === 1 ? '' : 's'} left`;
-      case 'disarm': return `${tgt} just ${ctx.why === 'gain' ? 'gained' : 'played'} ${ctx.card ? q(ctx.card) : 'a hidden card'}. Expelliarmus! snatches it, and it has no effect`;
+      case 'disarm': return `${tgt} just played ${q(ctx.card)}. Expelliarmus! snatches it, and it has no effect`;
       case 'spite': return `${tgt} missed a 6 six times in a row and just got a pity reward. If they still roll no 6 in their next 3 turns, you get 5 coins`;
       case 'hit': return `${NAME(ctx.by)}${ctx.viaCard ? ` (with ${q(ctx.viaCard === true ? 'strike' : ctx.viaCard)})` : ''} is about to knock your plane${ctx.planes.length > 1 ? 's' : ''} ${ctx.planes.map((p) => p + 1).join(', ')} back to the hangar`;
       default: return '';
@@ -1993,7 +2011,7 @@
       case 'rolloff': return `要拼点了（${{ start: '决定整局的回合顺序', shop: '决定交易所的顺序', fight: '你们为什么要打架', bet: '不公平赌约' }[ctx.why] || ''}）。用「胜券在握」不用转，直接排第一`;
       case 'pay': return `你要付 ${ctx.amount} 金币（${{ shop: '商店买卡', promo: '交易所促销', trade: '自由买卖', lastDance: '最后一舞', bully: '被欺软怕硬抢钱', loss: '飞机回机库，丢了它身上那份金币', bet: '不公平赌约输了' }[ctx.why] || ''}）${ctx.to ? `给${NAME(ctx.to)}` : ''}。用「免费主义」可以不付${ctx.to ? '，对方也拿不到钱' : ''}`;
       case 'emergency': return `你的金币只剩 ${ctx.coins} 枚`;
-      case 'disarm': return `${tgt}${ctx.why === 'gain' ? '刚得到' : '打出了'}${ctx.card ? `「${CN(ctx.card)}」` : '一张看不见的卡'}。用「除你武器」可以抢过来，那张卡不生效`;
+      case 'disarm': return `${tgt}打出了「${CN(ctx.card)}」。用「除你武器」可以抢过来，那张卡不生效`;
       case 'spite': return `${tgt}连续 6 次没掷出 6，刚拿到补偿。之后对方 3 个回合还没掷出 6，你得 5 金币`;
       case 'hit': return `${NAME(ctx.by)}${ctx.viaCard ? `用「${CN(ctx.viaCard === true ? 'strike' : ctx.viaCard)}」` : ''}要把你的 ${ctx.planes.map((p) => p + 1).join('、')} 号机撞回机库`;
       default: return '';
@@ -2398,9 +2416,9 @@
     return new Promise((done) => {
       const c = q.ctx, b = $('free-banner');
       b.innerHTML = '';
-      const what = c.card ? L(`「${CN(c.card)}」`, `"${CN(c.card)}"`) : L('一张看不见的卡', 'a hidden card');
+      const what = L(`「${CN(c.card)}」`, `"${CN(c.card)}"`);
       const t = document.createElement('span');
-      t.innerHTML = L(`🫴 ${NAME(q.player)}：${NAME(c.target)}${c.why === 'gain' ? '刚得到' : '打出了'}${what}，要用「除你武器」抢过来吗？`, `🫴 ${NAME(q.player)}: ${NAME(c.target)} just ${c.why === 'gain' ? 'gained' : 'played'} ${what}. Snatch it with Expelliarmus!?`);
+      t.innerHTML = L(`🫴 ${NAME(q.player)}：${NAME(c.target)}打出了${what}，要用「除你武器」抢过来吗？`, `🫴 ${NAME(q.player)}: ${NAME(c.target)} just played ${what}. Snatch it with Expelliarmus!?`);
       const yes = document.createElement('button'); yes.className = 'primary'; yes.textContent = L('使用', 'Use');
       const no = document.createElement('button'); no.className = 'ghost'; no.textContent = '×'; no.title = L('不用', 'No');
       const bar = document.createElement('i'); bar.className = 'free-bar fast';
@@ -3311,7 +3329,7 @@
     LLM.startGame(players.filter((p) => p.type === 'llm').map((p) => ({ color: p.color, model: setup.llmModel[p.color], ctx: (LLM.getCfg().models.find((m) => m.id === setup.llmModel[p.color]) || {}).ctx || 0 })));
     thinking = null;
     viewerColor = null;
-    state = E.createGame({ players, mode: setup.mode, hidden: playMode === 'hotseat' ? false : setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits && setup.mode !== 'faf', ban: setup.ban, sketch: setup.sketch, debug: playMode !== 'hotseat' && setup.debug, preview: true, map: setup.map, field: ensureField() });
+    state = E.createGame({ players, mode: setup.mode, hidden: playMode === 'hotseat' ? false : setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits && setup.mode !== 'faf', ban: setup.ban, sketch: setup.sketch, fullText: setup.fullText, debug: playMode !== 'hotseat' && setup.debug, preview: true, map: setup.map, field: ensureField() });
     setupField = null;   // 下一局重新摆
     state.levels = { ...setup.levels };
     // 大师电脑每局随机一种性格（含常规打法），不公开；其余难度不带偏好
@@ -3365,7 +3383,7 @@
   // ---------- 游戏界面以外的窗口（规则、卡片、主菜单、上报问题……）开着时，游戏里的弹窗先不出来，关掉后再显示 ----------
   // 游戏照常进行：出牌展示、获得卡片、提示条直接跳过；要你回答的提问和结算窗口先藏着，窗口关了再弹出来
   function covered() {
-    return ['modal-rules', 'modal-cards', 'modal-menu', 'modal-rooms', 'modal-setup', 'modal-llm', 'modal-maps', 'modal-report', 'modal-confirm']
+    return ['modal-rules', 'modal-cards', 'modal-card', 'modal-menu', 'modal-rooms', 'modal-setup', 'modal-llm', 'modal-maps', 'modal-report', 'modal-confirm']
       .some((id) => { const m = document.getElementById(id); return m && !m.hidden; });
   }
   let askHeld = false, winHeld = false;
@@ -3392,7 +3410,7 @@
   }
   {
     const obs = new MutationObserver(syncCover);
-    ['modal-rules', 'modal-cards', 'modal-menu', 'modal-rooms', 'modal-setup', 'modal-llm', 'modal-maps', 'modal-report', 'modal-confirm']
+    ['modal-rules', 'modal-cards', 'modal-card', 'modal-menu', 'modal-rooms', 'modal-setup', 'modal-llm', 'modal-maps', 'modal-report', 'modal-confirm']
       .forEach((id) => { const m = document.getElementById(id); if (m) obs.observe(m, { attributes: true, attributeFilter: ['hidden'] }); });
   }
 
@@ -3647,6 +3665,8 @@
     $('opt-ban').disabled = guest;
     $('opt-sketch').checked = !!S.sketch;
     $('opt-sketch').disabled = guest;
+    $('opt-fulltext').checked = !!S.fullText;
+    $('opt-fulltext').disabled = guest;
     // 调试模式：单机、联机的房主能开；热座不能
     if (hot) setup.debug = false;
     $('opt-debug').checked = !hot && !!S.debug;
@@ -3730,7 +3750,7 @@
   }
   /** 规则选择按钮旁边：已勾选的规则 */
   function rulesSummary() {
-    const on = [['opt-hidden', L('卡片隐藏', 'Hidden')], ['opt-twolaps', L('两圈', 'Two laps')], ['opt-traits', L('特性卡', 'Traits')], ['opt-ban', L('随机 Ban', 'Random bans')], ['opt-sketch', L('简笔画卡面', 'Sketch faces')], ['opt-debug', L('调试模式', 'Debug')]].filter(([id]) => $(id).checked).map((x) => x[1]);
+    const on = [['opt-hidden', L('卡片隐藏', 'Hidden')], ['opt-twolaps', L('两圈', 'Two laps')], ['opt-traits', L('特性卡', 'Traits')], ['opt-ban', L('随机 Ban', 'Random bans')], ['opt-sketch', L('简笔画卡面', 'Sketch faces')], ['opt-fulltext', L('具体卡片功能', 'Full card text')], ['opt-debug', L('调试模式', 'Debug')]].filter(([id]) => $(id).checked).map((x) => x[1]);
     $('opt-rules-sum').textContent = on.length ? '· ' + on.join(L('、', ', ')) : L('· 都没开', '· none');
   }
   $('opt-rules-btn').onclick = () => {
@@ -3742,13 +3762,13 @@
   function sendLobby() {
     if (role !== 'host' || inGame) return;
     NET.send('all', {
-      t: 'lobby', mode: setup.mode, hidden: setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits, ban: setup.ban, sketch: setup.sketch, debug: setup.debug, speed: setup.speed, seats: { ...setup.seats }, assign: { ...assign },
+      t: 'lobby', mode: setup.mode, hidden: setup.hidden, twoLaps: setup.twoLaps, traits: setup.traits, ban: setup.ban, sketch: setup.sketch, fullText: setup.fullText, debug: setup.debug, speed: setup.speed, seats: { ...setup.seats }, assign: { ...assign },
       map: setup.map, field: ensureField(),
       levels: { ...setup.levels },
       models: Object.fromEntries(E.ORDER.map((c) => [c, setup.seats[c] === 'llm' ? LLM.shortName(setup.llmModel[c]) : ''])),
     });
   }
-  ['opt-hidden', 'opt-twolaps', 'opt-traits', 'opt-ban', 'opt-sketch', 'opt-debug', 'opt-speed'].forEach((id) => {
+  ['opt-hidden', 'opt-twolaps', 'opt-traits', 'opt-ban', 'opt-sketch', 'opt-fulltext', 'opt-debug', 'opt-speed'].forEach((id) => {
     $(id).addEventListener('change', () => {
       if (role === 'guest') return;
       if (id === 'opt-hidden' && playMode !== 'hotseat') setup.hidden = $(id).checked;
@@ -3756,6 +3776,7 @@
       if (id === 'opt-traits') setup.traits = $(id).checked;
       if (id === 'opt-ban') setup.ban = $(id).checked;
       if (id === 'opt-sketch') setup.sketch = $(id).checked;
+      if (id === 'opt-fulltext') setup.fullText = $(id).checked;
       if (id === 'opt-debug') setup.debug = playMode !== 'hotseat' && $(id).checked;
       rulesSummary();
       if (id === 'opt-speed') setup.speed = Number($(id).value);
@@ -3792,6 +3813,7 @@
     if (setup.mode !== 'faf') setup.traits = $('opt-traits').checked;
     setup.ban = $('opt-ban').checked;
     setup.sketch = $('opt-sketch').checked;
+    setup.fullText = $('opt-fulltext').checked;
     setup.debug = playMode !== 'hotseat' && $('opt-debug').checked;
     if (playMode === 'lan') {
       try { await NET.start(); } catch (e) { $('setup-error').textContent = netErr(e); return; }
@@ -4381,7 +4403,42 @@
     }
   }
 
-  // 打开“卡片”时才生成：98 张卡图共 13 MB，一进页面就下载会把联机的消息挤在后面
+  // ---------- 卡片详情页：卡片一览、玩家栏里看得见的卡、自己的手牌都能点进来 ----------
+  const CAT_TEXT = { dice: ['骰子', 'Dice'], move: ['移动', 'Movement'], attack: ['攻击', 'Attack'], guard: ['防御', 'Defense'], res: ['资源', 'Resource'], func: ['功能', 'Utility'], trap: ['陷阱', 'Trap'], basic: ['基础', 'Basic'] };
+  const TARGET_TEXT = {
+    player: ['一名玩家', 'a player'], cell: ['外圈一格', 'an outer-ring cell'], cell2: ['外圈相邻两格', 'two adjacent outer-ring cells'],
+    ownPiece: ['一架自家飞机', 'one of your planes'], enemyPiece: ['一架对方飞机', 'an enemy plane'], piece: ['一架场上飞机', 'any plane on the board'],
+    fight: ['自家和对方各一架飞机', 'one of your planes and an enemy plane'], lanePiece: ['一架终点跑道上的飞机', 'a plane in a home lane'],
+    allFinish: ['所有终点格', 'every finish cell'], finishCell: ['一个终点格', 'a finish cell'], effect: ['一个生效中的效果', 'an effect in play'],
+    handCard: ['一张自己的手牌', 'a card in your hand'], handCards: ['1~3 张自己的手牌', '1–3 cards in your hand'], user: ['卡片的使用者', 'the card\'s user'],
+    board: ['场上的陷阱、宝箱或散落金币', 'a trap, chest or coin pile'],
+  };
+  let detailCard = null;
+  function openCard(card) {
+    if (!E.CARDS[card]) return;
+    detailCard = card;
+    const k = E.CARDS[card], t = (x) => (x ? L(x[0], x[1]) : '');
+    hideTapTip();
+    $('dt-art').replaceChildren(cardEl(card, { big: true }));
+    $('dt-art').firstChild.title = '';
+    $('dt-brief').textContent = BRIEF(card);
+    $('dt-brief').hidden = fullText();   // 勾了“显示具体卡片功能”：哪里都不写简略说明
+    $('dt-name').innerHTML = `<span>${k.icon}</span>${escH(CN(card))}<small>${escH(EN() ? k.name : (I18N.CARD_EN[card] || [''])[0])}</small>`;
+    $('dt-facts').innerHTML = [
+      [L('对谁用', 'Target'), card === 'swap' ? L('自家和对方各一架外圈飞机', 'one of your planes and an enemy plane on the outer ring') : t(TARGET_TEXT[k.target])],
+      [L('持续', 'Lasts'), k.forever ? L('无限', 'forever') : k.dur ? L(`${k.dur} 轮`, `${k.dur} round${k.dur === 1 ? '' : 's'}`) : ''],
+      [L('被动使用', 'Passive use'), k.react ? L('可以', 'yes') : ''],
+      [L('分类', 'Type'), t(CAT_TEXT[k.cat])],
+      [L('价值', 'Value'), L(`${k.value} 金币`, `${k.value} coin${k.value === 1 ? '' : 's'}`)],
+    ].filter((f) => f[1]).map((f) => `<span><em>${f[0]}</em>${f[1]}</span>`).join('');
+    $('dt-desc').textContent = DESC(card);
+    $('dt-note').textContent = NOTE(card);
+    $('dt-note-box').hidden = !NOTE(card);
+    openModal('modal-card');
+    $('modal-card').querySelector('.modal-card').scrollTop = 0;
+  }
+
+  // 打开“卡片”时才生成：卡图共 13 MB，一进页面就下载会把联机的消息挤在后面
   function buildCardList() {
     const box = $('card-list');
     box.innerHTML = '';
@@ -4394,14 +4451,19 @@
       row.className = 'card-row';
       row.appendChild(el);
       const p = document.createElement('p');
-      const nm = k.id ? CN(k.id) : k.name, ds = k.id ? DESC(k.id) : k.desc, nt = k.id ? NOTE(k.id) : k.note;
+      const nm = k.id ? CN(k.id) : k.name, full = fullText(), nt = full ? NOTE(k.id) : '';
       const banned = state && (state.ban || []).includes(k.id), doubled = state && (state.double || []).includes(k.id);
       if (banned) row.classList.add('banned');
       const tag = banned ? `<span class="ban-tag">${L('本局 Ban', 'Banned')}</span>` : doubled ? `<span class="dbl-tag">${L('本局 ×2', '×2 this game')}</span>` : '';
       const cnt = banned ? 0 : doubled ? k.count * 2 : k.count;
-      p.innerHTML = `<b>${esc(nm)}${tag}<small>${L(`卡池 ${cnt} 张`, `${cnt} in the pool`)}${k.dur ? L(' · 持续 ' + k.dur + ' 轮', ` · lasts ${k.dur} round${k.dur === 1 ? '' : 's'}`) : k.forever ? L(' · 一直持续', ' · permanent') : ''}${k.basic ? L(' · 基础卡', ' · basic card') : ''}</small></b><br>${esc(ds)}`
+      p.innerHTML = `<b>${esc(nm)}${tag}<small>${L(`卡池 ${cnt} 张`, `${cnt} in the pool`)}${full && durText(k) ? ' · ' + durText(k) : ''}${k.basic ? L(' · 基础卡', ' · basic card') : ''}</small></b><br>${briefHtml(k.id)}`
         + (nt ? `<span class="note">${esc(nt)}</span>` : '');
       row.appendChild(p);
+      const more = document.createElement('button');
+      more.className = 'ghost card-more';
+      more.textContent = L('卡片详情', 'Details');
+      row.appendChild(more);
+      row.onclick = () => openCard(k.id);   // 点整行都能进详情页
       grid.appendChild(row);
     };
     E.CARD_IDS.forEach((id) => addRow({ ...E.CARDS[id], id }, cardEl(id, { lazy: true })));
@@ -4432,7 +4494,7 @@
     for (let n = t; n && n !== document.body; n = n.parentNode) {
       if (n.nodeType !== 1) continue;
       // 按钮、输入框、能出的卡、能走/能选的棋子：点了有自己的作用，不弹说明
-      if (n.matches('button, input, select, textarea, label, a, .card.playable, .card-box, .piece.movable, .piece.targetable, .pick-cell')) return null;
+      if (n.matches('button, input, select, textarea, label, a, .card.playable, .card-box, .chip-card[data-card], .card-row, .piece.movable, .piece.targetable, .pick-cell')) return null;
       if (n.getAttribute('title')) return n.getAttribute('title');
       if (n instanceof SVGElement) {
         const st = [...n.children].find((c) => c.tagName === 'title');
@@ -4461,7 +4523,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;   // 在输入框里打字（聊天、命令）不触发快捷键
-    if (e.key === 'Escape') { if (targeting) endTargeting(null); else if (selCard !== null) selectCard(null); return; }
+    if (e.key === 'Escape') { if (!$('modal-card').hidden) closeModal('modal-card'); else if (targeting) endTargeting(null); else if (selCard !== null) selectCard(null); return; }
     // 拼点：空格开始转（热座里有几个真人就按几次，一次开一个），转完再按空格“继续”。别的窗口盖在上面时不管
     if (e.code === 'Space' && !$('modal-rolloff').hidden && ![...document.querySelectorAll('.modal:not([hidden])')].some((m) => m.id !== 'modal-rolloff')) {
       e.preventDefault();
@@ -4495,6 +4557,7 @@
   function relang() {
     applyStatic();
     if (!$('modal-cards').hidden) buildCardList();
+    if (!$('modal-card').hidden) openCard(detailCard);
     refreshMenu();
     if (!$('modal-rooms').hidden) { openRooms(); }
     if (!state) return;

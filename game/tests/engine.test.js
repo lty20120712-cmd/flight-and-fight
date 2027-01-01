@@ -3385,7 +3385,7 @@ test('除你武器：抢走别人打出的卡，那张卡不生效；卡进抢�
   assert.deepStrictEqual(r.state.hands.blue, ['skip']);
   assert.strictEqual(r.state.pool.skip, p0.skip);
   assert.strictEqual(r.state.pool.disarm, p0.disarm + 1);
-  assert.ok(r.events.some((e) => e.type === 'disarmed' && e.color === 'blue' && e.from === 'red' && e.card === 'skip' && e.why === 'play'));
+  assert.ok(r.events.some((e) => e.type === 'disarmed' && e.color === 'blue' && e.from === 'red' && e.card === 'skip'));
 });
 test('除你武器本身也能被抢：抢走它，原来的卡照常生效', () => {
   const s = cardGame();
@@ -3469,23 +3469,91 @@ test('作废“作废”时，提问里带着陷阱的格子号', () => {
   assert.strictEqual(vs.kind, 'barrier');
   assert.strictEqual(vs.cell, 5);
 });
-test('除你武器：抢别人得到的卡，看不见的也能抢，抢到后公开', () => {
-  let ctx = null;
+test('除你武器：别人得到的卡抢不了，也不再提问', () => {
   const r = cardChest(() => {
     let s = cardGame({ hidden: true });
     s.chests = [6]; s.planes.red = [1, -1, -1, -1]; s.hands.blue = ['disarm'];
     return E.applyRoll(s, 5).state;
   }, (s) => E.applyMove(s, 0, (q) => {
-    if (q.kind === 'react' && q.card === 'disarm') { ctx = q.ctx; return true; }
+    assert.ok(!(q.kind === 'react' && q.card === 'disarm'));
     return q.kind === 'react' ? false : 0;
   }));
-  assert.strictEqual(ctx.card, null);
-  assert.strictEqual(ctx.why, 'gain');
-  const got = r.events.find((e) => e.type === 'disarmed');
-  assert.ok(got && got.from === 'red');
-  assert.deepStrictEqual(r.state.hands.blue, [got.card]);
-  assert.deepStrictEqual(r.state.hands.red, []);
-  assert.ok(!E.secretFlags(r.state, 'blue').some(Boolean));
+  assert.strictEqual(r.state.hands.red.length, 1);
+  assert.deepStrictEqual(r.state.hands.blue, ['disarm']);
+});
+const calmFx = (s, card, target, more = {}) => { const e = { uid: ++s.uid, card, by: 'blue', target, left: 3, tick: target, late: 0, ...more }; s.effects.push(e); return e; };
+test('无事发生：全场效果一起清掉，不结算收益，陷阱、宝箱不动', () => {
+  const s = cardGame();
+  s.planes.red = [20, 5, -1, -1]; s.planes.blue = [7, -1, -1, -1];
+  calmFx(s, 'half', 'red', { by: 'red' }); calmFx(s, 'ones', 'blue'); calmFx(s, 'hub', 'all', { tick: 'blue' });
+  calmFx(s, 'teamwork', 'red', { by: 'red' }); calmFx(s, 'knife', 'green', { left: E.FOREVER });
+  calmFx(s, 'soul', 'red', { by: 'red', plane: 0, pos: 30, lane: null, prev: null });
+  s.barriers = [{ cell: 5, kind: 'block', by: 'yellow' }]; s.chests = [40];
+  const p = s.pool.calm;
+  const r = play(s, 'calm', {});
+  assert.deepStrictEqual(r.state.effects, []);
+  assert.deepStrictEqual(r.state.planes.red, [20, 5, -1, -1]);
+  assert.strictEqual(r.state.barriers.length, 1);
+  assert.deepStrictEqual(r.state.chests, [40]);
+  assert.strictEqual(r.state.pool.calm, p + 1);
+  assert.strictEqual(r.events.filter((e) => e.type === 'expire' && e.why === 'calm').length, 6);
+});
+test('无事发生：永久灵魂在原地变回普通飞机；绝望时刻解除后停在终点格的飞机立即到达', () => {
+  const s = cardGame();
+  s.planes.red = [E.GONE, -1, -1, -1];
+  calmFx(s, 'spirit', 'red', { by: 'red', left: E.FOREVER, plane: 0, pos: 17, lane: null, prev: null, cross: false });
+  s.planes.blue = [E.lanePos('blue', 'blue', E.LANE_LEN), -1, -1, -1];
+  calmFx(s, 'despair', 'blue');
+  const r = play(s, 'calm', {});
+  assert.strictEqual(r.state.planes.red[0], 17);
+  assert.strictEqual(r.state.planes.blue[0], E.FINISH);
+});
+test('无事发生：被不敢高声语禁用时只有它能用；睡着时用不了；场上没有效果时用不了', () => {
+  const s = cardGame();
+  s.hands.red = ['again', 'calm'];
+  assert.ok(!E.cardOptions(s, 'red', 'calm').ok);
+  calmFx(s, 'silence', 'red');
+  assert.ok(E.canPlayCards(s, 'red'));
+  assert.ok(!E.cardOptions(s, 'red', 'again').ok);
+  assert.ok(E.cardOptions(s, 'red', 'calm').ok);
+  assert.throws(() => E.resolve(s, { type: 'play', index: 0 }, () => false));
+  const r = E.resolve(s, { type: 'play', index: 1 }, () => false);
+  assert.ok(E.cardOptions(r.state, 'red', 'again').ok);
+  const t = cardGame(); t.hands.red = ['calm'];
+  calmFx(t, 'sleep', 'red');
+  assert.ok(!E.canPlayCards(t, 'red'));
+  const u = cardGame(); u.hands.red = ['again'];
+  calmFx(u, 'silence', 'red');
+  assert.ok(!E.canPlayCards(u, 'red'));
+});
+test('无事发生：可以被无懈可击作废，效果都留着', () => {
+  const s = cardGame();
+  calmFx(s, 'half', 'blue'); s.hands.blue = ['nullify'];
+  const r = play(s, 'calm', {}, (q) => (q.kind === 'react' ? q.card === 'nullify' : 0));
+  assert.strictEqual(r.state.effects.length, 1);
+});
+test('无事发生：电脑被禁用卡片、或坏效果多时会用，自己好效果多时不用', () => {
+  for (const level of ['easy', 'normal', 'hard']) {
+    const St = require('../js/strategy.js');
+    const s = cardGame({ players: [{ color: 'red' }, { color: 'blue' }] });
+    s.planes.red = [10, -1, -1, -1]; s.hands.red = ['calm'];
+    calmFx(s, 'silence', 'red', { left: 5 }); calmFx(s, 'ones', 'red'); calmFx(s, 'whim', 'blue');
+    assert.deepStrictEqual(St.decide(s, 'chooseCard', level, undefined, 2000), { type: 'play', index: 0 }, level);
+    const g = cardGame({ players: [{ color: 'red' }, { color: 'blue' }] });
+    g.planes.red = [10, -1, -1, -1]; g.hands.red = ['calm'];
+    calmFx(g, 'whim', 'red', { by: 'red' }); calmFx(g, 'again3', 'red', { by: 'red' });
+    assert.strictEqual(St.decide(g, 'chooseCard', level, undefined, 2000), null, level);
+  }
+});
+test('每张卡都有简略说明（中英文）和卡面简笔画', () => {
+  global.window = global.window || {};
+  require('../js/i18n.js');
+  const I = global.window.FXQ.I18N, Art = require('../js/cardart.js');
+  for (const id of E.CARD_IDS) {
+    assert.ok(E.CARDS[id].brief, id);
+    assert.ok(I.BRIEF_EN[id] && I.CARD_EN[id], id);
+    assert.ok(Art.svg(id), id);
+  }
 });
 test('驱逐令：只能选停在抽卡格、补给点、商店格上的飞机', () => {
   const s = two2();

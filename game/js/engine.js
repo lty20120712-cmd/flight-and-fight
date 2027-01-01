@@ -32,7 +32,7 @@
   let ENTRY = 49;         // 本色跑道入口（外圈上，随地图；四色相同）
   let LANE_START = 50;    // 跑道 L1
   /** 版本号：主版本.卡片批次.小改动（第二位要先和用户确认，最后一位小改动自己加） */
-  const VERSION = '1.1.2';
+  const VERSION = '1.2.0';
   let LANE_LEN = 5;        // 终点跑道几格（自制地图 3~8，四家相同）
   let FINISH = 55;        // 终点格
   const LAP = 100;        // 150..152：外圈相对第 50..52 格
@@ -86,498 +86,602 @@
    *         piece 场上任意飞机 / effect 生效中的卡 / handCard 自己的手牌 / user 卡片的使用者（反弹）。实际怎么选以 cardOptions 为准
    * dur：持续的“轮”数（没有则是一次性）；turnOnly：只在目标自己的回合有效
    * cat：dice 骰子 / move 移动 / attack 攻击 / guard 防御 / res 资源 / func 功能 / trap 陷阱（只影响卡面颜色）
-   * desc：卡面上的功能说明；note：补充说明（鼠标悬停和“卡片”一览里显示）
+   * brief：简略说明（出牌、选卡、商店等地方显示，不写轮数，由界面另外标）；desc：功能（卡片详情页、鼠标悬停）；note：补充说明（只在卡片详情页）
    */
   const CARDS = {
     remote: {
       no: 1, name: "遥控骰子", icon: "🎮", cat: "dice", count: 9, target: "value",
+      brief: "自定义下一次骰子点数",
       desc: "下次掷骰的点数由自己定（1~6）",
       note: "定的是点数不是步数，照常吃步数加成；没有在途飞机时定 6 可以起飞。优先于“步步为营”“六六大顺”。",
     },
     half: {
       no: 2, name: "胜天半子", icon: "🌗", cat: "move", count: 6, target: "none", dur: 3,
+      brief: "50%步数加成",
       desc: "3轮内，步数加成 +50%",
       note: "加算：与其他百分比加成相加。步数 = [点数 + 点数×加成合计 + 固定步数] × 乘算倍率，向上取整。能否起飞只看骰子点数。",
     },
     far: {
       no: 3, name: "远走高飞", icon: "🚀", cat: "move", count: 5, target: "none", dur: 3,
+      brief: "有概率获得2倍或3倍步数加成",
       desc: "3轮内，每次掷骰后随机获得步数加成：+0%（1/4）、+100%（1/2）、+200%（1/4）",
       note: "每次掷骰单独抽。加算：与其他百分比加成相加。",
     },
     again: {
       no: 4, name: "再来一次！", icon: "🔁", cat: "dice", count: 10, target: "none",
+      brief: "再掷一次骰子",
       desc: "本回合可以再掷一次骰子",
       note: "在跳格、飞行之后发生，再掷后仍可跳格、飞行。可与“再来三次”叠加。",
     },
     untouch: {
       no: 5, name: "无法选中", icon: "🫥", cat: "guard", count: 8, target: "none", dur: 3, react: true,
+      brief: "免除碰撞",
       desc: "免除一次碰撞；或3轮内自家飞机不会被碰撞",
       note: "被撞时使用（不占回合开始的 2 张名额）免除这一次；回合开始使用则持续 3 轮。",
     },
     skip: {
       no: 6, name: "冰冰冰！", icon: "❄️", cat: "attack", count: 8, target: "player",
+      brief: "跳过1回合",
       desc: "选一名玩家，跳过他本轮的回合",
       note: "可对自己使用：立即跳过本回合。",
     },
     detour: {
       no: 7, name: "借过一下", icon: "↪️", cat: "move", count: 5, target: "none", dur: 3,
+      brief: "自家飞机落在任何外圈格都触发跳格",
       desc: "3轮内，自家飞机落在任何外圈格都触发跳格",
       note: "跳到前方下一个本色格；落在本色虚线起点照常飞行。各色跑道入口格（抽卡格）不跳格。",
     },
     block: {
       no: 8, name: "闲人止步", icon: "🚧", cat: "trap", count: 9, target: "cell",
+      brief: "放置一个路障",
       desc: "在一个外圈格放路障（陷阱）：飞机经过或停在这里时必须停下，结束回合",
       note: "触发后消失。跳格、飞行越过不触发，落点是路障则触发。被拦下照常撞子、开宝箱，但不再跳格飞行，剩余掷骰作废。自家飞机也会被拦。",
     },
     ice: {
       no: 9, name: "冰冻三尺", icon: "🧊", cat: "trap", count: 6, target: "cell",
+      brief: "放置一个冰障",
       desc: "在一个外圈格放冰障（陷阱）：效果同路障，被拦的飞机下回合还不能移动",
       note: "触发后消失。其余同“闲人止步”。",
     },
     promote: {
       no: 10, name: "飞黄腾达", icon: "⭐", cat: "move", count: 2, target: "ownPiece",
+      brief: "直接传送到终点跑道",
       desc: "把一架在场的自家飞机移到自家终点跑道第一格",
       note: "只能选起飞点或外圈上的飞机；被冰住的不能选。",
     },
     strike: {
       no: 11, name: "降维打击", icon: "💥", cat: "attack", count: 2, target: "enemyPiece",
+      brief: "对任意一架对方飞机施加一次碰撞",
       desc: "对任意一架对方飞机施加一次碰撞",
       note: "起飞点、外圈、跑道上的都能选，不能选自家飞机。可被“无法选中”防御。",
     },
     draw2: {
       no: 12, name: "多多益善", icon: "🃏", cat: "res", count: 7, target: "none",
+      brief: "抽两张卡",
       desc: "抽两张卡",
       note: "",
     },
     ones: {
       no: 13, name: "步步为营", icon: "🐢", cat: "dice", count: 6, target: "player", dur: 3,
+      brief: "目标每次掷骰都只会掷出 1",
       desc: "3轮内，目标每次掷骰都只会掷出 1",
       note: "可对自己或他人使用，对他人从其下一回合起算。与“六六大顺”作用于同一人时，后用的覆盖先用的。",
     },
     sixes: {
       no: 14, name: "六六大顺", icon: "🎲", cat: "dice", count: 6, target: "player", dur: 3,
+      brief: "目标每次掷骰都只会掷出 6",
       desc: "3轮内，目标每次掷骰都只会掷出 6",
       note: "可对自己或他人使用，但不能对特性是“守旧者”的玩家使用。掷 6 不续掷。与“步步为营”作用于同一人时，后用的覆盖先用的。",
     },
     again3: {
       no: 15, name: "再来三次", icon: "🔂", cat: "dice", count: 5, target: "none", dur: 3,
+      brief: "每回合可以再掷一次骰子",
       desc: "3轮内，每回合可以再掷一次骰子",
       note: "在跳格、飞行之后发生，再掷后仍可跳格、飞行。",
     },
     invest: {
       no: 16, name: "长远投资", icon: "💰", cat: "res", count: 4, target: "player", turnOnly: true,
+      brief: "根据掷出点数获得卡片，但回合内不移动",
       desc: "目标在自己的回合掷骰后不移动，改为获得与点数相同张数的卡",
       note: "可对自己或他人使用。只在目标自己的一个回合内有效，掷几次就得几次卡；别人在目标回合里掷骰不触发。",
     },
     nullify: {
       no: 17, name: "无懈可击", icon: "🚫", cat: "guard", count: 9, target: "none", dur: 1, react: true,
+      brief: "作废卡片效果",
       desc: "作废一张刚打出的卡或一次陷阱效果；或1轮内自己受到的卡片效果全部作废",
       note: "持续多轮的卡只能在打出时作废，生效期间不能。可以作废另一张“无懈可击”。基础卡不能被作废。被动使用不占 2 张名额。",
     },
     second: {
       no: 18, name: "第二条路", icon: "✈️", cat: "func", count: 5, target: "none",
+      brief: "起飞第二架飞机",
       desc: "自家已有飞机在场时，再从机库起飞一架",
       note: "机库里要还有飞机。场上有多架自家飞机时，每回合仍只走一架。",
     },
     recycle: {
       no: 19, name: "循环利用", icon: "♻️", cat: "res", count: 4, target: "effect",
+      brief: "消除一个效果并占为己有",
       desc: "复制场上一个效果对应的卡收入手牌，并去掉这个效果",
       note: "经济大萧条只去掉一名玩家身上的。复制的卡不占卡池数量。不能拿陷阱。",
     },
     boost: {
       no: 20, name: "一鼓作气", icon: "💪", cat: "move", count: 5, target: "none",
+      brief: "根据机库飞机数提供步数加成",
       desc: "本回合步数 × 自家机库剩余飞机数",
       note: "乘算：先算完所有加算再乘。例：掷 6，远走高飞 +200%、胜天半子、快人一步、机库 3 架 → [6 + 6×250% + 3] × 3 = 72。",
     },
     sleep: {
       no: 21, name: "你睡着了？", icon: "💤", cat: "attack", count: 3, target: "player", dur: 3,
+      brief: "让目标进入梦游状态",
       desc: "3轮内，目标只能掷骰：不能使用、获得卡片，身上其他持续卡也失效",
       note: "相当于只会掷骰的人机：走到宝箱、补给格得不到卡，但会触发陷阱；不能拐入自家终点跑道（可能因此错过）。",
     },
     hide: {
       no: 22, name: "隐形涂装", icon: "👻", cat: "guard", count: 6, target: "piece", dur: 5,
+      brief: "让一架飞机进入隐身状态",
       desc: "5轮内，一架场上飞机不能被卡片选中，也不会被碰撞",
       note: "不会触发陷阱，照常开宝箱、领卡。",
     },
     mute: {
       no: 23, name: "有懈可击", icon: "🔇", cat: "guard", count: 5, target: "player", dur: 7,
+      brief: "压制“无懈可击”和“反弹”",
       desc: "目标手里有“无懈可击”或“反弹”：弃掉一张，5轮内不能使用这两种卡；没有：7轮内不能使用",
       note: "两种都有时随机弃一张。主动、被动使用都禁止。这张卡不能被“无懈可击”和“反弹”作用。",
     },
     backfire: {
       no: 24, name: "适得其反", icon: "🙃", cat: "dice", count: 6, target: "player", dur: 3,
+      brief: "目标算出的步数 ≥4 时改为走 0 步",
       desc: "3轮内，目标算出的步数 ≥4 时改为走 0 步",
       note: "只改步数，不改骰子点数。",
     },
     teleport: {
       no: 25, name: "传送机", icon: "🌀", cat: "move", count: 3, target: "piece",
+      brief: "把一架场上飞机传送到任意外圈格",
       desc: "把一架场上飞机传送到任意外圈格",
       note: "落点可触发碰撞、宝箱、补给、陷阱，不触发跳格、飞行。",
     },
     nogo: {
       no: 26, name: "你不许走", icon: "✋", cat: "attack", count: 5, target: "player", react: true,
+      brief: "作废一次机库起飞或终点到达",
       desc: "目标掷出的点数刚好能让飞机到终点，或场上无飞机时掷 6 准备起飞：让这次掷骰作废",
       note: "",
     },
     permit: {
       no: 27, name: "临时起飞许可", icon: "🛫", cat: "move", count: 5, target: "none", dur: 3, react: true,
+      brief: "允许沿其他颜色飞行虚线起飞",
       desc: "自家飞机经过任意颜色的飞行虚线起点时，沿虚线飞行；或3轮内每次经过都飞行",
       note: "飞完若还有剩余步数，继续走。",
     },
     extend: {
       no: 28, name: "贪得无厌", icon: "⏳", cat: "func", count: 4, target: "effect",
+      brief: "延长效果的持续时间",
       desc: "把场上一个效果再延长它原本的持续时间",
       note: "例如 3 轮的卡再延长 3 轮（现有卡为 1/3/5/7 轮）。",
     },
     steal: {
       no: 29, name: "拿来主义", icon: "🫳", cat: "res", count: 6, target: "player",
+      brief: "随机抢走一名玩家的一张手牌",
       desc: "随机抢走一名玩家的一张手牌",
       note: "目标要有手牌。",
     },
     stealPro: {
       no: 30, name: "拿来主义·PRO版", icon: "🦅", cat: "res", count: 4, target: "player",
+      brief: "抢走一名玩家的指定手牌",
       desc: "选一名玩家手里的一张卡，抢走它",
       note: "",
     },
     tired: {
       no: 31, name: "筋疲力尽", icon: "🥱", cat: "move", count: 5, target: "player", dur: 3,
+      brief: "-50%步数加成",
       desc: "3轮内，目标步数加成 −50%",
       note: "加算：与其他百分比加成相加，合计最低 −100%。",
     },
     localize: {
       no: 32, name: "入乡随俗", icon: "🏠", cat: "func", count: 3, target: "ownPiece", react: true,
+      brief: "将别家跑道视作自己的",
       desc: "自家飞机经过任意颜色的终点跑道路口时，拐入该跑道并视作自家跑道",
       note: "正着走、倒着走经过都能用，灵魂也能用。到达那条跑道的终点同样算完成；终点跑道上因此也可能发生碰撞。",
     },
     silence: {
       no: 33, name: "不敢高声语", icon: "🤐", cat: "attack", count: 4, target: "player", dur: 5,
+      brief: "目标禁用卡片",
       desc: "5轮内，目标不能使用卡片",
       note: "已生效的持续卡照常生效。",
     },
     convert: {
       no: 34, name: "变废为宝", icon: "🪄", cat: "res", count: 5, target: "handCard",
+      brief: "把一张手牌变成“遥控骰子”",
       desc: "把一张手牌变成“遥控骰子”",
       note: "不占卡池里“遥控骰子”的数量。",
     },
     whim: {
       no: 35, name: "随心所欲", icon: "🎯", cat: "dice", count: 2, target: "none", dur: 3,
+      brief: "每次掷骰的点数都由自己定",
       desc: "3轮内，每次掷骰的点数都由自己定",
       note: "",
     },
     wrongway: {
       no: 36, name: "南辕北辙", icon: "🔙", cat: "move", count: 6, target: "piece", dur: 1,
+      brief: "一架场上飞机临时反向移动",
       desc: "1轮内，一架场上飞机反向移动",
       note: "作用于飞机而非玩家。反向时仍可拐入自家终点跑道；不能选终点跑道上的飞机。",
     },
     uturn: {
       no: 37, name: "回头是岸", icon: "🔃", cat: "func", count: 4, target: "piece",
+      brief: "一架场上飞机永久反向移动",
       desc: "一架场上飞机永久反向移动",
       note: "规则同“南辕北辙”。倒着走有时能抄近路。",
     },
     bomb: {
       no: 38, name: "要小心哦！", icon: "💣", cat: "trap", count: 7, target: "cell",
+      brief: "放置一颗炸弹",
       desc: "在一个外圈格放炸弹（陷阱）：飞机停在这里时回到机库",
       note: "不算碰撞，“无法选中”挡不住。",
     },
     thin: {
       no: 39, name: "如履薄冰", icon: "⚠️", cat: "trap", count: 5, target: "cell2",
+      brief: "放置一段险路",
       desc: "在两个相连的外圈格放险路（陷阱）：飞机停在上面时，下回合掷骰须大于 3，否则回到机库",
       note: "不算碰撞，“无法选中”挡不住。只看点数，与步数无关。",
     },
     bounce: {
       no: 40, name: "反弹", icon: "🪞", cat: "guard", count: 6, target: "user", react: true,
+      brief: "反弹卡片给使用者",
       desc: "自己或自家飞机被卡片选中时，把效果转给出卡人（或其飞机）",
       note: "找不到合适对象时不能用（如出卡人场上没有飞机）。不能反弹陷阱。",
     },
     twoDice: {
       no: 41, name: "三心二意", icon: "🤔", cat: "dice", count: 5, target: "none", dur: 3,
+      brief: "每次掷骰掷出两个点数，任选其一",
       desc: "3轮内，每次掷骰掷出两个点数，任选其一",
       note: "只能对自己用。与“随心所欲”“步步为营”“六六大顺”互相覆盖，后用的取代先用的；“遥控骰子”优先。选定的点数照常吃加成，选 6 可以起飞。",
     },
     swap: {
       no: 42, name: "乾坤大挪移", icon: "☯️", cat: "move", count: 3, target: "ownPiece",
+      brief: "两家飞机交换位置",
       desc: "交换外圈上一架自家飞机和一架对方飞机的位置",
       note: "不能选隐形飞机。交换不算停下：不撞子、不跳格、不飞行、不开宝箱、不触发陷阱。不能被“反弹”。",
     },
     molt: {
       no: 43, name: "金蝉脱壳", icon: "🦋", cat: "guard", count: 5, target: "ownPiece", react: true,
+      brief: "返回起点而非返回机库",
       desc: "自家飞机将回到机库时，改为回到自家起飞点",
       note: "只能在被询问时使用。撞子、降维打击、炸弹、险路等任何回机库的情况都适用；一张只救一架。起飞点上的飞机不会被普通撞子撞到。",
     },
     gift: {
       no: 44, name: "天上掉馅饼", icon: "🥧", cat: "res", count: 6, target: "cell",
+      brief: "放置一个宝箱",
       desc: "在一个外圈格放宝箱，任何飞机停上去都能打开",
       note: "不能放在已有宝箱的格子和 10/23/36/49；可以和陷阱同格。放下时已在这一格的飞机不会打开它。",
     },
     rotate: {
       no: 45, name: "风水轮流转", icon: "🎡", cat: "func", count: 2, target: "none",
+      brief: "所有玩家传递手牌",
       desc: "所有玩家把全部手牌交给顺时针下一位",
       note: "已排名和睡着（“你睡着了？”）的玩家不交也不收，传递时跳过。使用者其余手牌也要交出。超过 8 张须弃到 8 张。不能被“反弹”。",
     },
     fight: {
       no: 46, name: "你们为什么要打架", icon: "🥊", cat: "attack", count: 4, target: "fight",
+      brief: "两架飞机进入拼点格斗",
       desc: "选一架对方飞机和一架自家飞机，双方进行拼点，胜利的一方撞击另一方",
       note: "撞击可被防御卡挡下。",
     },
     regret: {
       no: 47, name: "真是遗憾呢", icon: "😢", cat: "attack", count: 3, target: "player",
+      brief: "失去一半手牌",
       desc: "目标失去一半手牌（向上取整）",
       note: "目标要有手牌。",
     },
     rampage: {
       no: 48, name: "所向披靡", icon: "🦏", cat: "attack", count: 3, target: "ownPiece", dur: 1,
+      brief: "选中的自家飞机撞击经过的每一格",
       desc: "1轮内，选中的自家飞机撞击经过的每一格",
       note: "",
     },
     fake: {
       no: 49, name: "鱼目混珠", icon: "🐟", cat: "trap", count: 6, target: "cell",
+      brief: "放置一个假宝箱",
       desc: "在一个外圈格放假宝箱（陷阱）：飞机停上去回到机库，其主人获得两张卡",
       note: "外观和普通宝箱一样，无法分辨。",
     },
     ascend: {
       no: 50, name: "一步登天", icon: "🪜", cat: "move", count: 6, target: "none",
+      brief: "新进入终点跑道的自家飞机直接到达终点",
       desc: "本回合新进入终点跑道的自家飞机直接到达终点",
       note: "本来就在跑道上的不算；停在跑道入口（属于外圈）不算。灵魂拐进跑道也算，本体随之到终点。",
     },
     share: {
       no: 51, name: "有福同享", icon: "🍲", cat: "res", count: 7, target: "none",
+      brief: "所有玩家抽一张卡",
       desc: "所有在场玩家各抽一张卡",
       note: "",
     },
     soul: {
       no: 52, name: "灵魂出窍", icon: "👤", cat: "func", count: 5, target: "ownPiece", dur: 3,
+      brief: "原地复制一个临时灵魂",
       desc: "在一架自家飞机处生成灵魂；3轮内每回合多掷一次骰，必须用来移动灵魂；结束时可选择把本体传送到灵魂处",
       note: "灵魂相当于不能撞子、不能被卡片选中的隐形棋子：可开真宝箱、领补给、占据点，无视假宝箱；一步登天、入乡随俗对它照常生效。灵魂跟本体的朝向：本体回头是岸倒着走、用入乡随俗选了别家跑道，灵魂也一样；南辕北辙这类只管本回合的卡不影响灵魂。灵魂到达终点即视为本体到达。4号机的灵魂经过自家跑道入口，也算4号机经过一次。",
     },
     earlyBird: {
       no: 53, name: "笨鸟先飞", icon: "🐦", cat: "func", count: 5, target: "none", dur: 5,
+      brief: "掷6可以起飞机库飞机",
       desc: "5轮内，掷出 6 时可以不走场上飞机，改为从机库起飞一架",
       note: "",
     },
     quick: {
       no: 54, name: "快人一步", icon: "⏩", cat: "move", count: 5, target: "none", dur: 3,
+      brief: "每次步数 +3",
       desc: "3轮内，每次步数 +3",
       note: "加算：+3 与百分比加成一起先算，再乘乘算倍率（一鼓作气）。",
     },
     spirit: {
       no: 55, name: "我怎么飞起来了", icon: "🕊️", cat: "func", count: 2, target: "ownPiece",
+      brief: "将飞机变为永久灵魂",
       desc: "把一架场上的自家飞机永久变成灵魂；每个灵魂每回合多掷一次骰，只能用来走它",
       note: "灵魂不能撞子、不会被撞、不能被任何卡选中，不触发陷阱和假宝箱；可开宝箱、领补给、进商店、占据点、捡金币。它到终点算这架飞机到达。它不算在途飞机：场上只剩灵魂时，掷 6 照常起飞，补偿照常累计。4号机跑两圈对它照样有效。",
     },
     soulUp: {
       no: 56, name: "灵魂飞升", icon: "🌠", cat: "move", count: 4, target: "none", dur: 3,
+      brief: "400%灵魂步数加成",
       desc: "3轮内，自家灵魂的步数 +400%",
       note: "加算：与其他百分比加成相加。灵魂出窍的灵魂和永久灵魂都算。",
     },
     store: {
       no: 57, name: "便携卡片商店", icon: "🏪", cat: "res", count: 5, target: "none",
+      brief: "立即打开卡片商店",
       desc: "立即打开一个卡片商店，离开后消失",
       note: "规则同商店格：随机 8 张卡按价值买，也可以卖卡。经济大萧条期间不能用。",
     },
     slump: {
       no: 58, name: "经济大萧条", icon: "📉", cat: "func", count: 4, target: "none", dur: 5,
+      brief: "资源获取将受到限制",
       desc: "5轮内，除自己以外的玩家不能使用商店、补给点、据点、便携商店、交易所",
       note: "补给点指 10/23/36/49 和 FAF 的基础卡补给点。宝箱、散落的金币、到终点得卡、补偿、低保照常。几个人各用一张时分开算，各自只影响别人；同一人再用一张只刷新时间。",
     },
     free: {
       no: 59, name: "免费主义", icon: "🆓", cat: "func", count: 5, target: "none", react: true,
+      brief: "免除付款",
       desc: "要付金币时使用，免除这一次付款",
       note: "可用在：商店买一张卡、交易所促销、最后一舞；自由买卖成交后（得到卡但不付钱，卖家拿不到钱）；被“欺软怕硬”抢钱时（钱不被抢走）；飞机回机库损失金币时。0 金币的东西不能用。不免 FAF 扣的血。",
     },
     coin3: {
       no: 60, name: "小型补给", icon: "🪙", cat: "res", count: 9, target: "none",
+      brief: "获得 3 金币",
       desc: "获得 3 金币",
       note: "",
     },
     coin5: {
       no: 61, name: "中型补给", icon: "💵", cat: "res", count: 8, target: "none",
+      brief: "获得 5 金币",
       desc: "获得 5 金币",
       note: "",
     },
     coinDrip: {
       no: 62, name: "大型补给", icon: "🏦", cat: "res", count: 7, target: "none", dur: 7,
+      brief: "持续多轮的金币补给",
       desc: "7轮内，每轮获得 1 金币",
       note: "打出时得 1 枚，之后每个自己的回合开始时得 1 枚，共 7 枚。",
     },
     emergency: {
       no: 63, name: "紧急补给", icon: "🆘", cat: "res", count: 6, target: "none", react: true,
+      brief: "金币告急时补充大量金币",
       desc: "金币不多于 1 枚时使用，获得 6 金币",
       note: "回合开始可以主动用；金币降到 1 枚或更少的那一刻会弹窗问一次（不占名额）。",
     },
     bounty: {
       no: 64, name: "悬赏通缉令", icon: "📜", cat: "attack", count: 4, target: "piece", dur: 7,
+      brief: "撞击飞机获得赏金，出卡人也获得金币",
       desc: "7轮内，这架飞机被撞回机库时，出卡人和撞它的人各得 5 金币",
       note: "撞它的就是出卡人时得 10 金币。卡片造成的撞子也算，炸弹、险路不算。兑现一次就结束。一个玩家的飞机上同时只能有一张悬赏。",
     },
     bully: {
       no: 65, name: "欺软怕硬", icon: "😈", cat: "attack", count: 4, target: "player",
+      brief: "掠夺金币数量不多的玩家",
       desc: "选一名金币少于 5 枚的玩家，拿走对方全部金币",
       note: "目标至少要有 1 枚金币。目标可以用无懈可击、反弹或免费主义挡下。",
     },
     lastDance: {
       no: 66, name: "最后一舞", icon: "💃", cat: "func", count: 5, target: "lanePiece", dur: 3,
+      brief: "飞机到达终点获得奖励，未到达也会提供捷径",
       desc: "3轮内，终点跑道上的这架飞机到达终点，出卡人得 3 金币；没到，主人可付 3 金币让它直接到终点",
       note: "任何颜色的飞机都能选。3 轮结束时才问主人；金币不够时，有“超前消费”（手里的卡或效果）才问，可以欠着付。飞机被撞回机库，效果结束。",
     },
     teamwork: {
       no: 67, name: "分工合作", icon: "🤝", cat: "func", count: 4, target: "none", dur: 3,
+      brief: "若飞机未进入终点，起飞第二架飞机",
       desc: "3轮内自家没有飞机到达终点，就从机库起飞一架",
       note: "自家要有飞机在终点跑道上才能用。3 轮内有飞机到达终点，卡就失效；机库没飞机就算了。",
     },
     hub: {
       no: 68, name: "四通八达", icon: "🔀", cat: "func", count: 4, target: "allFinish", dur: 3,
+      brief: "将终点贯通",
       desc: "3轮内，飞机走过终点不退回，穿到对面的终点格，沿那条跑道往外走",
       note: "红对黄、蓝对绿，作用于全场。例：红方飞机在 RL5 走 8 步：RF → YF → YL5 → … → YL1 → 23，之后正着走 24、25…；到 23 时可以用入乡随俗拐进黄方跑道。刚好停在自家终点照常算到达；停在别家终点格不算，下次接着往外走。",
     },
     despair: {
       no: 69, name: "绝望时刻", icon: "⛔", cat: "attack", count: 5, target: "finishCell", dur: 5,
+      brief: "封闭终点",
       desc: "选一个终点格，5轮内不开放",
       note: "停在关闭的终点格上不算到达，飞机停在那里；关闭期间再走，就从终点往回走。重新开放时，停在上面的飞机立即算到达。四通八达生效时，走过关闭的终点照样穿过去。",
     },
     spite: {
       no: 70, name: "你气不气", icon: "😤", cat: "attack", count: 5, target: "player", dur: 3, react: true,
+      brief: "若对方长期未出机库，你可获得奖励",
       desc: "别人拿到补偿时使用：此后3轮对方仍没掷出 6，你得 5 金币，对方的补偿进度清零",
       note: "不能对自己用。3 轮指对方自己的 3 个回合，期间掷出能起飞的点数卡就失效（一般是 6；有“差强人意”特性的玩家没有飞机在场时，掷出 1 也算）。",
     },
     sure: {
       no: 71, name: "胜券在握", icon: "🍀", cat: "func", count: 8, target: "none", react: true,
+      brief: "拼点必胜",
       desc: "在需要拼点之前触发使用，本次拼点你不用参与，且必定最大",
       note: "",
     },
     bet: {
       no: 72, name: "不公平赌约", icon: "🎰", cat: "attack", count: 5, target: "player",
+      brief: "拼点格斗，但使用者占便宜",
       desc: "选中一名玩家，与他进行拼点，失败者给胜利者8金币；若失败者是卡片使用者，则只用给3金币",
       note: "由此方法金币可能变成负值",
     },
     credit: {
       no: 73, name: "超前消费", icon: "💳", cat: "func", count: 6, target: "none", dur: 1, react: true,
+      brief: "允许将金币变为负数",
       desc: "在卡片商店、卡片交易所（两个阶段）或其他要主动花金币的时候，金币不够时使用：这次可以让金币变成负数；在自己的回合主动打出：1回合内主动花金币都可以让金币变成负数",
       note: "持有这张卡时，买不起的卡也能选，选了会弹窗问要不要用。其他要主动花金币的时候指“呼风唤雨”和“最后一舞”。自由买卖中问价或加价超过自己的金币时问；卖家最后拒绝，这张卡还给你。有“超前消费”效果时，暂时不会有消费限制的规则。",
     },
     // ---- 第十一批 ----
     link: {
       no: 74, name: "我们联合", icon: "🔗", cat: "move", count: 5, target: "piece", dur: 3,
+      brief: "两家飞机同时移动",
       desc: "选中场上的一架飞机，3回合内你每次掷骰走自家飞机时，它也跟着走相同的步数",
       note: "跟着走的是你这次实际走的步数。走灵魂、起飞不算；它被冻住时不跟。它按自己的方向一格格走，路障照常拦；落点按传送的规则处理（撞子、宝箱、抽卡格、金币、陷阱），不跳格、不飞行、不进商店。别人隐形的飞机不能选。一名玩家同时只能联合一架飞机，再用只能选同一架（重新计时）。",
     },
     equal: {
       no: 75, name: "均富卡", icon: "⚖️", cat: "res", count: 3, target: "none",
+      brief: "所有玩家现金平分",
       desc: "所有还没完成的玩家的金币平分",
       note: "负数金币也算在内，总数是负数就平分负债。向下取整，除不尽余下的 N 枚金币由系统随机给 N 个人各 1 枚。",
     },
     wind: {
       no: 76, name: "呼风唤雨", icon: "🌪️", cat: "move", count: 5, target: "none",
+      brief: "支付金币行走相应步数",
       desc: "下一次不掷骰子，自己定走1~20步，然后付与步数相同的金币",
       note: "需要场上有在途飞机。步数不能超过自己的金币，除非手里有“超前消费”“免费主义”或身上有超前消费效果；钱不够又不用这两张卡时，只走付得起的步数。自己定的步数不吃任何加成，也不受“适得其反”影响。不算掷骰：不偿还负金币、不算补偿进度、不能起飞。刚好能到终点时别人可以用“你不许走”，作废后付的金币退回。",
     },
     reveal: {
       no: 77, name: "显而易见", icon: "🔍", cat: "func", count: 6, target: "player",
+      brief: "显示一名玩家的手牌",
       desc: "一名玩家现在的手牌全部变为所有人可见",
       note: "之后新拿到的看不见的卡照旧看不见。不勾选卡片隐藏规则时不在卡池里。",
     },
     together: {
       no: 78, name: "有难同当", icon: "🫂", cat: "attack", count: 5, target: "player", react: true,
+      brief: "拉一名玩家下水",
       desc: "自己被抢走或赌输金币、一次实际扣血不少于60（FAF）、飞机回到机库或起飞点时使用：拉一名玩家下水，他受到同样的损失",
       note: "少同样多的金币（可以变成负数，可以用免费主义）；受同样多的真实伤害；回机库或起飞点时选他场上的一架飞机：你是被撞的，他也按碰撞处理（扣血、丢金币、可以用无法选中和金蝉脱壳、拿第一次被撞的补偿），不是被撞的就直接回机库（丢金币）或起飞点。主动花钱、均富卡、交易所扣血、小刀不算。被拉下水受到的损失不能再接着用有难同当。",
     },
     sweep: {
       no: 79, name: "为民除害", icon: "🧹", cat: "func", count: 5, target: "board",
+      brief: "删掉格子上的物品",
       desc: "去掉场上的一个陷阱、宝箱（真假都行）或一堆散落的金币",
       note: "去掉险路时两格一起去掉。假宝箱和普通宝箱看起来一样，去掉的是不是假的不公开。",
     },
     refresh: {
       no: 80, name: "焕然一新", icon: "🔄", cat: "res", count: 6, target: "handCards",
+      brief: "换掉不用的卡",
       desc: "选1~3张其他手牌，换成卡池里的新卡",
       note: "先抽同样张数的新卡，再把选中的卡放回卡池；抽到的卡公开。手里没有别的卡时不能用。",
     },
     disarm: {
       no: 81, name: "除你武器", icon: "🫴", cat: "res", count: 5, target: "none", react: true,
-      desc: "别人用卡或得到卡、卡片弹出时，把这张卡抢过来",
-      note: "有卡片弹出就能抢：主动、被动用的卡（包括除你武器本身）和得到的卡都算，看不见的卡也能抢，抢到后所有人可见。被抢的卡不生效。救命卡抢不了。棋盘上方弹出横幅，只有 5 秒决定；同时还能用无懈可击、反弹等卡时，改成一个弹窗一起选（10 秒）；几个人都有时从卡的主人下家开始依次问。可以被无懈可击作废。",
+      brief: "抢夺别人正在使用的卡",
+      desc: "别人用卡时，把这张卡抢过来",
+      note: "同时还能用无懈可击、反弹等卡时，改成一个弹窗一起选（10 秒）；几个人都有时从卡的主人下家开始依次问。可以被无懈可击作废。",
     },
     evict: {
       no: 82, name: "驱逐令", icon: "🚷", cat: "attack", count: 5, target: "piece",
+      brief: "冰冻并驱逐在特殊格的飞机",
       desc: "选一架停在抽卡格、补给点或卡片商店格上的飞机，冰冻一回合；再过一回合它还没离开这一格，就受到一次碰撞",
       note: "冻住的那个回合结束时，所在格子不再触发（冰冻三尺冻住的会照常触发）。再下一个回合结束时它还在那一格，就算被出卡人撞了一次：回机库，照常丢金币，FAF 还要受碰撞的攻击；无法选中、金蝉脱壳能挡。期间被撞走、传送走就不再追究。",
+    },
+    calm: {
+      no: 83, name: "无事发生", icon: "🍵", cat: "attack", count: 3, target: "none",
+      brief: "清除全场效果",
+      desc: "清除全场所有的效果，自己被禁用卡片时也可使用这张卡片",
+      note: "“禁用”特指具有“不敢高声语”效果；清除的效果包括用在玩家、飞机和全场的效果",
     },
     // ---- 基础卡（编号 B 开头）：开局额外发 2 张；不能被“无懈可击”作废，打出时也不问 ----
     punch: {
       no: "B1", name: "普通攻击术", icon: "👊", cat: "basic", basic: true, count: 20, target: "player",
+      brief: "60攻击",
       desc: "对一名玩家造成 60 点攻击",
       note: "",
     },
     guardB: {
       no: "B2", name: "普通防御术", icon: "🛡️", cat: "basic", basic: true, count: 12, target: "none", react: true,
+      brief: "免疫基础攻击",
       desc: "被基础卡攻击时使用，免疫这一次攻击",
       note: "被攻击就能用，与伤害多少无关。挡不住“小刀”。",
     },
     heal: {
       no: "B3", name: "普通回复术", icon: "💊", cat: "basic", basic: true, count: 16, target: "none", react: true,
+      brief: "回复100血",
       desc: "回复 100 血；或血量归 0 时使用，回复 60 血",
       note: "",
     },
     knife: {
       no: "B4", name: "小刀", icon: "🔪", cat: "basic", basic: true, count: 8, target: "player", forever: true,
+      brief: "持续造成伤害",
       desc: "目标每轮受到 20 点攻击，直到被“坚守”抵消",
       note: "可对自己使用。",
     },
     hold: {
       no: "B5", name: "坚守", icon: "🏰", cat: "basic", basic: true, count: 10, target: "none", dur: 3,
+      brief: "持续防卫基础攻击",
       desc: "3轮内，基础卡对自己的攻击全部作废；可抵消“小刀”",
       note: "身上有“小刀”时使用，两张卡及其效果一同消失。",
     },
     raid: {
       no: "B6", name: "劫掠", icon: "⚔️", cat: "basic", basic: true, count: 10, target: "player",
+      brief: "120攻击",
       desc: "对一名玩家造成 120 点攻击",
       note: "",
     },
     halve: {
       no: "B7", name: "腰斩", icon: "🪓", cat: "basic", basic: true, count: 5, target: "player",
+      brief: "扣除一半血量",
       desc: "造成目标当前血量一半的真实伤害",
       note: "真实伤害，无视防御。",
     },
     drain: {
       no: "B8", name: "窃取", icon: "🧛", cat: "basic", basic: true, count: 9, target: "player",
+      brief: "60攻击，并抢夺血量",
       desc: "对一名玩家造成 60 点攻击，并回复实际造成的伤害值",
       note: "",
     },
     revive: {
       no: "B9", name: "复活术", icon: "✨", cat: "basic", basic: true, count: 6, target: "none", react: true,
+      brief: "复活且回复75%血",
       desc: "血量归 0 时使用，回复到血量上限的 75%",
       note: "",
     },
     grow: {
       no: "B10", name: "生长术", icon: "🌱", cat: "basic", basic: true, count: 7, target: "none",
+      brief: "增加血量上限",
       desc: "血量上限 +150",
       note: "",
     },
     growPro: {
       no: "B11", name: "高级生长术", icon: "🌳", cat: "basic", basic: true, count: 5, target: "none",
+      brief: "增加血量上限且回血",
       desc: "血量上限 +150，血量 +100",
       note: "",
     },
     rage: {
       no: "B12", name: "野蛮", icon: "💢", cat: "basic", basic: true, count: 8, target: "none", turnOnly: true,
+      brief: "100%攻击力加成",
       desc: "本回合攻击 +100%",
       note: "加算：攻击值 = 攻击力 ×（100% + 100%）。",
     },
     healPro: {
       no: "B13", name: "高级回复术", icon: "💖", cat: "basic", basic: true, count: 7, target: "none", dur: 3, react: true,
+      brief: "持续回复血量",
       desc: "3轮内每轮回复 75 血；或血量归 0 时使用，回复 60 血",
       note: "",
     },
     armor: {
       no: "B14", name: "高级防御术", icon: "🪖", cat: "basic", basic: true, count: 10, target: "none", dur: 3,
+      brief: "100%防御力加成",
       desc: "3轮内，自身防御 +100%",
       note: "加算：遇到对方“灵巧”时，防御 = 防御力 ×（100% + 100% − 50%）= 150%。",
     },
     nimble: {
       no: "B15", name: "灵巧", icon: "🤸", cat: "basic", basic: true, count: 6, target: "none", dur: 3,
+      brief: "-50%防御力加成",
       desc: "3轮内，自己攻击时对手防御 −50%",
       note: "加算：对手防御 = 防御力 ×（100% − 50%）；对手有“高级防御术”时为 150%。",
     },
     desperate: {
       no: "F1", name: "无奈之举", icon: "😮‍💨", cat: "guard", count: 6, target: "none", react: true,
+      brief: "丢弃卡片换血",
       desc: "弃 X 张手牌，回复 X×40 血；血量归 0 时也可使用",
       note: "没有其他手牌时不能使用。",
     },
@@ -619,7 +723,7 @@
   const WIND_MAX = 20;         // 呼风唤雨：自己定 1~20 步
   /** 卡片价值（金币）：商店标价、交易所“原价”、自由买卖的起价。数值来自卡片表的“价值”列 */
   const VALUES = {
-    sure: 2, bet: 4, credit: 2, link: 3, equal: 5, wind: 3, reveal: 2, together: 4, sweep: 3, refresh: 2, disarm: 4, evict: 3,
+    sure: 2, bet: 4, credit: 2, link: 3, equal: 5, wind: 3, reveal: 2, together: 4, sweep: 3, refresh: 2, disarm: 4, evict: 3, calm: 5,
     remote: 3, half: 3, far: 3, again: 2, untouch: 2, skip: 2, detour: 3, block: 2, ice: 3, promote: 6, strike: 5, draw2: 3, ones: 3, sixes: 4,
     again3: 3, invest: 5, nullify: 3, second: 5, recycle: 4, boost: 3, sleep: 4, hide: 3, mute: 3, backfire: 3, teleport: 6, nogo: 3, permit: 2,
     extend: 3, steal: 2, stealPro: 3, tired: 3, localize: 4, silence: 4, convert: 2, whim: 6, wrongway: 2, uturn: 4, bomb: 3, thin: 4, bounce: 4,
@@ -940,7 +1044,7 @@
       hp, maxHp,
       miss,
       hitOnce: [],              // 已经用掉“第一次被撞”的玩家（不管有没有拿到补偿）
-      rules: { classicTakeoff: !!cfg.classicTakeoff, cards: cfg.cards !== false, mode, hp: mode === 'faf', hidden: !!cfg.hidden, twoLaps: !!cfg.twoLaps, traits: !!cfg.traits && cfg.cards !== false, ban: !!cfg.ban && cfg.cards !== false, sketch: !!cfg.sketch, debug: !!cfg.debug },
+      rules: { classicTakeoff: !!cfg.classicTakeoff, cards: cfg.cards !== false, mode, hp: mode === 'faf', hidden: !!cfg.hidden, twoLaps: !!cfg.twoLaps, traits: !!cfg.traits && cfg.cards !== false, ban: !!cfg.ban && cfg.cards !== false, sketch: !!cfg.sketch, fullText: !!cfg.fullText, debug: !!cfg.debug },
       ban: [], double: [],      // 卡片随机 Ban：本局卡池里没有的卡、数量翻倍的卡
       traitOffer: [],           // 本局摆出的特性（开局就定好，预览页能看到）
       preview: [],              // 开局预览页：还没点确认的玩家
@@ -1075,6 +1179,8 @@
   const isHidden = (s, c, i) => hasFx(s, 'hide', c, i);
   /** 不能用卡（睡着了、不敢高声语）；“有懈可击”只禁无懈可击 */
   const canUseCards = (s, c) => s.rules.cards && !isOut(s, c) && !asleep(s, c) && !hasFx(s, 'silence', c);
+  /** 只被“不敢高声语”禁着（没睡着）：除了无事发生，别的卡都不能用 */
+  const silenced = (s, c) => s.rules.cards && !isOut(s, c) && !asleep(s, c) && hasFx(s, 'silence', c);
   const canReact = (s, c, card) => canUseCards(s, c) && s.hands[c].includes(card) && !((card === 'nullify' || card === 'bounce') && hasFx(s, 'mute', c))
     && !((card === 'molt' || card === 'localize') && hasTrait(s, c, 'boats'));   // 破釜沉舟：不能对自家飞机用卡
   /** 飞机此刻的方向：回头是岸（永久）、南辕北辙（本回合）各反一次；在终点跑道里总是正着走 */
@@ -1114,7 +1220,7 @@
         return { helps: other ? by : null, harms: other };
       case 'invest': return other ? { helps: null, harms: target } : { helps: by, harms: null };
       case 'sixes': case 'hide': return { helps: target || by, harms: null };
-      case 'block': case 'ice': case 'bomb': case 'thin': case 'fake': return { helps: null, harms: null };
+      case 'block': case 'ice': case 'bomb': case 'thin': case 'fake': case 'calm': return { helps: null, harms: null };
       default: return { helps: by, harms: null };
     }
   }
@@ -1176,9 +1282,9 @@
           const ans = yield { kind: 'react', card: 'disarm', options, player: p, ctx: slim(ctx) };
           pick = ans === true ? 'disarm' : ans;
           asked.add(p);
-        } else if (yield snatchAsk(p, owner, ctx.card, 'play', false, ctx.harms)) pick = 'disarm';
+        } else if (yield snatchAsk(p, owner, ctx.card, ctx.harms)) pick = 'disarm';
         if (pick === 'disarm') {
-          if (yield* useDisarm(s, out, p, owner, ctx.card, 'play', false)) {
+          if (yield* useDisarm(s, out, p, owner, ctx.card)) {
             yield* takePlayed(s, out, p, owner, ctx.card, ctx.kind !== 'play');
             return true;
           }
@@ -1265,7 +1371,7 @@
   function splitReact(ask) {
     if (ask.kind !== 'react' || ask.card !== 'disarm' || !ask.options || ask.options.length < 2) return null;
     const rest = ask.options.filter((c) => c !== 'disarm');
-    return [snatchAsk(ask.player, ask.ctx.by, ask.ctx.card, 'play', false, ask.ctx.harms), { ...ask, card: rest[0], options: rest }];
+    return [snatchAsk(ask.player, ask.ctx.by, ask.ctx.card, ask.ctx.harms), { ...ask, card: rest[0], options: rest }];
   }
   /** 电脑回答合在一起的提问；answer 是平时回答单个提问的函数 */
   function answerSplit(ask, answer) {
@@ -1339,44 +1445,37 @@
     const hidden = !!(s.rules.hidden && SECRET_SRC.has(src));
     if (hidden) s.secret[color][card] = (s.secret[color][card] || 0) + 1;
     out.push({ type: 'gain', color, card, src, hidden });
-    // 除你武器：得到的卡弹出时也能抢（看不见的也行，抢到后公开）
-    const th = yield* snatch(s, out, color, card, 'gain', hidden);
-    if (th) {
-      takeCard(s, color, s.hands[color].lastIndexOf(card));
-      yield* giveSnatched(s, out, th, color, card, 'gain');
-      return;
-    }
     yield* trimHand(s, out, color);
   }
   /**
-   * 除你武器：卡片弹出（有人用卡或得到卡）时，从 owner 下家开始依次问持有者要不要抢。
-   * 抢到（没被作废）返回抢的人；救命卡抢不了。hidden：看不见的得卡，提问里不给卡名。
+   * 除你武器：有人用卡（主动、被动）时，从 owner 下家开始依次问持有者要不要抢。
+   * 抢到（没被作废）返回抢的人；救命卡抢不了。
    */
-  function* snatch(s, out, owner, card, why, hidden, harms) {
+  function* snatch(s, out, owner, card, harms) {
     if (!canSnatch(s, owner, card)) return null;
     const n = s.players.length, start = playerIndex(s, owner);
     for (let k = 1; k < n; k++) {
       const p = s.players[(start + k) % n].color;
       if (isOut(s, p) || isOut(s, owner) || !canReact(s, p, 'disarm')) continue;
-      const use = yield snatchAsk(p, owner, card, why, hidden, harms);
-      if (use && (yield* useDisarm(s, out, p, owner, card, why, hidden))) return p;
+      const use = yield snatchAsk(p, owner, card, harms);
+      if (use && (yield* useDisarm(s, out, p, owner, card))) return p;
     }
     return null;
   }
   const canSnatch = (s, owner, card) => !!(s.rules.cards && card && !SAVE_CARDS.includes(card) && !isOut(s, owner));
-  const snatchAsk = (p, owner, card, why, hidden, harms) => ({ kind: 'react', card: 'disarm', player: p, ctx: { kind: 'disarm', by: p, target: owner, card: hidden ? null : card, why, harms: harms || null } });
+  const snatchAsk = (p, owner, card, harms) => ({ kind: 'react', card: 'disarm', player: p, ctx: { kind: 'disarm', by: p, target: owner, card, harms: harms || null } });
   /** p 用除你武器抢 owner 的卡；返回有没有抢成（没被作废） */
-  function* useDisarm(s, out, p, owner, card, why, hidden) {
+  function* useDisarm(s, out, p, owner, card) {
     if (!s.hands[p].includes('disarm')) return false;
     takeReact(s, p, 'disarm');
-    out.push({ type: 'card', color: p, card: 'disarm', react: true, vs: { card: hidden ? null : card, by: owner, why } });
+    out.push({ type: 'card', color: p, card: 'disarm', react: true, vs: { card, by: owner } });
     const neg = yield* contest(s, out, { kind: 'play', card: 'disarm', by: p, target: owner, helps: p, harms: owner });
     toPool(s, 'disarm');
     return !neg;
   }
   /** 打出的卡被抢（不经过 contest 的，如防御） */
   function* snatchPlayed(s, out, owner, card, pooled, harms) {
-    const th = yield* snatch(s, out, owner, card, 'play', false, harms);
+    const th = yield* snatch(s, out, owner, card, harms);
     if (!th) return false;
     yield* takePlayed(s, out, th, owner, card, pooled);
     return true;
@@ -1385,13 +1484,13 @@
   function* takePlayed(s, out, th, owner, card, pooled) {
     if (pooled) s.pool[card]--;
     else (s.unpool = s.unpool || {})[card] = (s.unpool[card] || 0) + 1;
-    yield* giveSnatched(s, out, th, owner, card, 'play');
+    yield* giveSnatched(s, out, th, owner, card);
   }
   /** 抢到的卡进 thief 手里（所有人可见），手牌超了照常弃 */
-  function* giveSnatched(s, out, thief, from, card, why) {
+  function* giveSnatched(s, out, thief, from, card) {
     fixSecret(s, thief);
     s.hands[thief].push(card);
-    out.push({ type: 'disarmed', color: thief, from, card, why });
+    out.push({ type: 'disarmed', color: thief, from, card });
     yield* trimHand(s, out, thief);
   }
   /** 手牌超过 8 张：一张张弃到 8 张 */
@@ -3042,7 +3141,8 @@
 
   /** 当前玩家能否在此刻打出卡片（回合开始、第一次掷骰前、最多两张） */
   function canPlayCards(s, color) {
-    return s.rules.cards && s.phase === 'start' && currentColor(s) === color && s.ti.cards < 2 && !s.ti.hoardBlock && !hasTrait(s, color, 'oldschool') && canUseCards(s, color);   // 守旧者：不能主动用卡
+    return s.rules.cards && s.phase === 'start' && currentColor(s) === color && s.ti.cards < 2 && !s.ti.hoardBlock && !hasTrait(s, color, 'oldschool')
+      && (canUseCards(s, color) || (silenced(s, color) && s.hands[color].includes('calm')));   // 守旧者：不能主动用卡
   }
 
   /** 场上（起飞点、外圈、跑道）的飞机；别人隐形的飞机选不到，自己的可以 */
@@ -3227,7 +3327,7 @@
         if (s.hands[color].length < 2) no('手里没有别的卡');
         break;
       case 'nogo': no('别人掷出能到终点或起飞的点数时才能用（会弹窗问你）'); break;
-      case 'disarm': no('别人用卡或得到卡时才能用（会弹出横幅问你）'); break;
+      case 'disarm': no('别人用卡时才能用（会弹出横幅问你）'); break;
       case 'evict':
         res.target = 'piece';
         res.choices = fieldPieces(s, color).filter((v) => evictable(s, v.color, v.plane));
@@ -3237,6 +3337,8 @@
       case 'localize': no('自家飞机经过别的颜色的跑道入口时才能用（会弹窗问你）'); break;
       default:
     }
+    if (card === 'calm' && !s.effects.length) no('场上没有生效中的效果');
+    if (card !== 'calm' && silenced(s, color)) no('被“不敢高声语”禁用卡片，只能用“无事发生”');
     // 破釜沉舟：不能对自家飞机用卡
     if (res.ok && hasTrait(s, color, 'boats')) {
       if (BOATS_NO.has(card)) no('破釜沉舟：不能对自家飞机用卡');
@@ -3618,6 +3720,16 @@
         }
         toPool(s, card);
         if (e && e.card === 'despair') { yield* settleHeld(s, out); rankDone(s, out); }
+        break;
+      }
+      case 'calm': {
+        // 无事发生：全场的效果（玩家、飞机、全场的，也包括自己的）一起去掉，不结算到期的收益；永久灵魂在原地变回普通飞机
+        toPool(s, card);
+        const gone = s.effects.slice();
+        out.push({ type: 'calm', color, n: gone.length });
+        for (const e of gone) { expire(s, out, e, 'calm'); if (e.card === 'spirit') unSpirit(s, out, e); }
+        yield* settleHeld(s, out);
+        rankDone(s, out);
         break;
       }
       case 'extend': {

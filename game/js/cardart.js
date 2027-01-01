@@ -843,6 +843,23 @@
       <circle cx="76" cy="30" r="10" ${S(C.red)}/><line x1="69" y1="37" x2="83" y2="23" ${L(C.white, 3)}/>
       <path d="M66 46 h20" ${L(C.dark, 2)}/><line x1="76" y1="54" x2="76" y2="78" ${L(C.wood, 4)}/>
       ${spark(14, 12, 4)}`,
+    // 小人闭着眼喝茶；身边的冰冻、炸弹、禁言等效果都“噗”地化成虚线，什么事也没有
+    calm: () => `
+      <g opacity=".75">
+        <circle cx="14" cy="18" r="10" ${L(C.gray, 1.8)} stroke-dasharray="3 3"/>${snow(14, 18, 5, C.sky)}
+        <circle cx="86" cy="18" r="10" ${L(C.gray, 1.8)} stroke-dasharray="3 3"/><circle cx="85" cy="20" r="4.5" ${S(C.gray, 1.2)}/><path d="M88 16 q2 -4 5 -2" ${L(C.gray, 1.5)}/>
+        <circle cx="89" cy="50" r="9" ${L(C.gray, 1.8)} stroke-dasharray="3 3"/>${T(89, 54, 11, '?', C.gray)}
+        <circle cx="11" cy="50" r="9" ${L(C.gray, 1.8)} stroke-dasharray="3 3"/><path d="M7.5 46.5 l7 7 M14.5 46.5 l-7 7" ${L(C.gray, 2)}/>
+      </g>
+      <ellipse cx="50" cy="73" rx="27" ry="5" ${S(C.purple)}/>
+      <path d="M33 71 Q34 48 50 48 Q66 48 67 71 Q50 76 33 71 Z" ${S(C.lime)}/>
+      <circle cx="50" cy="33" r="16" ${S(SKIN)}/>
+      <path d="M34 31 Q35 15 50 15 Q65 15 66 31 Q58 27 52 22 Q45 28 34 31 Z" ${S(C.dark)}/>
+      <path d="M40 34 q3 3 6 0 M54 34 q3 3 6 0" ${L(K, 1.8)}/>${cheeks(50, 39, 21)}${smile(50, 41, 6)}
+      <path d="M43 56 h14 l-2 10 h-10 z" ${S(C.white)}/><path d="M43.8 59.5 h12.4" ${L(C.green, 2)}/>
+      <circle cx="42" cy="62" r="3.4" ${S(SKIN)}/><circle cx="58" cy="62" r="3.4" ${S(SKIN)}/>
+      <path d="M47 53 q-2 -2 0 -4 M53 53 q2 -2 0 -4" ${L(C.white, 1.6)}/>
+      ${spark(28, 8, 4)}${spark(73, 7, 4)}`,
   };
 
   /** 外圈白边：同一幅画先用白色粗线描一遍 */

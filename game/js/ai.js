@@ -145,7 +145,7 @@
     rage: 4, healPro: 6, armor: 4, nimble: 4, desperate: 5,
     spirit: 7, soulUp: 4, store: 4, slump: 4, free: 4, coin3: 3, coin5: 4, coinDrip: 5, emergency: 5, bounty: 4, bully: 4, lastDance: 3,
     teamwork: 5, hub: 3, despair: 4, spite: 4,
-    link: 4, equal: 4, wind: 5, reveal: 3, together: 5, sweep: 4, refresh: 3, disarm: 6, evict: 4,
+    link: 4, equal: 4, wind: 5, reveal: 3, together: 5, sweep: 4, refresh: 3, disarm: 6, evict: 4, calm: 5,
   };
   const val = (c) => VALUE[c] || 3;
 
@@ -551,8 +551,23 @@
         const low = state.hands[color].map((c2, k) => k).filter((k) => k !== idx && val(state.hands[color][k]) <= 3);
         return low.length >= 2 ? act({ picks: low.slice(0, 3) }) : null;
       }
+      case 'calm': return calmGain(state, color) >= 6 ? act({}) : null;
       default: return null;   // untouch / nullify / bounce / nogo / localize / permit / guardB / revive / together 留着被动用
     }
+  }
+
+  // 效果对身上挂着它的人是好（正）是坏（负），大致折合成步数
+  const FX_WORTH = { whim: 10, twoDice: 5, sixes: 5, again3: 9, half: 4, far: 5, quick: 5, untouch: 5, nullify: 5, hide: 4, armor: 3, hold: 4, coinDrip: 5,
+    soul: 6, spirit: 6, soulUp: 3, earlyBird: 4, detour: 3, permit: 2, teamwork: 3, rampage: 3, lastDance: 2, credit: 1, healPro: 3,
+    sleep: -12, ones: -7, tired: -6, backfire: -6, silence: -6, mute: -3, slump: -6, knife: -8, bounty: -3, spite: -3, wrongway: -4, despair: -8 };
+  /** 无事发生：把全场效果清光，对 color 来说赚多少（少了自己的坏效果、对手的好效果是赚） */
+  function calmGain(state, color) {
+    const n = Math.max(1, E.activeColors(state).length - 1);
+    return state.effects.reduce((sum, e) => {
+      const w = FX_WORTH[e.card] || 0;
+      if (e.target === color) return sum - w;
+      return E.activeColors(state).includes(e.target) ? sum + w / (n === 1 ? 1 : 2) : sum;
+    }, 0);
   }
 
   /** 回合开始时要打的下一张卡（没有就 null） */
@@ -587,8 +602,7 @@
     }
     if (ask.card === 'molt') return true;
     if (ask.card === 'disarm') {
-      // 除你武器：看不见的卡、冲着我来的卡、值钱的卡（价值 3 以上）就抢
-      if (!ctx.card) return true;
+      // 除你武器：冲着我来的卡、值钱的卡就抢
       if (ctx.harms === me) return true;
       return val(ctx.card) >= 5 && ctx.card !== 'disarm';
     }
@@ -608,6 +622,7 @@
       const best = Math.max(...ctx.planes.map((i) => state.planes[me][i]));
       return best >= 6 || ctx.viaCard;
     }
+    if (ctx.card === 'calm') return calmGain(state, me) <= -8;   // 别人要清掉全场效果：自己吃亏多才作废
     // 无懈可击 / 反弹（选项里有反弹、而且是冲着我来的坏事，就反弹回去）
     if ((ask.options || []).includes('bounce') && ctx.harms === me) return 'bounce';
     if (ctx.harms === me && ctx.by !== me) return true;
