@@ -1,7 +1,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const sharp = require('sharp');
 const game = path.resolve(__dirname,'../game');
-const VERSION = '1.1.1 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
+const VERSION = '1.1.2 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
 const out = path.resolve(__dirname,'../outputs/FAF-Lite');
 const read = f => fs.readFileSync(path.join(game,f),'utf8').replace(/\r\n/g,'\n');
 const write = (f,data) => {const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,data)};
@@ -143,10 +143,10 @@ async function build(){
    const status=web?fs.readFileSync(path.join(__dirname,'install.js'),'utf8'):"document.getElementById('offline').textContent='离线资源已内置 · Offline';";
    write(web?'web/index.html':'FAF-Lite.html',page.replace('</head>',()=>head+'</head>').replace('<script data-js=',()=>'<script>'+init+(web?'':local)+status+'</script>\n<script data-js='));
  }
- const hash=crypto.createHash('sha256');
- for(const f of files)hash.update(fs.readFileSync(path.join(out,'web',f)));
- const sw=fs.readFileSync(path.join(__dirname,'sw.js'),'utf8');
- write('web/sw.js','const version="'+hash.update(sw).digest('hex').slice(0,16)+'", assets='+JSON.stringify(files)+';\n'+sw);
+ const hash=crypto.createHash('sha256'), prints={};
+ for(const f of files){const data=fs.readFileSync(path.join(out,'web',f));hash.update(data);prints[f]=crypto.createHash('sha256').update(data).digest('hex').slice(0,12);}
+ const sw=fs.readFileSync(path.join(__dirname,'sw.js'),'utf8').replace(/\r\n/g,'\n');
+ write('web/sw.js','const version="'+hash.update(sw).digest('hex').slice(0,16)+'", assets='+JSON.stringify(prints)+';\n'+sw);
 }
 build().catch(e=>{console.error(e);process.exitCode=1});
 
