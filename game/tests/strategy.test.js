@@ -250,4 +250,12 @@ test('性格只对大师生效：其他难度忽略性格，常规性格等同�
   assert.deepEqual(S.decide({...s,styles:{red:'standard'}},'chooseCard','master',undefined,Infinity),plain('master'));
   for (const st of Object.keys(S.STYLES)) assert.ok(S.decide({...s,styles:{red:st}},'chooseCard','master',undefined,Infinity)!==undefined);
 });
+for (const l of Object.keys(S.levels)) test(l+' 呼风唤雨：付得起直接到终点，付不起留着',s=>{
+  s.planes.red=[51,-1,-1,-1]; s.hands.red=['wind']; s.coins.red=2;
+  assert.equal(choose(s,l),null);
+  s.coins.red=4;
+  const a=choose(s,l); assert.deepEqual(a,{type:'play',index:0});
+  const n=E.resolve(s,a,()=>false).state;
+  assert.equal(S.decide(n,'chooseSteps',l,undefined,Infinity),4);
+});
 console.log(count+' 项通过');

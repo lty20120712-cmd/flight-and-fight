@@ -35,12 +35,12 @@
     rotate: true, styles: true, games: 200, seed: '', threads: Math.max(1, Math.min(16, CORES - 2)),
   };
   // 可以选的地图；网址里的 ?map= 是进来时选好的那张
-  let maps = Maps.list();
+  let maps = Maps.all();
   cfg.map = new URLSearchParams(location.search).get('map') || '';
   const mapOf = (id) => maps.find((m) => m.id === id) || null;
   if (!mapOf(cfg.map)) cfg.map = '';
   if (cfg.map) cfg.games = 1000;   // 测地图平衡至少要这么多局
-  const mapName = (m) => (m ? esc(m.name) : L('经典地图', 'Classic map'));
+  const mapName = (m) => (m ? esc(L(...Maps.label(m))) : L('经典地图', 'Classic map'));
   let job = null;       // 正在跑的：{plan, next, games, errors, workers, t0}
   let result = null;    // 跑完的：{setup, games, errors, seconds, stopped, stats}
   let fatal = '';       // 后台线程起不来等
@@ -56,7 +56,7 @@
     const off = job ? ' disabled' : '';
     const same = new Set(cfg.levels.slice(0, cfg.players)).size === 1;
     $('sim-setup').innerHTML = `
-      <fieldset${off}><legend>${L('地图', 'Map')}</legend><select data-map class="sim-map" aria-label="${L('地图', 'Map')}"><option value="">${L('经典地图', 'Classic map')}</option>${maps.map((m) => `<option value="${m.id}"${m.id === cfg.map ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select>${B.svg(mapOf(cfg.map), { attrs: 'class="sim-map-pic" aria-hidden="true"' })}</fieldset>
+      <fieldset${off}><legend>${L('地图', 'Map')}</legend><select data-map class="sim-map" aria-label="${L('地图', 'Map')}"><option value="">${L('经典地图', 'Classic map')}</option>${maps.map((m) => `<option value="${m.id}"${m.id === cfg.map ? ' selected' : ''}>${mapName(m)}</option>`).join('')}</select>${B.svg(mapOf(cfg.map), { attrs: 'class="sim-map-pic" aria-hidden="true"' })}</fieldset>
       <fieldset${off}><legend>${L('人数', 'Players')}</legend>${seg('players', [2, 3, 4].map((n) => [n, L(`${n} 人`, n)]))}</fieldset>
       <fieldset${off}><legend>${L('模式', 'Mode')}</legend>${seg('mode', [['classic', L('经典飞行棋', 'Classic')], ['faf', L('FAF 模式', 'FAF mode')]])}</fieldset>
       <fieldset${off}><legend>${L('难度', 'Difficulty')}</legend>
@@ -150,7 +150,7 @@
     const m = mapOf(setup.map.id), old = m && m.fair && m.fair[st.players];
     if (!m || (old && old.games > st.games)) return;   // 局数更多的结果更可靠，不用小的盖掉
     m.fair = { ...m.fair, [st.players]: { games: st.games, mode: setup.mode, rates: colorRates() } };
-    try { if (window.fafSaveFair) window.fafSaveFair(m); else Maps.add(m); } catch (e) { console.error(e); }
+    try { if (window.fafSaveFair) window.fafSaveFair(m); else if (!Maps.isBuiltin(m.id)) Maps.add(m); } catch (e) { console.error(e); }
   }
   /** 地图公不公平的结论 */
   function fairPanel() {
@@ -231,7 +231,7 @@
     return `<div class="sim-scroll sim-tall"><table class="sim-table"><thead><tr>${heads}<th></th></tr></thead><tbody>${rows.map((o) => `<tr>${td(`${E.CARDS[o.key].icon} ${esc(cardName(o.key))}`)}${td(num(o.got / st.games, 2))}${td(num(o.used / st.games, 2))}${td(o.n)}${rateCell(o, st.base, scale)}${sign(o, st.base)}</tr>`).join('')}</tbody></table></div>`;
   }
 
-  const ruleText = (s) => [s.map ? L(`地图「${s.map.name}」`, `Map "${s.map.name}"`) : L('经典地图', 'Classic map'), s.mode === 'faf' ? L('FAF 模式', 'FAF mode') : L('经典飞行棋', 'Classic'), L(`${s.players} 人`, `${s.players} players`), s.levels.map((l) => name(LEVEL, l)).join(L('、', ', ')),
+  const ruleText = (s) => [s.map ? L(`地图「${s.map.name}」`, `Map "${Maps.label(s.map)[1]}"`) : L('经典地图', 'Classic map'), s.mode === 'faf' ? L('FAF 模式', 'FAF mode') : L('经典飞行棋', 'Classic'), L(`${s.players} 人`, `${s.players} players`), s.levels.map((l) => name(LEVEL, l)).join(L('、', ', ')),
     ...Sim.RULES.filter((r) => s.rules[r]).map((r) => name(RULE, r)), L(`种子 ${s.seed}`, `seed ${s.seed}`)].join(' · ');
 
   function renderOut() {

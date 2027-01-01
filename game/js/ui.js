@@ -3339,7 +3339,7 @@
     const hidden = state.rules.hidden, twoLaps = state.rules.twoLaps;
     const llmLine = (p) => (role === 'guest' ? seatModel(p.color) : setup.llmModel[p.color]);
     if (EN()) {
-      log(`${mode === 'classic' ? 'Classic' : 'FAF mode'}${hidden ? ' · Hidden Cards' : ''}${twoLaps ? ' · Plane 4 Runs Two Laps' : ''}${state.rules.traits ? ' · Trait Cards' : ''}${state.rules.ban ? ' · Random Card Bans' : ''}${state.rules.debug ? ' · Debug Mode' : ''}${state.map ? ` · Map "${escH(state.map.name)}"` : ''}. New game: ${players.map((p) => who(p.color)).join(', ')}. A roll-off after the mulligans sets the turn order. `
+      log(`${mode === 'classic' ? 'Classic' : 'FAF mode'}${hidden ? ' · Hidden Cards' : ''}${twoLaps ? ' · Plane 4 Runs Two Laps' : ''}${state.rules.traits ? ' · Trait Cards' : ''}${state.rules.ban ? ' · Random Card Bans' : ''}${state.rules.debug ? ' · Debug Mode' : ''}${state.map ? ` · Map "${escH(mapName(state.map))}"` : ''}. New game: ${players.map((p) => who(p.color)).join(', ')}. A roll-off after the mulligans sets the turn order. `
         + (mode === 'classic'
           ? `Everyone starts with 3 cards (one mulligan) and 2 coins; ${state.chests.length} chests on the board; the Card Exchange opens every 10 rounds.`
           : `Everyone starts with 3 cards (one mulligan) + 2 basic cards, ${E.HP_START} HP and 2 coins; 2 chests and 2 basic-card depots on the board.`)
@@ -3509,7 +3509,7 @@
     if (!setupField || setupField.map !== id || setupField.mode !== mode) setupField = E.rollField(setup.map, mode);
     return setupField;
   }
-  const mapName = (m) => (m ? m.name : L('经典地图', 'Classic map'));
+  const mapName = (m) => (m ? L(...Maps.label(m)) : L('经典地图', 'Classic map'));
   /** 模拟结果的标签：只看 4 人局 */
   function fairTag(m) {
     if (!m) return '';
@@ -3537,13 +3537,13 @@
   function renderMapList() {
     const box = $('map-list'), cur = setup.map ? setup.map.id : '';
     box.innerHTML = '';
-    [null, ...Maps.list()].forEach((m) => {
-      const id = m ? m.id : '';
+    [null, ...Maps.all()].forEach((m) => {
+      const id = m ? m.id : '', own = m && !Maps.isBuiltin(m.id);   // 自带的地图不能删
       const d = document.createElement('div');
       d.className = 'map-item' + (id === cur ? ' on' : '');
-      d.innerHTML = `<button type="button" class="map-pick" aria-pressed="${id === cur}">${B.svg(m, { attrs: 'aria-hidden="true"' })}<b>${escH(mapName(m))}</b><small>${mapFacts(m)}</small>${fairTag(m)}</button>${m ? `<button type="button" class="ghost map-del">${L('删除', 'Delete')}</button>` : ''}`;
+      d.innerHTML = `<button type="button" class="map-pick" aria-pressed="${id === cur}">${B.svg(m, { attrs: 'aria-hidden="true"' })}<b>${escH(mapName(m))}</b><small>${mapFacts(m)}</small>${fairTag(m)}</button>${own ? `<button type="button" class="ghost map-del">${L('删除', 'Delete')}</button>` : ''}`;
       d.querySelector('.map-pick').onclick = () => { pickMap(m); closeModal('modal-maps'); };
-      if (m) d.querySelector('.map-del').onclick = async () => {
+      if (own) d.querySelector('.map-del').onclick = async () => {
         if (!await confirmBox(L(`删除地图“${m.name}”？`, `Delete the map "${m.name}"?`), L('只从这个浏览器里删掉，地图文件还在就能再导入。', 'It is only removed from this browser; you can import the file again.'), L('删除', 'Delete'), L('取消', 'Cancel'))) return;
         Maps.remove(m.id);
         if (setup.map && setup.map.id === m.id) pickMap(null);
@@ -3563,7 +3563,7 @@
       catch (e) { bad.push(`${f.name}${L('：', ': ')}${e.zh ? L(e.zh, e.en) : L('这个浏览器存不下地图。', 'This browser can\'t store the map.')}`); }
     }
     $('map-error').textContent = bad.join(' ');
-    if (last) { pickMap(last); toast(L(`已导入地图「${last.name}」`, `Imported "${last.name}"`)); }
+    if (last) { pickMap(last); toast(L(`已导入地图「${last.name}」`, `Imported "${mapName(last)}"`)); }
     renderMapList();
   };
 

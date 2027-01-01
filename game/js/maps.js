@@ -462,20 +462,41 @@
   }
   const fileName = (m) => (cleanName(m.name) || 'map') + '.fafmap';
 
+  // ======================== 自带的地图 ========================
+  // 经典地图之外的默认地图，不用导入、不能删除。内容就是编辑器导出的地图文件，en 是英文名称。
+  const BUILTIN = [
+    { en: 'Small', file: {"format":"faf-map","v":1,"editor":"1.1.0","name":"小型","ring":[[4,4],[5,4],[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[13,5],[13,6],[13,7],[13,8],[13,9],[13,10],[13,11],[13,12],[13,13],[12,13],[11,13],[10,13],[9,13],[8,13],[7,13],[6,13],[5,13],[4,13],[4,12],[4,11],[4,10],[4,9],[4,8],[4,7],[4,6],[4,5]],"gap":6,"first":{"red":1,"blue":10,"yellow":19,"green":28},"lanes":{"red":[[5,11],[6,11],[7,11],[8,11],[8,10],[8,9]],"blue":[[6,5],[6,6],[6,7],[6,8],[7,8],[8,8]],"yellow":[[12,6],[11,6],[10,6],[9,6],[9,7],[9,8]],"green":[[11,12],[11,11],[11,10],[11,9],[10,9],[9,9]]},"takeoff":{"red":[4,3],"blue":[14,4],"yellow":[13,14],"green":[3,13]},"hangar":{"red":[3,1],"blue":[13,2],"yellow":[14,13],"green":[2,11]},"fly":{"red":[17,25],"blue":[26,34],"yellow":[35,7],"green":[8,16]},"cards":[3,12,21,30],"shops":[],"count":{"chests":2,"shops":2},"fair":{"4":{"games":3000,"mode":"classic","rates":{"red":0.254,"blue":0.248,"yellow":0.242,"green":0.256}}}} },
+    { en: 'Huge', file: {"format":"faf-map","v":2,"editor":"1.1.0","name":"巨大","ring":[[12,0],[13,0],[14,0],[15,0],[16,0],[17,0],[17,1],[17,2],[17,3],[17,4],[17,5],[17,6],[17,7],[17,8],[17,9],[17,10],[17,11],[17,12],[17,13],[17,14],[17,15],[17,16],[17,17],[16,17],[15,17],[14,17],[13,17],[12,17],[11,17],[10,17],[9,17],[8,17],[7,17],[6,17],[5,17],[4,17],[3,17],[2,17],[1,17],[0,17],[0,16],[0,15],[0,14],[0,13],[0,12],[0,11],[0,10],[0,9],[0,8],[0,7],[0,6],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0]],"gap":3,"first":{"red":1,"blue":18,"yellow":35,"green":52},"lanes":{"red":[[8,1],[8,2],[8,3],[8,4],[8,5],[8,6],[8,7],[8,8]],"blue":[[16,8],[15,8],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8]],"yellow":[[9,16],[9,15],[9,14],[9,13],[9,12],[9,11],[9,10],[9,9]],"green":[[1,9],[2,9],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9]]},"takeoff":{"red":[12,1],"blue":[16,12],"yellow":[5,16],"green":[1,5]},"hangar":{"red":[10,1],"blue":[15,10],"yellow":[4,14],"green":[1,3]},"fly":{"red":[33,49],"blue":[50,66],"yellow":[67,15],"green":[16,32]},"cards":[1,7,18,21,35,40,52,58],"shops":[13,30,47,64],"count":{"chests":2,"shops":2},"fair":{"4":{"games":1000,"mode":"classic","rates":{"red":0.259,"blue":0.254,"yellow":0.239,"green":0.248}}}} },
+  ];
+  let ready = null;
+  const builtin = () => (ready = ready || BUILTIN.map((x) => parse(x.file)));
+  const isBuiltin = (id) => builtin().some((m) => m.id === id);
+  /** 显示用的名称 [中文, 英文]；自带地图有英文名，别的地图叫什么就是什么 */
+  function label(m) {
+    const k = builtin().findIndex((x) => x.id === m.id && x.name === m.name);
+    return [m.name, k < 0 ? m.name : BUILTIN[k].en];
+  }
+
   // ======================== 游戏里存着的地图 ========================
   const STORE = 'fxq.maps', MAX_MAPS = 30;
-  /** 已导入的地图。编辑器的模拟页会放好 window.fafMaps，直接用它 */
+  /** 已导入的地图（和自带地图内容一样的不算）。编辑器的模拟页会放好 window.fafMaps，直接用它 */
   function list() {
     const g = globalThis;
     let raw = [];
     if (g.fafMaps) raw = g.fafMaps; else try { raw = JSON.parse(g.localStorage.getItem(STORE) || '[]'); } catch (e) { raw = []; }
     const out = [];
-    for (const x of Array.isArray(raw) ? raw : []) { try { out.push(parse(x)); } catch (e) { /* 坏掉的不算 */ } }
+    for (const x of Array.isArray(raw) ? raw : []) { try { const m = parse(x); if (g.fafMaps || !isBuiltin(m.id)) out.push(m); } catch (e) { /* 坏掉的不算 */ } }
     return out;
   }
+  /** 能选的全部地图（经典地图另算）：先是自带的，再是导入的。编辑器里先列自己的 */
+  function all() {
+    const own = list(), rest = builtin().filter((m) => !own.some((x) => x.id === m.id));
+    return globalThis.fafMaps ? [...own, ...rest] : [...rest, ...own];
+  }
   function save(maps) { globalThis.localStorage.setItem(STORE, JSON.stringify(maps.map((m) => JSON.parse(stringify(m))))); }
-  /** 加一张；内容一样的只更新名称和模拟结果 */
+  /** 加一张；内容一样的只更新名称和模拟结果，和自带地图一样的直接用自带的 */
   function add(m) {
+    if (isBuiltin(m.id)) return builtin().find((x) => x.id === m.id);
     const all = list(), old = all.findIndex((x) => x.id === m.id);
     if (old >= 0) all[old] = m; else { if (all.length >= MAX_MAPS) { const e = new Error('full'); e.zh = `最多存 ${MAX_MAPS} 张地图，先删掉几张。`; e.en = `Up to ${MAX_MAPS} maps; delete some first.`; throw e; } all.push(m); }
     save(all);
@@ -486,6 +507,6 @@
   return {
     LIMIT, NAME, FAIR, laneLen, DIR, key, same, inside, near, traceLoop, relOf, cellOf, entryRel, entryOf, entries, skippedBy, jumpCells, crossOf, crossAll, flyLen, flyProblem, specialProblem,
     checkStarts, checkPlaces, checkFly, checkSpecials, check, fairness, verdict, laneRoutes, busyCells, block, hangarSpots, takeoffSpots, placeBases, placeLanes, placeFly, placeCards, autoLayout,
-    cleanName, finish, parse, stringify, fileName, list, add, remove,
+    cleanName, finish, parse, stringify, fileName, builtin, isBuiltin, label, list, all, add, remove,
   };
 });

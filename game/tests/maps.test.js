@@ -129,4 +129,22 @@ test('卡片文字里的入口、编号跟着地图变', () => {
   E.useMap(map); assert.ok(E.mapText('外圈 1~52').includes('56'));
   E.useMap(null); assert.equal(E.mapText('外圈 1~52'), '外圈 1~52');
 });
+test('自带地图：合规、能下完、有英文名；导入一样的不重复，改名的也不算新图', () => {
+  const box = {}; globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
+  const b = M.builtin();
+  assert.deepEqual(b.map((m) => [m.name, M.label(m)[1], m.ring.length, m.lanes.red.length - 1]), [['小型', 'Small', 36, 5], ['巨大', 'Huge', 68, 7]]);
+  for (const m of b) {
+    assert.deepEqual(M.check(m), []); assert.deepEqual(M.parse(M.stringify(m)), m);
+    for (const mode of ['classic', 'faf']) assert.ok(Sim.schedule({ games: 2, seed: 8, mode, rules: { hidden: true, twoLaps: true, traits: true, ban: true }, levels: ['easy', 'easy', 'easy', 'easy'], map: m }).map(Sim.play).every((g) => !g.error));
+  }
+  E.useMap(null);
+  assert.deepEqual(M.all(), b);
+  assert.equal(M.add(M.parse({ ...file(b[0]), name: '别名' })).name, '小型'); assert.deepEqual(M.all(), b);
+  const mine = M.add(M.parse(file(make(ODD)))); assert.deepEqual(M.all().map((m) => m.id), [...b.map((m) => m.id), mine.id]); assert.deepEqual(M.label(mine), ['测试', '测试']);
+  // 以前导入过的同一张图：列表里只留自带的
+  box['fxq.maps'] = JSON.stringify([file(b[1]), file(mine)]); assert.equal(M.all().length, 3);
+  // 编辑器的模拟页：自己的图排前面，不重复
+  globalThis.fafMaps = [{ ...file(b[1]), name: '我的' }]; assert.deepEqual(M.all().map((m) => m.name), ['我的', '小型']); delete globalThis.fafMaps;
+  delete globalThis.localStorage;
+});
 console.log(`\n${n} 项通过`);

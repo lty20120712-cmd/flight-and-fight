@@ -303,6 +303,15 @@
   }
 
   // 先生成参数完整的行动。大量同类目标和换牌子集用启发式筛选。
+  /**
+   * 呼风唤雨和终点跑道里的飞机：付得起就直接走到终点（'go'），
+   * 付不起就留着攒金币，不为一两步用掉（'keep'）。跑道里没有飞机时照常估分。
+   */
+  function windPlan(s,c) {
+    const left = s.planes[c].map(p=>E.toFinish(c,p)).filter(n=>n!==null);
+    if (!left.length || E.closedF(s,c)) return '';
+    return Math.min(...left)<=E.windMax(s,c) ? 'go' : 'keep';
+  }
   function actions(s,c) {
     if (!E.canPlayCards(s,c)) return [];
     const result = [], seen = new Set();
@@ -314,7 +323,7 @@
           !(investing && ['remote','sixes','whim'].includes(id)) && id!=='sixes') return;
       seen.add(id);
       const o = E.cardOptions(s,c,id);
-      if (!o.ok) return;
+      if (!o.ok || (id==='wind' && windPlan(s,c)==='keep')) return;
       const add = fields => result.push({type:'play',index,...fields});
       const xs = o.choices;
       switch (o.target) {
@@ -426,7 +435,7 @@
         const id = s.hands[c][a.index];
         const {state:next,events}=E.resolve(s,a,(q,state)=>answer(state,q));
         const blocked=events.some(e=>e.type==='negated' && e.ctx?.card===id);
-        const bonus=prior+(blocked ? 0 : T.counter(s,c,id,a));
+        const bonus=prior+(blocked ? 0 : T.counter(s,c,id,a))+(id==='wind' && windPlan(s,c)==='go' ? 30 : 0);
         const p = {id,path:path.concat(a),after:next,bonus,value:score(next)+bonus};
         // 破防、控骰和联合可能在掷骰之后才移走目标，给这些前置动作保留搜索机会。
         if (['link','mute','wind','whim','rampage'].includes(id) && T.pins(s,c).length) p.value+=25;
