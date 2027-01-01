@@ -2278,6 +2278,78 @@ test('低保：交易所开门前金币 ≤ 5 的人得 2 金币，睡着的不�
   assert.strictEqual(r.state.coins.yellow, 0);
   assert.deepStrictEqual(r.events.filter((e) => e.type === 'dole').map((e) => e.color), ['red']);
 });
+const calmly = (q) => (q.kind === 'react' ? false : 0);
+const loneGame = (pos = 5) => {
+  const s = cardGame({ players: [{ color: 'red' }, { color: 'blue' }] });
+  s.planes.red = [E.FINISH, E.FINISH, E.GONE, E.FINISH];
+  s.effects.push({ uid: 980, card: 'spirit', by: 'red', target: 'red', plane: 2, left: E.FOREVER, tick: 'red', pos, lane: null, prev: null, cross: false });
+  return s;
+};
+const ghostPos = (s, uid = 980) => s.effects.find((e) => e.uid === uid).pos;
+const rollsOf = (r) => r.events.filter((e) => e.type === 'roll');
+test('只剩永久灵魂：只掷一次，直接走它，遥控骰子等对它生效', () => {
+  let r = E.resolve(loneGame(), { type: 'roll', value: 2 }, calmly);
+  assert.strictEqual(ghostPos(r.state), 7);
+  assert.strictEqual(E.currentColor(r.state), 'blue');
+  assert.strictEqual(rollsOf(r)[0].ghost, 2);
+  assert.ok(!r.events.some((e) => e.type === 'extra' || e.type === 'noMove'));
+  assert.strictEqual(r.state.miss.red, 0);
+  // 遥控骰子
+  r = E.resolve(play(loneGame(), 'remote', { value: 2 }, calmly).state, { type: 'roll', value: 6 }, calmly);
+  assert.strictEqual(ghostPos(r.state), 7);
+  assert.strictEqual(r.state.ti.remote, null);
+  // 再来一次：两次都走它，之后没有第三次
+  r = E.resolve(play(loneGame(), 'again', {}, calmly).state, { type: 'roll', value: 2 }, calmly);
+  assert.strictEqual(E.currentColor(r.state), 'red');
+  assert.strictEqual(r.state.ti.ghostRoll, null);
+  r = E.resolve(r.state, { type: 'roll', value: 1 }, calmly);
+  assert.strictEqual(ghostPos(r.state), 8);
+  assert.strictEqual(E.currentColor(r.state), 'blue');
+});
+test('最后一架飞机到终点（完成比赛）不再得卡；前面的照常得 1 张', () => {
+  for (const [rest, n] of [[E.FINISH, 0], [E.HANGAR, 1]]) {
+    const s = cardGame({ players: [{ color: 'red' }, { color: 'blue' }, { color: 'yellow' }] });
+    s.planes.red = [E.FINISH - 2, E.FINISH, E.FINISH, rest];
+    const r = E.applyMove(E.applyRoll(s, 2).state, 0, calmly);
+    assert.strictEqual(r.state.ranks.includes('red'), n === 0);
+    assert.strictEqual(r.events.filter((e) => e.type === 'gain' || e.type === 'noGain').length, n);
+    assert.strictEqual(r.state.hands.red.length, n);
+  }
+  // 灵魂走完最后一步也一样
+  const r = E.resolve(loneGame(E.LANE_START + 3), { type: 'roll', value: 2 }, calmly);
+  assert.ok(r.events.some((e) => e.type === 'finish') && !r.events.some((e) => e.type === 'gain'));
+});
+test('只剩永久灵魂：走到终点就全部到达；呼风唤雨走它并付金币', () => {
+  let r = E.resolve(loneGame(E.LANE_START + 3), { type: 'roll', value: 2 }, calmly);
+  assert.ok(r.state.ranks.includes('red'));
+  const s = loneGame(); s.coins.red = 5;
+  r = E.resolve(play(s, 'wind', {}, calmly).state, { type: 'roll', steps: 2 }, calmly);
+  assert.strictEqual(ghostPos(r.state), 7);
+  assert.strictEqual(r.state.coins.red, 3);
+  assert.strictEqual(E.currentColor(r.state), 'blue');
+});
+test('永久灵魂不合并掷骰的情况：机库或场上还有飞机、负金币、长远投资；两个灵魂各走一次', () => {
+  const twice = (s, label) => {
+    let r = E.resolve(s, { type: 'roll', value: 3 }, calmly);
+    assert.strictEqual(ghostPos(r.state), 5, label);
+    assert.strictEqual(r.state.ti.ghostRoll, 980, label);
+    r = E.resolve(r.state, { type: 'roll', value: 2 }, calmly);
+    assert.strictEqual(ghostPos(r.state), 7, label);
+    assert.strictEqual(E.currentColor(r.state), 'blue', label);
+  };
+  let s = loneGame(); s.planes.red[3] = E.HANGAR; twice(s, '机库');
+  s = loneGame(); s.coins.red = -2; twice(s, '负金币');
+  s = loneGame(); s.effects.push({ uid: 981, card: 'invest', by: 'red', target: 'red', left: E.FOREVER, tick: 'red' }); twice(s, '长远投资');
+  s = loneGame(); s.planes.red[3] = E.GONE;
+  s.effects.push({ uid: 982, card: 'spirit', by: 'red', target: 'red', plane: 3, left: E.FOREVER, tick: 'red', pos: 14, lane: null, prev: null, cross: false });
+  let r = E.resolve(s, { type: 'roll', value: 2 }, calmly);
+  assert.strictEqual(ghostPos(r.state), 7);
+  assert.strictEqual(r.state.ti.ghostRoll, 982);
+  r = E.resolve(r.state, { type: 'roll', value: 1 }, calmly);
+  assert.strictEqual(ghostPos(r.state), 7);
+  assert.notStrictEqual(ghostPos(r.state, 982), 14);
+  assert.strictEqual(E.currentColor(r.state), 'blue');
+});
 test('回机库损失金币：金币平均分在自家没到终点的飞机上（永久灵魂不算），四舍五入', () => {
   // 用户的例子：1 号机到终点，2 号机是永久灵魂，3 号机在场上，4 号机在机库，17 枚金币 → 3 号机回机库损失 9
   let s = two(); s.coins.red = 17;

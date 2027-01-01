@@ -152,11 +152,18 @@
   /** 选一个最好的点数（遥控骰子、随心所欲、三心二意）；没有好的返回 null */
   function bestValue(state, color, floor = 30, values = E.dieValues(state, color)) {
     let bestV = null, bestS = floor;
+    const lone = E.loneRoll(state, color);
     for (const v of values) {
       let s2 = E.clone(myView(state, color));
       s2.ti.remote = null;
       s2.effects = s2.effects.filter((e) => !(E.DICE_FX.includes(e.card) && e.target === color));
       try {
+        if (lone) {   // 只剩永久灵魂：掷完就走了，没有选飞机这一步
+          const r = E.resolve(s2, { type: 'roll', value: v }, () => 0);
+          const sc = score(s2, r.state, color, r.events);
+          if (sc > bestS) { bestS = sc; bestV = v; }
+          continue;
+        }
         s2 = E.applyRoll(s2, v).state;
         if (s2.phase !== 'move') continue;
         for (const m of s2.legal) {
@@ -232,6 +239,8 @@
     const ps = state.planes[color];
     const fr = state.frozen[color];
     const movable = ps.map((p, i) => i).filter((i) => E.isInFlight(ps[i]) && !fr[i]);
+    const lone = E.loneGhost(state, color);   // 只剩永久灵魂：掷骰类的卡直接作用在它身上
+    const loneRing = lone && E.isOnRing(lone.pos);
     const onRing = movable.filter((i) => ps[i] >= 0 && ps[i] <= 40);
     const rel = (cc, p) => E.relOf(p);
     const hasHangar = ps.includes(E.HANGAR);
@@ -259,16 +268,16 @@
       case 'remote': {
         if (state.ti.remote) return null;
         if (!movable.length && hasHangar && !ps.some(E.isInFlight)) return act({ value: 6 });
-        if (!movable.length) return null;
+        if (!movable.length && !lone) return null;
         const bestV = bestValue(state, color);
         return bestV ? act({ value: bestV }) : null;
       }
       case 'sixes':
         if (mine('sixes')) return null;
-        if (onRing.length || (!ps.some(E.isInFlight) && hasHangar)) return act({ target: color });
+        if (onRing.length || loneRing || (!ps.some(E.isInFlight) && hasHangar)) return act({ target: color });
         return null;
-      case 'again3': case 'again': return movable.length && !mine(card) ? act({}) : null;
-      case 'half': case 'far': return onRing.length && !mine(card) ? act({}) : null;
+      case 'again3': case 'again': return (movable.length || lone) && !mine(card) ? act({}) : null;
+      case 'half': case 'far': return (onRing.length || loneRing) && !mine(card) ? act({}) : null;
       case 'detour': return onRing.length && !mine('detour') ? act({}) : null;   // 跑道入口格不跳格，快到终点时用也不会跳过跑道
       case 'skip': return lead && leadProg > myProg - 10 ? act({ target: lead }) : null;
       case 'ones':
@@ -531,7 +540,7 @@
       case 'wind': {
         // 呼风唤雨：有飞机能刚好走到终点（自己掷很难掷准）
         const max = E.windMax(state, color);
-        const ok = ps.some((p) => { const n = E.toFinish(color, p); return n !== null && n >= 2 && n <= max; });
+        const ok = ps.concat(lone ? [lone.pos] : []).some((p) => { const n = E.toFinish(color, p); return n !== null && n >= 2 && n <= max; });
         return ok ? act({}) : null;
       }
       case 'reveal': {
@@ -772,7 +781,14 @@
     let best = 1, bs = -Infinity;
     for (let n = 1; n <= max; n++) {
       try {
-        const s2 = E.resolve(myView(state, color), { type: 'roll', steps: n }).state;
+        const view = myView(state, color);
+        const r0 = E.resolve(view, { type: 'roll', steps: n });
+        if (E.loneGhost(view, color)) {   // 只剩永久灵魂：定完步数就走了
+          const sc = score(view, r0.state, color, r0.events) - n * 1.5;
+          if (sc > bs) { bs = sc; best = n; }
+          continue;
+        }
+        const s2 = r0.state;
         if (s2.phase !== 'move') continue;
         for (const m of s2.legal) {
           const r = E.applyMove(s2, m.plane);

@@ -32,7 +32,7 @@
   let ENTRY = 49;         // 本色跑道入口（外圈上，随地图；四色相同）
   let LANE_START = 50;    // 跑道 L1
   /** 版本号：主版本.卡片批次.小改动（第二位要先和用户确认，最后一位小改动自己加） */
-  const VERSION = '1.2.0';
+  const VERSION = '1.2.4';
   let LANE_LEN = 5;        // 终点跑道几格（自制地图 3~8，四家相同）
   let FINISH = 55;        // 终点格
   const LAP = 100;        // 150..152：外圈相对第 50..52 格
@@ -417,7 +417,7 @@
       no: 55, name: "我怎么飞起来了", icon: "🕊️", cat: "func", count: 2, target: "ownPiece",
       brief: "将飞机变为永久灵魂",
       desc: "把一架场上的自家飞机永久变成灵魂；每个灵魂每回合多掷一次骰，只能用来走它",
-      note: "灵魂不能撞子、不会被撞、不能被任何卡选中，不触发陷阱和假宝箱；可开宝箱、领补给、进商店、占据点、捡金币。它到终点算这架飞机到达。它不算在途飞机：场上只剩灵魂时，掷 6 照常起飞，补偿照常累计。4号机跑两圈对它照样有效。",
+      note: "灵魂不能撞子、不会被撞、不能被任何卡选中，不触发陷阱和假宝箱；可开宝箱、领补给、进商店、占据点、捡金币。它到终点算这架飞机到达。它不算在途飞机：场上只剩灵魂、机库里还有飞机时，掷 6 照常起飞，补偿照常累计；其他飞机都到终点后，每回合只掷一次，直接走它，骰子类的卡也对它生效。4号机跑两圈对它照样有效。",
     },
     soulUp: {
       no: 56, name: "灵魂飞升", icon: "🌠", cat: "move", count: 4, target: "none", dur: 3,
@@ -544,7 +544,7 @@
       no: 76, name: "呼风唤雨", icon: "🌪️", cat: "move", count: 5, target: "none",
       brief: "支付金币行走相应步数",
       desc: "下一次不掷骰子，自己定走1~20步，然后付与步数相同的金币",
-      note: "需要场上有在途飞机。步数不能超过自己的金币，除非手里有“超前消费”“免费主义”或身上有超前消费效果；钱不够又不用这两张卡时，只走付得起的步数。自己定的步数不吃任何加成，也不受“适得其反”影响。不算掷骰：不偿还负金币、不算补偿进度、不能起飞。刚好能到终点时别人可以用“你不许走”，作废后付的金币退回。",
+      note: "需要场上有在途飞机，或自家只剩永久灵魂（这几步由它走）。步数不能超过自己的金币，除非手里有“超前消费”“免费主义”或身上有超前消费效果；钱不够又不用这两张卡时，只走付得起的步数。自己定的步数不吃任何加成，也不受“适得其反”影响。不算掷骰：不偿还负金币、不算补偿进度、不能起飞。刚好能到终点时别人可以用“你不许走”，作废后付的金币退回。",
     },
     reveal: {
       no: 77, name: "显而易见", icon: "🔍", cat: "func", count: 6, target: "player",
@@ -574,7 +574,7 @@
       no: 81, name: "除你武器", icon: "🫴", cat: "res", count: 5, target: "none", react: true,
       brief: "抢夺别人正在使用的卡",
       desc: "别人用卡时，把这张卡抢过来",
-      note: "同时还能用无懈可击、反弹等卡时，改成一个弹窗一起选（10 秒）；几个人都有时从卡的主人下家开始依次问。可以被无懈可击作废。",
+      note: "弹窗问你要不要用（10 秒）；同时还能用无懈可击、反弹等卡时，在同一个弹窗里选；几个人都有时从卡的主人下家开始依次问。可以被无懈可击作废。",
     },
     evict: {
       no: 82, name: "驱逐令", icon: "🚷", cat: "attack", count: 5, target: "piece",
@@ -1177,6 +1177,16 @@
   }
   const hasFx = (s, card, c, plane) => s.effects.some((e) => e.card === card && e.target === c && (plane === undefined || e.plane === plane) && fxOn(s, e));
   const isHidden = (s, c, i) => hasFx(s, 'hide', c, i);
+  /**
+   * 只剩永久灵魂：自家别的飞机都到终点了（机库、场上都没有），普通的掷骰没有东西可走，直接拿来走灵魂。
+   * 返回这次要走的灵魂（效果）；有好几个时先走最早的那个，其余的照旧各自再掷一次。没有就返回 null
+   */
+  function loneGhost(s, c) {
+    if (!s.planes[c].includes(GONE) || !s.planes[c].every((p) => p === GONE || p === FINISH)) return null;
+    return s.effects.find((e) => e.card === 'spirit' && e.target === c && e.pos != null && fxOn(s, e)) || null;
+  }
+  /** 接下来这次普通掷骰是不是直接走永久灵魂。负金币、长远投资时普通掷骰有别的用处（还债、拿卡），不合并 */
+  const loneRoll = (s, c) => (s.ti.ghostRoll || s.coins[c] < 0 || hasFx(s, 'invest', c) ? null : loneGhost(s, c));
   /** 不能用卡（睡着了、不敢高声语）；“有懈可击”只禁无懈可击 */
   const canUseCards = (s, c) => s.rules.cards && !isOut(s, c) && !asleep(s, c) && !hasFx(s, 'silence', c);
   /** 只被“不敢高声语”禁着（没睡着）：除了无事发生，别的卡都不能用 */
@@ -2375,7 +2385,7 @@
     leaveField(s, out, c, i);
     out.push({ type: 'finish', color: c, plane: i, src });
     raiseMax(s, out, c, HP_PER_FINISH, 'finish');
-    yield* gainDraw(s, out, c, 'finish');
+    if (!s.planes[c].every((q) => q === FINISH)) yield* gainDraw(s, out, c, 'finish');   // 最后一架到终点（完成比赛）不再给卡
     // 胸怀大志：全场第一架到达终点的飞机（分一杯羹直接送到的不算）
     if (!s.firstArrive && src !== 'pie') {
       s.firstArrive = c;
@@ -3306,7 +3316,7 @@
         break;
       }
       case 'wind':
-        if (!ps.some(isInFlight)) no('需要场上有在途飞机');
+        if (!ps.some(isInFlight) && !loneGhost(s, color)) no('需要场上有在途飞机');
         else if (s.ti.wind) no('这回合已经用过了');
         else if (windMax(s, color) < 1) no('金币不够（手里没有超前消费或免费主义）');
         break;
@@ -3327,7 +3337,7 @@
         if (s.hands[color].length < 2) no('手里没有别的卡');
         break;
       case 'nogo': no('别人掷出能到终点或起飞的点数时才能用（会弹窗问你）'); break;
-      case 'disarm': no('别人用卡时才能用（会弹出横幅问你）'); break;
+      case 'disarm': no('别人用卡时才能用（会弹窗问你）'); break;
       case 'evict':
         res.target = 'piece';
         res.choices = fieldPieces(s, color).filter((v) => evictable(s, v.color, v.plane));
@@ -3905,6 +3915,13 @@
       paid = before - s.coins[color];
     }
     s.steps = n;
+    const lone = n > 0 ? loneGhost(s, color) : null;   // 只剩永久灵魂：这几步由它走
+    if (lone) {
+      if (!s.ti.ghosts.includes(lone.uid)) s.ti.ghosts.push(lone.uid);
+      yield* moveGhost(s, out, color, lone, n);
+      if (s.planes[color].every((p) => p === FINISH) && !isOut(s, color)) return yield* finishPlayer(s, out, color);
+      return yield* afterRoll(s, out);
+    }
     s.legal = n > 0 ? legalMoves(s, color, 0).filter((m) => m.kind === 'move') : [];
     if (s.legal.length && (yield* askNoGo(s, out, color, 0, n))) {
       if (paid > 0) { coinRise(s, color, s.coins[color], s.coins[color] + paid); s.coins[color] += paid; out.push({ type: 'coins', color, delta: paid, coins: s.coins[color], src: 'windBack' }); }
@@ -3927,7 +3944,10 @@
     const [lo, hi] = dieRange(s, color);
     if (!(a.value >= lo && a.value <= hi)) throw new Error(`点数必须是 ${lo}-${hi}`);
     if (a.pair && !(Array.isArray(a.pair) && a.pair.length === 2 && a.pair.includes(a.value) && a.pair.every((x) => x >= lo && x <= hi))) throw new Error('三心二意：只能从掷出的两个点数里选');
-    const ghost = s.ti.ghostRoll;   // 灵魂出窍：这一次只走灵魂
+    const extra = s.ti.ghostRoll;   // 灵魂额外的那次掷骰
+    const lone = extra ? null : loneRoll(s, color);   // 只剩永久灵魂：普通掷骰直接走它，这个灵魂不再另外掷
+    if (lone && !s.ti.ghosts.includes(lone.uid)) s.ti.ghosts.push(lone.uid);
+    const ghost = extra || (lone && lone.uid);   // 这一次只走灵魂
     s.ti.ghostRoll = null;
     const first = !ghost && s.ti.rolls === 0;
     s.phase = 'roll';
@@ -3962,7 +3982,7 @@
     }
 
     // 你气不气：对方掷出 6，卡就失效
-    if (!ghost && takeoffRoll(s, color, v)) s.effects.filter((e) => e.card === 'spite' && e.target === color).forEach((e) => expire(s, out, e, 'six'));
+    if (!extra && takeoffRoll(s, color, v)) s.effects.filter((e) => e.card === 'spite' && e.target === color).forEach((e) => expire(s, out, e, 'six'));
     // 金币是负数：这次掷骰不走棋、不起飞，偿还 1 金币；不计入久未起飞的补偿。长远投资照样按点数拿卡。灵魂的掷骰照常走
     if (!ghost && s.coins[color] < 0) {
       s.coins[color] += 1;
@@ -4045,7 +4065,7 @@
     if (ghost) {
       if (ge && steps > 0) yield* moveGhost(s, out, color, ge, steps);
       if (s.planes[color].every((p) => p === FINISH) && !isOut(s, color)) return yield* finishPlayer(s, out, color);
-      return yield* afterRoll(s, out, true);
+      return yield* afterRoll(s, out, !!extra);
     }
     s.legal = legalMoves(s, color, v).filter((m) => m.kind === 'takeoff' || steps > 0);
     if (s.legal.length && (yield* askNoGo(s, out, color, v))) {
@@ -4440,6 +4460,7 @@
     asleep, isHidden, hasFx, fxOn, canUseCards, canReact, dirOf, rollChoice, diceFx, trapAt, crossedLane, DICE_FX,
     clone, createGame, currentColor, impact,
     legalMoves: synced(legalMoves), canPlayCards: synced(canPlayCards), cardOptions: synced(cardOptions),
+    loneGhost, loneRoll,
     TRAITS, TRAIT_IDS, TRAIT_SHOW, SURPRISE_EVERY, SAFE_EVERY, PATIENT_ROUND, FINANCE_AT, BAN_N, DOUBLE_N, BOATS_PLANE, WIND_MAX, traitOf, hasTrait, handMax, pieWait, takeoffRoll, dieRange, dieValues, boatsPlane, boardItems, windMax,
     start, resolve, answerSplit, applyRoll, applyMove, debugCmd: synced(debugCmd), DBG_FX, colorOf: (t) => DBG_COLORS[String(t || '').toLowerCase()] || null,
   };

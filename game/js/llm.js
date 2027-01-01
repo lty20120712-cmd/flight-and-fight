@@ -297,7 +297,7 @@
     if (p === E.HANGAR) return '在机库';
     if (p === E.GONE) {
       const sp = state.effects.find((e) => e.card === 'spirit' && e.target === c && e.plane === i);
-      return sp ? `已变成永久灵魂，在${ghostWhere(c, sp.pos)}（不算在途）` : '已变成永久灵魂';
+      return sp ? `已变成永久灵魂，在${ghostWhere(c, sp.pos)}（不算在途${E.loneGhost(state, c) === sp ? '；自家只剩它，掷骰直接走它，骰子类的卡对它生效' : ''}）` : '已变成永久灵魂';
     }
     if (E.atFCell(p)) return `停在${N(E.laneOf(c, p).lane)}的终点格上（还没到达）`;
     if (p === E.FINISH) return '已到终点';

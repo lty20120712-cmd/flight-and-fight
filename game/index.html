@@ -247,7 +247,7 @@
       <ol class="rules">
         <li><b>设置</b>：选游戏模式、每个颜色由谁来下，点“规则选择”展开可选规则（见第 9 节）。新游戏默认是经典飞行棋，前四个可选规则都勾上，“使用简笔画卡面”“显示具体卡片功能”“调试模式”不勾；热座模式不能用卡片隐藏和调试模式。每次打开都是默认设置，不记住上次的选择。</li>
         <li><b>布置棋盘</b>：外圈随机放 2 个宝箱、3 个卡片商店格；FAF 模式再放 2 个基础卡补给点。每人 2 金币。</li>
-        <li><b>开局预览</b>（勾了卡片随机 Ban 或特性卡时）：先弹出一整页预览，列出本局被 Ban 的卡（灰框）、数量翻倍的卡（金框，写出张数变化）和本局摆出的 6 个特性，只显示图标和名称，鼠标停上去看功能。所有真人都点了确认才往下走；联机时先点完的人等其他人。</li>
+        <li><b>开局预览</b>（勾了卡片随机 Ban 或特性卡时）：先弹出一整页预览，列出本局被 Ban 的卡（灰框）、数量翻倍的卡（金框，写出张数变化）和本局摆出的 6 个特性，只显示图标和名称。点卡片进入它的详情页，鼠标停在特性上（手机上点一下）看说明。所有真人都点了确认（或按回车、空格）才往下走；联机时先点完的人等其他人。</li>
         <li><b>发牌与换牌</b>：每人从卡池抽 3 张，可以换一次牌：任选几张放回卡池，再抽同样张数。FAF 模式换完后每人再发 2 张基础卡，基础卡不能换。</li>
         <li><b>拼点排顺序</b>：拼出整局的回合顺序（拼点规则见第 3 节），之后不再改变；右侧玩家栏按这个顺序排。</li>
         <li><b>选特性</b>（勾了特性卡时）：按回合顺序每人从摆出的 6 张特性里选 1 张，选过的别人不能再选。</li>
@@ -257,11 +257,11 @@
       <h3 id="rz-s3">3 一个回合</h3>
       <ul class="rules">
         <li><b>回合与轮</b>：按回合顺序每人走一个回合；所有还在玩的人各走完一个回合是一轮。屏幕上方显示现在是第几轮。</li>
-        <li><b>出卡</b>：回合开始、第一次掷骰之前，最多主动用 2 张卡。别人出卡或出现卡上写的情况时，手里有对应卡的人会被弹窗问要不要用（10 秒内决定），这种被动使用不占 2 张的名额。</li>
+        <li><b>出卡</b>：回合开始、第一次掷骰之前，最多主动用 2 张卡。别人出卡或出现卡上写的情况时，手里有对应卡的人会被弹窗问要不要用（10 秒内决定），这种被动使用不占 2 张的名额。弹窗里按 Esc 不用；只有一张卡可用时按回车使用，有几张时要点那张卡。</li>
         <li><b>掷骰走棋</b>：掷一次骰子（1~6），选一架能走的飞机走这么多步。掷出 6 <b>没有</b>额外再掷一次的奖励。没有能走的飞机时，这次掷骰就作废。</li>
         <li><b>起飞</b>：没有在途飞机时，掷出 6 才能让一架飞机从机库起飞到起飞点；已经有在途飞机时，6 点也只能走在途的飞机，不能再起飞。永久灵魂（我怎么飞起来了）不算在途飞机。</li>
         <li><b>没起飞的补偿</b>：场上没有自家飞机时，每连续 6 次掷骰没掷出 6，补偿一次：随机 1 张卡或 5 金币，二选一。玩家栏里的“补偿 x/6”是现在的次数。</li>
-        <li><b>灵魂</b>：有灵魂（灵魂出窍、我怎么飞起来了）时，回合最后多掷一次，只走灵魂。</li>
+        <li><b>灵魂</b>：有灵魂（灵魂出窍、我怎么飞起来了）时，回合最后多掷一次，只走灵魂。自家只剩永久灵魂、其他飞机都到终点时不多掷：每回合只掷一次，直接走它，掷骰前用的骰子类卡（如遥控骰子）也对它生效。例外：金币是负数或有“长远投资”时，第一次掷骰照旧还债、拿卡，灵魂另外再掷。</li>
         <li><b>欠钱</b>：金币是负数时，掷骰不走棋，每掷一次偿还 1 金币（见第 8 节）。</li>
         <li><b>拼点</b>：每人转一次轮盘，得到 0~99，点数从大到小排顺序；同点数的人重新转，直到分出大小。真人点“开始”转（10 秒不点自动转），电脑和真AI 自动转。要拼点的地方：开局排回合顺序、卡片交易所开张、“你们为什么要打架”、“不公平赌约”。拼点之前，手里有“胜券在握”的人可以用：不用转，直接排第一；几个人都用了，他们之间再拼一次，排在其他人前面。</li>
       </ul>
@@ -300,14 +300,14 @@
         <li><b>每 10 轮</b>（第 11、21、31… 轮开始）：外圈出现 1 个新宝箱；然后发低保、卡片交易所开张。</li>
         <li><b>每 30 轮</b>（第 31、61… 轮开始，FAF 模式）：新增 1 个基础卡补给点。</li>
         <li><b>低保</b>：交易所开张之前，金币不多于 5 枚的玩家（睡着的除外）各得 2 金币。经济大萧条期间照发。</li>
-        <li><b>卡片交易所</b>：开张时所有人拼点一次，下面两个阶段都按这个顺序。<br>① <b>促销</b>：随机摆出 6 张卡，现价按价值分档：价值 2–3 的 1 金币，4–5 的 2 金币，6 及以上 3 金币（FAF 模式每买一张还要扣 60 血）。每人至多买 1 张，金币不够不能买（有“超前消费”可以欠着买）。<br>② <b>自由买卖</b>：每人可以跳过，或者挑一名对手手里一张自己看得见的卡，按卡片价值问价。主人 20 秒内决定，超时算拒绝。主人可以：同意；拒绝（买家可以每次至少加 1 金币再问，最多加到价值的 2 倍，仍被拒就买不成）；报一个要价（最多价值的 2 倍），买家只能选买或不买；坚定拒绝，直接买不成。每人只有一次问价机会，成交与否都算。同一次自由买卖里刚买来的卡不能再被问价。<br>睡着的玩家、被“经济大萧条”关住的玩家不参加促销和自由买卖，手里的卡也不能被问价。</li>
+        <li><b>卡片交易所</b>：开张时所有人拼点一次，下面两个阶段都按这个顺序。<br>① <b>促销</b>：随机摆出 6 张卡，现价按价值分档：价值 2–3 的 1 金币，4–5 的 2 金币，6 及以上 3 金币（FAF 模式每买一张还要扣 60 血）。每人至多买 1 张，金币不够不能买（有“超前消费”可以欠着买）。<br>② <b>自由买卖</b>：每人可以跳过，或者挑一名对手手里一张自己看得见的卡，按卡片价值问价。主人 20 秒内决定，超时算拒绝。主人可以：同意；拒绝（买家可以每次至少加 1 金币再问，最多加到价值的 2 倍，仍被拒就买不成）；报一个要价（最多价值的 2 倍），买家只能选买或不买；坚定拒绝，直接买不成。快捷键：同意回车，拒绝空格，坚定拒绝 Backspace，按要价卖 Shift+Enter。每人只有一次问价机会，成交与否都算。同一次自由买卖里刚买来的卡不能再被问价。<br>睡着的玩家、被“经济大萧条”关住的玩家不参加促销和自由买卖，手里的卡也不能被问价。</li>
         <li>有些特性也按轮数生效：小惊喜、妥善保管每 15 轮一次，忍耐者在第 80 轮打完后（见第 10 节）。</li>
       </ul>
 
       <h3 id="rz-s7">7 卡片</h3>
       <ul class="rules">
         <li><b>卡池</b>：每种卡在卡池里有固定张数（“卡片”一览里写着）。抽卡就是从卡池随机拿；用过的卡、放回的卡、商店没卖掉的卡都回到卡池。</li>
-        <li><b>得卡</b>：开局 3 张；抽卡格；真宝箱、假宝箱；飞机到达终点得 1 张；开放的据点；两种补偿；卡片商店和交易所买；自由买卖；基础卡补给点（FAF）；卡片效果（多多益善、有福同享……）；特性。每得到卡，棋盘中间都会弹出彩色标题条、虚线框的“获得”展示，和出牌的展示不一样。</li>
+        <li><b>得卡</b>：开局 3 张；抽卡格；真宝箱、假宝箱；飞机到达终点得 1 张（最后一架到终点、完成比赛时不给）；开放的据点；两种补偿；卡片商店和交易所买；自由买卖；基础卡补给点（FAF）；卡片效果（多多益善、有福同享……）；特性。每得到卡，棋盘中间都会弹出彩色标题条、虚线框的“获得”展示，和出牌的展示不一样。</li>
         <li><b>手牌上限</b>：8 张（特性“卡牌爱好者”“卡片收藏家”是 9 张），超出时选一张弃掉。弃掉的卡回到卡池，不得金币。</li>
         <li><b>出卡</b>：自己回合开始、第一次掷骰前最多主动用 2 张。被动的卡在被问到时用（10 秒内决定），不占名额：无法选中、无懈可击、反弹、你不许走、临时起飞许可、入乡随俗、金蝉脱壳、免费主义、超前消费、紧急补给、胜券在握等。“反弹”和“无懈可击”一起问。</li>
         <li><b>效果</b>：持续生效的卡（陷阱、天上掉馅饼、回头是岸除外）打出后马上回卡池，留下一个效果，显示在玩家栏里：深灰蓝框的方块，下面是剩余轮数，∞ 表示一直有效。只管一个回合的卡（冰冰冰、长远投资、一步登天、野蛮）不算效果。</li>
@@ -324,7 +324,7 @@
         <li><b>得金币</b>：补偿选金币（5 枚）；真宝箱；捡散落的金币；低保；卡片（小型补给、大型补给……）；在商店卖卡；自由买卖卖出卡；特性。</li>
         <li><b>花金币</b>：卡片商店、交易所促销、自由买卖买卡；一些卡要付钱（呼风唤雨、最后一舞）。</li>
         <li><b>回机库丢金币</b>：把自己的金币看成平均分在自家还没到终点的飞机上（场上 + 机库；永久灵魂、灵魂出窍的灵魂不算）。一架飞机回到机库，丢掉 金币 ÷ 飞机数（含这架，四舍五入）枚，丢掉的金币消失；金币不是正数时不丢。可以用“免费主义”免掉。例：1 号机已到终点、2 号机是永久灵魂、3 号机在场上、4 号机在机库，有 17 金币，3 号机回机库丢 17 ÷ 2 = 8.5 → 9 枚。</li>
-        <li><b>免费主义</b>：要付金币时弹窗问你，用了不付：交易所促销、不公平赌约输了、最后一舞、自由买卖成交（拿到卡，主人拿不到钱）、被“欺软怕硬”抢钱（钱不被抢走）、回机库丢金币（不丢）。在商店买完一张卡时不弹窗，而是在棋盘上方出现 10 秒横幅，点“使用”退回这张卡的金币；期间接着买卖、离开商店或时间到都算不用。0 金币的东西不能用。</li>
+        <li><b>免费主义</b>：要付金币时弹窗问你，用了不付：交易所促销、不公平赌约输了、最后一舞、自由买卖成交（拿到卡，主人拿不到钱）、被“欺软怕硬”抢钱（钱不被抢走）、回机库丢金币（不丢）。在商店买完一张卡时不弹窗，而是在棋盘上方出现 10 秒横幅，点“使用”（或按回车、空格）退回这张卡的金币，按 Esc 不用；期间接着买卖、离开商店或时间到都算不用。0 金币的东西不能用。</li>
         <li><b>紧急补给</b>：在金币降到 1 枚或更少的那一刻问一次。</li>
         <li><b>负金币</b>：“不公平赌约”和“超前消费”可以让金币变成负数（红色显示）。“超前消费”有两种用法：钱不够买某张卡（或付呼风唤雨、最后一舞的钱）时被问到再用，只管这一次；或者在自己回合开始时主动打出，1 轮内在商店和交易所买东西、付呼风唤雨和最后一舞的钱都可以花成负数，不再问。负数的购买能力和 0 一样。</li>
         <li><b>还钱</b>：金币是负数时，正常回合的掷骰（包括再来一次之类多出来的）不走棋、不起飞，每掷一次偿还 1 金币，直到不小于 0；这种掷骰不算进没起飞的补偿次数。灵魂的掷骰照常走；传送机、飞黄腾达、乾坤大挪移这类不靠掷骰的移动照常；出卡、被动卡、卖卡都不受影响。用了“长远投资”的那次掷骰，既偿还 1 金币，也照样按点数拿卡。也可以靠其他办法得到金币来还。</li>
@@ -378,7 +378,7 @@
         <li><b>路障、冰障</b>：走路经过或停下都会被拦，跳格、飞行越过不算，落点是障碍则算。被拦下照常撞子、开宝箱，但不再跳格、飞行。</li>
         <li><b>隐形</b>：半透明的飞机是隐形的，只有主人的卡能选它，不会被撞，不触发陷阱。</li>
         <li><b>灵魂出窍</b>：灵魂是飞机旁边半透明的小飞机。每回合最后多掷一次只走灵魂；它不撞人、不被撞、不触发陷阱，但能开宝箱、抽卡。效果结束时可以把飞机传送到灵魂那里，或者留在原地。</li>
-        <li><b>我怎么飞起来了</b>：把飞机原地变成永久灵魂（🕊️）。它不撞人、不被撞、不被任何卡选中、不触发陷阱，但能开真宝箱、领补给、进商店、捡金币；每回合多掷一次只走它，走到终点算这架飞机到达。它不算在途飞机，掷 6 照常能起飞别的飞机。</li>
+        <li><b>我怎么飞起来了</b>：把飞机原地变成永久灵魂（🕊️）。它不撞人、不被撞、不被任何卡选中、不触发陷阱，但能开真宝箱、领补给、进商店、捡金币；每回合多掷一次只走它，走到终点算这架飞机到达。它不算在途飞机，掷 6 照常能起飞别的飞机。其他飞机都到终点后，每回合只掷一次，直接走它。</li>
         <li><b>四通八达</b>：生效时没有终点回退，点数多了穿过终点格，进对面的终点格（红对黄、蓝对绿），再沿对面跑道往外走。刚好停在自家终点格照常算到达。</li>
         <li><b>绝望时刻</b>：关闭一个终点格，飞机走到那里会停在终点格上，但不算到达，等终点重新开放后才算。</li>
         <li><b>三心二意</b>：每次掷两个骰子，选一个用。<b>你们为什么要打架</b>：两边自动掷骰，大的撞掉小的。</li>
@@ -417,7 +417,7 @@
       <ol class="rules">
         <li><b>Setup</b>: pick the mode and who plays each color, and open "Rule options" for the options (see section 9). A new game defaults to Classic with the first four options checked and Sketch Card Faces, Show Full Card Text and Debug Mode unchecked; Hidden Cards and Debug Mode aren't available in hot seat. The setup always opens with these defaults and doesn't remember your last choice.</li>
         <li><b>The board</b>: 2 chests and 3 card shops are placed on random outer-ring cells; FAF mode also places 2 basic-card depots. Everyone gets 2 coins.</li>
-        <li><b>Game preview</b> (with Random Card Bans or Trait Cards checked): a full-page preview lists this game's banned cards (grey frame), doubled cards (gold frame, with the new count) and the 6 traits on offer, by icon and name; hover one to see what it does. The game goes on once every human has confirmed; in a room, whoever confirms first waits for the others.</li>
+        <li><b>Game preview</b> (with Random Card Bans or Trait Cards checked): a full-page preview lists this game's banned cards (grey frame), doubled cards (gold frame, with the new count) and the 6 traits on offer, by icon and name; click a card for its details page, or hover over (tap on a phone) a trait to read about it. The game goes on once every human has confirmed (click, Enter or Space); in a room, whoever confirms first waits for the others.</li>
         <li><b>Deal and mulligan</b>: everyone draws 3 cards from the pool and may mulligan once: put back any number and draw as many. In FAF mode everyone then also gets 2 basic cards, which can't be swapped.</li>
         <li><b>Turn order</b>: a roll-off (see section 3) sets the turn order for the whole game; the player panel on the right follows it.</li>
         <li><b>Pick traits</b> (with Trait Cards checked): in turn order, each player picks 1 of the 6 traits on offer; a trait someone picked can't be picked again.</li>
@@ -427,11 +427,11 @@
       <h3 id="re-turn">3 A turn</h3>
       <ul class="rules">
         <li><b>Turns and rounds</b>: players take turns in turn order; a round is over when everyone still playing has had one turn. The current round is shown at the top of the screen.</li>
-        <li><b>Playing cards</b>: at the start of your turn, before your first roll, you can play up to 2 cards. When someone plays a card or a situation named on a card comes up, a player holding the right card is asked whether to use it (decide within 10 seconds); these reactions don't count toward the 2.</li>
+        <li><b>Playing cards</b>: at the start of your turn, before your first roll, you can play up to 2 cards. When someone plays a card or a situation named on a card comes up, a player holding the right card is asked whether to use it (decide within 10 seconds); these reactions don't count toward the 2. In that window, Esc means no; with only one usable card, Enter uses it, and with several you click the one you want.</li>
         <li><b>Roll and move</b>: roll one die (1–6) and move one of your planes that many steps. A 6 gives <b>no</b> extra roll. If no plane can move, the roll is lost.</li>
         <li><b>Taking off</b>: with no plane in flight, you need a 6 to take a plane from the hangar to the launch pad. With a plane in flight, a 6 can only move a plane already out. A permanent ghost (Why Am I Flying?) doesn't count as a plane in flight.</li>
         <li><b>Pity reward</b>: while you have no plane on the board, every 6 rolls in a row without a 6 give a reward: a random card or 5 coins, your choice. "Pity x/6" in the player panel shows the count.</li>
-        <li><b>Ghosts</b>: if you have a ghost (Out of Body, Why Am I Flying?), you roll once more at the end of your turn and move only the ghost.</li>
+        <li><b>Ghosts</b>: if you have a ghost (Out of Body, Why Am I Flying?), you roll once more at the end of your turn and move only the ghost. When all your other planes have finished and only a permanent ghost is left, there is no extra roll: you roll once per turn and that roll moves the ghost, so dice cards used before it (such as Remote Dice) work on the ghost. Exception: with negative coins or Long-Term Investment, the first roll still repays debt or draws cards, and the ghost rolls separately.</li>
         <li><b>Debt</b>: while your coins are below zero, your rolls don't move anything and each repays 1 coin (see section 8).</li>
         <li><b>Roll-offs</b>: everyone spins a wheel for a value from 0 to 99, and the order goes from highest to lowest; tied players spin again until it's settled. Humans press "Spin" (it spins by itself after 10 seconds); computer and AI players spin automatically. Roll-offs set the turn order at the start, and happen when the Card Exchange opens, for Why Are You Fighting? and for Rigged Bet. Before a roll-off, a player holding Sure Thing may use it: no spin, straight to first place; if several use it, they roll off among themselves ahead of everyone else.</li>
       </ul>
@@ -470,14 +470,14 @@
         <li><b>Every 10 rounds</b> (start of rounds 11, 21, 31…): a new chest appears on the outer ring; then welfare is paid and the Card Exchange opens.</li>
         <li><b>Every 30 rounds</b> (start of rounds 31, 61…, FAF mode): a new basic-card depot appears.</li>
         <li><b>Welfare</b>: just before the Exchange opens, each player with 5 coins or fewer (except sleepers) gets 2 coins. It still pays out during Great Depression.</li>
-        <li><b>Card Exchange</b>: everyone rolls off once when it opens, and both phases use that order.<br>① <b>Promotion</b>: 6 random cards priced by value: value 2–3 costs 1 coin, 4–5 costs 2, 6 or more costs 3 (in FAF mode each purchase also costs 60 HP). Each player buys at most 1 card and needs the coins (Buy Now, Pay Later lets you buy on credit).<br>② <b>Free trade</b>: each player may skip, or pick a card they can see in an opponent's hand and offer its value in coins. The owner has 20 seconds to decide; running out of time is a refusal. The owner can accept; refuse (the buyer may raise by at least 1 coin each time, up to twice the value; refused even then, there's no deal); name an asking price (at most twice the value), which the buyer takes or leaves; or firmly refuse, ending it. Each player gets one bid, deal or not. A card just bought in this free trade can't be bid on again.<br>Sleepers and players shut out by Great Depression don't join either phase, and their cards can't be bid on.</li>
+        <li><b>Card Exchange</b>: everyone rolls off once when it opens, and both phases use that order.<br>① <b>Promotion</b>: 6 random cards priced by value: value 2–3 costs 1 coin, 4–5 costs 2, 6 or more costs 3 (in FAF mode each purchase also costs 60 HP). Each player buys at most 1 card and needs the coins (Buy Now, Pay Later lets you buy on credit).<br>② <b>Free trade</b>: each player may skip, or pick a card they can see in an opponent's hand and offer its value in coins. The owner has 20 seconds to decide; running out of time is a refusal. The owner can accept; refuse (the buyer may raise by at least 1 coin each time, up to twice the value; refused even then, there's no deal); name an asking price (at most twice the value), which the buyer takes or leaves; or firmly refuse, ending it. Shortcuts: Enter accepts, Space refuses, Backspace refuses firmly, Shift+Enter names the asking price. Each player gets one bid, deal or not. A card just bought in this free trade can't be bid on again.<br>Sleepers and players shut out by Great Depression don't join either phase, and their cards can't be bid on.</li>
         <li>Some traits also work by round: Little Surprise and Safekeeping every 15 rounds, The Patient One after round 80 (see section 10).</li>
       </ul>
 
       <h3 id="re-cards">7 Cards</h3>
       <ul class="rules">
         <li><b>The pool</b>: each card has a fixed number of copies in the pool (shown in the card list). Drawing means taking a random card from the pool; used cards, cards put back and cards left in shops all return to it.</li>
-        <li><b>Getting cards</b>: 3 at the start; supply cells; real and fake chests; 1 card when a plane reaches the finish; open strongholds; both rewards; buying in card shops and on the Exchange; free trade; basic-card depots (FAF); card effects (The More the Merrier, Share the Wealth…); traits. Whenever someone gains cards, a box with a colored header and dashed frame pops up in the middle of the board, different from a card being played.</li>
+        <li><b>Getting cards</b>: 3 at the start; supply cells; real and fake chests; 1 card when a plane reaches the finish (not for your last plane, when you complete the race); open strongholds; both rewards; buying in card shops and on the Exchange; free trade; basic-card depots (FAF); card effects (The More the Merrier, Share the Wealth…); traits. Whenever someone gains cards, a box with a colored header and dashed frame pops up in the middle of the board, different from a card being played.</li>
         <li><b>Hand limit</b>: 8 cards (9 with the Card Collector or Card Hoarder trait); above that you discard one. Discarded cards go back to the pool and give no coins.</li>
         <li><b>Playing cards</b>: up to 2 at the start of your own turn, before your first roll. Reaction cards are used when you're asked (within 10 seconds) and don't count toward the 2: Untargetable, Ironclad, Reflect, You Shall Not Pass, Temporary Flight Permit, When in Rome, Shed the Shell, Freebie, Buy Now, Pay Later, Emergency Supply, Sure Thing and others. Reflect and Ironclad are offered together.</li>
         <li><b>Effects</b>: a lasting card (except traps, Pie in the Sky and U-Turn) goes back to the pool as soon as it is played and leaves an effect in the player panel: a dark tile with a blue border and the rounds left below (∞ = permanent). Cards that only last one turn (Freeze!, Long-Term Investment, Skyrocket, Savage) aren't effects.</li>
@@ -494,7 +494,7 @@
         <li><b>Earning coins</b>: taking coins as a reward (5); real chests; scattered coins; welfare; cards (Small Supply, Large Supply…); selling cards in a shop; selling a card in free trade; traits.</li>
         <li><b>Spending coins</b>: buying in card shops, the Exchange promotion and free trade; some cards cost coins (Ride the Wind, Last Dance).</li>
         <li><b>Losing coins when sent home</b>: think of your coins as spread evenly over your planes that haven't finished (on the board and in the hangar; permanent ghosts and Out of Body ghosts don't count). When a plane goes back to the hangar, you lose coins ÷ planes (counting that plane, rounded) and those coins are gone; nothing is lost if your coins aren't above zero. Freebie can cancel it. Example: plane 1 has finished, plane 2 is a permanent ghost, plane 3 is on the board and plane 4 is in the hangar; with 17 coins, plane 3 going home loses 17 ÷ 2 = 8.5 → 9.</li>
-        <li><b>Freebie</b>: you're asked whenever you have to pay coins; using it means you don't pay: Exchange promotions, losing a Rigged Bet, Last Dance, a free-trade deal (you get the card and the owner gets nothing), Bully taking your coins (they stay), losing coins when sent home (you keep them). In a card shop there's no popup: after each purchase a banner appears above the board for 10 seconds, and pressing "Use" refunds that card. Buying or selling again, leaving the shop or letting it time out means no. It can't be used on something that costs 0.</li>
+        <li><b>Freebie</b>: you're asked whenever you have to pay coins; using it means you don't pay: Exchange promotions, losing a Rigged Bet, Last Dance, a free-trade deal (you get the card and the owner gets nothing), Bully taking your coins (they stay), losing coins when sent home (you keep them). In a card shop there's no popup: after each purchase a banner appears above the board for 10 seconds, and pressing "Use" (or Enter or Space) refunds that card; Esc means no. Buying or selling again, leaving the shop or letting it time out means no. It can't be used on something that costs 0.</li>
         <li><b>Emergency Supply</b> is offered once, the moment your coins drop to 1 or fewer.</li>
         <li><b>Negative coins</b>: Rigged Bet and Buy Now, Pay Later can take coins below zero (shown in red). Buy Now, Pay Later works two ways: when you're asked because you can't afford a card (or the cost of Ride the Wind or Last Dance), it covers that one payment; or play it at the start of your turn, and for 1 round buying in shops and on the Exchange and paying for Ride the Wind and Last Dance can all go below zero without asking. Below zero you can buy as much as with 0.</li>
         <li><b>Paying back</b>: while your coins are below zero, normal rolls (including extra ones like One More Time!) don't move or take off; each repays 1 coin until you're back to 0 or more, and these rolls don't count toward the pity reward. Ghost rolls move as usual; moves that don't use a roll (Teleporter, Fast Track, Switcheroo…) work as usual; playing, reacting with and selling cards aren't affected. A roll under Long-Term Investment both repays 1 coin and still gives its cards. Coins gained any other way also pay the debt.</li>
@@ -548,7 +548,7 @@
         <li><b>Roadblocks and ice walls</b>: walking past or stopping on them stops you; hopping or flying over them doesn't, but landing on one does. A stopped plane still collides and opens chests, but doesn't hop or fly.</li>
         <li><b>Stealth</b>: see-through planes are stealthed: only their owner's cards can target them, they can't be hit, and they don't set off traps.</li>
         <li><b>Out of Body</b>: the ghost is the see-through little plane next to your plane. At the end of each turn you roll once more and move only the ghost; it doesn't collide, can't be hit and doesn't set off traps, but it opens chests and draws cards. When the effect ends you can teleport the plane to the ghost or leave it where it is.</li>
-        <li><b>Why Am I Flying?</b> turns a plane into a permanent ghost (🕊️) where it stands. It doesn't collide, can't be hit, can't be targeted by any card and doesn't set off traps, but it opens real chests, collects supplies, enters shops and picks up coins; each turn you roll once more to move only it, and reaching the finish counts as that plane finishing. It doesn't count as a plane in flight, so a 6 still takes off another plane.</li>
+        <li><b>Why Am I Flying?</b> turns a plane into a permanent ghost (🕊️) where it stands. It doesn't collide, can't be hit, can't be targeted by any card and doesn't set off traps, but it opens real chests, collects supplies, enters shops and picks up coins; each turn you roll once more to move only it, and reaching the finish counts as that plane finishing. It doesn't count as a plane in flight, so a 6 still takes off another plane. Once all your other planes have finished, you roll only once per turn and that roll moves it.</li>
         <li><b>Crossroads</b>: while active there's no bounce at the finish; extra steps carry a plane through its finish into the opposite finish (Red ↔ Yellow, Blue ↔ Green) and out along that lane. Stopping exactly on your own finish still finishes.</li>
         <li><b>Moment of Despair</b> closes a finish cell: a plane reaching it stops on the finish but doesn't finish until the cell reopens.</li>
         <li><b>Two Minds</b> rolls two dice each time and you pick one. In <b>Why Are You Fighting?</b> both sides roll automatically and the higher roll knocks back the other.</li>
@@ -606,7 +606,7 @@
       <h2 data-en="This game">本局预览</h2>
       <p class="muted" id="pv-hint"></p>
       <div id="pv-body"></div>
-      <div class="modal-actions"><span id="pv-wait" class="muted"></span><button class="primary" id="pv-ok" data-en="Confirm and draw cards">确认，开始抽卡</button></div>
+      <div class="modal-actions"><span id="pv-wait" class="muted"></span><button class="primary" id="pv-ok" data-en-html="Confirm and draw cards <kbd>Enter</kbd>">确认，开始抽卡 <kbd>Enter</kbd></button></div>
     </div>
   </div>
 

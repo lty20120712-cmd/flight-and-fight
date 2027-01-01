@@ -597,6 +597,20 @@
     const c = el('circle', { cx: x, cy: y, r: 26, fill: 'none', stroke: color, 'stroke-width': 6, class: 'flash' }, layerHL);
     setTimeout(() => c.remove(), 800);
   }
+  /** 飞机到终点：终点上蹦出一个小 🎉，四周撒几片彩纸 */
+  function party([x, y], color) {
+    const g = el('g', { class: 'party', transform: `translate(${x} ${y})` }, $('board'));   // 放在最上面，不被飞机挡住
+    const paper = [color, '#f5c518', '#e53935', '#1e88e5', '#43a047', '#8e24aa'];
+    for (let k = 0; k < 14; k++) {
+      const a = (k / 14) * Math.PI * 2 + Math.random() * 0.3, r = 44 + Math.random() * 30;
+      const bit = el('rect', { x: -4, y: -2.5, width: 8, height: 5, rx: 1, fill: paper[k % paper.length], class: 'party-bit' }, g);
+      bit.style.setProperty('--dx', `${Math.cos(a) * r}px`);
+      bit.style.setProperty('--dy', `${Math.sin(a) * r}px`);
+      bit.style.setProperty('--spin', `${Math.round(Math.random() * 720 - 360)}deg`);
+    }
+    el('text', { class: 'party-pop', 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 46 }, g).textContent = '🎉';
+    setTimeout(() => g.remove(), 1300);
+  }
 
   // ======================== 事件播放 ========================
   async function sendHome(victims) {
@@ -678,7 +692,7 @@
           if (ev.forced === 'ones' || ev.forced === 'sixes') { toast(L(`「${CN(ev.forced)}」：点数固定为 ${ev.value}`, `"${CN(ev.forced)}": the roll is fixed at ${ev.value}`)); await sleep(500); }
           if (ev.forced === 'whim') { toast(L(`「随心所欲」：选了 ${ev.value} 点`, `"As You Wish": chose ${ev.value}`)); await sleep(400); }
           if (ev.forced === 'twoDice' && ev.pair) { toast(L(`「三心二意」：掷出 ${ev.pair[0]} 和 ${ev.pair[1]}，选了 ${ev.value}`, `"Two Minds": rolled ${ev.pair[0]} and ${ev.pair[1]}, chose ${ev.value}`)); await sleep(500); }
-          if (ev.ghost !== undefined) { toast(L(`灵魂出窍：这一次走 ${ev.ghost + 1} 号机的灵魂`, `Out of Body: this roll moves plane ${ev.ghost + 1}'s ghost`)); await sleep(300); }
+          if (ev.ghost !== undefined) { toast(L(`👻 这一次走 ${ev.ghost + 1} 号机的灵魂`, `👻 This roll moves plane ${ev.ghost + 1}'s ghost`)); await sleep(300); }
           break;
         case 'card':
           renderSide();
@@ -920,6 +934,8 @@
           break;
         case 'finish':
           flash(B.coordFor(ev.color, E.FINISH), B.HEX[ev.color]);
+          party(B.coordFor(ev.color, E.FINISH), B.HEX[ev.color]);
+          await sleep(600);   // 先看到特效，再弹得卡、结算
           break;
         // ---- 血量 ----
         case 'attack':
@@ -1664,9 +1680,11 @@
     else if (busy) hint = '';
     else if (state.phase === 'start' || state.phase === 'roll') {
       const flying = state.planes[color].some(E.isInFlight);
+      const lone = E.loneRoll(state, color);
       const gfx = state.ti.ghostRoll && state.effects.find((e) => e.uid === state.ti.ghostRoll);
       hint = state.ti.ghostRoll ? L(`${CN((gfx && gfx.card) || 'soul')}：再掷一次，这次只走灵魂。`, `${CN((gfx && gfx.card) || 'soul')}: roll again; this roll moves only the ghost.`) : state.phase === 'roll' ? L('再掷一次！', 'Roll again!') : state.rules.cards ? L('可以先用卡（点一下选中，再点一下使用，最多 2 张），再掷骰子。', 'You may use cards first (click to select, click again to use, up to 2), then roll.') : '';
-      hint += flying ? (TOUCH() ? L(' 点骰子掷骰。', ' Tap the die to roll.') : L(' 按空格或点击骰子掷骰。', ' Press Space or click the die to roll.')) : L(' 没有在途飞机：掷出 6 才能起飞。', ' No plane in flight: roll a 6 to take off.');
+      if (lone) hint += L(' 只剩永久灵魂：这次掷骰直接走它。', ' Only your ghost is left: this roll moves it.');
+      hint += flying || lone || state.ti.ghostRoll ? (TOUCH() ? L(' 点骰子掷骰。', ' Tap the die to roll.') : L(' 按空格或点击骰子掷骰。', ' Press Space or click the die to roll.')) : L(' 没有在途飞机：掷出 6 才能起飞。', ' No plane in flight: roll a 6 to take off.');
     } else if (state.phase === 'move') {
       hint = state.legal.every((m) => m.kind === 'takeoff')
         ? L('掷出 6！点击机库里的飞机起飞。', 'A 6! Click a plane in the hangar to take off.')
@@ -1868,10 +1886,14 @@
   /**
    * 通用提问弹窗。choices: [{label, value, cls}]；cards: [{card, value}] 以卡片形式显示
    * timeout 毫秒后自动选 timeoutValue。返回 Promise。
+   * keys 快捷键：{ Escape / Enter / 'Shift+Enter' / Space / Backspace: 选的值 }
    */
-  function ask({ title, text = '', cards = null, choices = [], timeout = 0, timeoutValue = null, bodyNode = null, cls = '' }) {
+  let askKeys = null;
+  const KBD = (k) => ` <kbd>${k}</kbd>`;
+  function ask({ title, text = '', cards = null, choices = [], timeout = 0, timeoutValue = null, bodyNode = null, cls = '', keys = null }) {
     return new Promise((resolve) => {
       if (askDone) askDone(null);
+      askKeys = keys;
       const box = $('modal-ask').querySelector('.modal-card');
       const scroll = storeView && cls === 'store-card' ? box.scrollTop : 0;
       box.className = 'modal-card ask-card' + (cls ? ' ' + cls : '');
@@ -1882,6 +1904,7 @@
       const done = (v, hide = true) => {
         if (askDone !== done) return;
         askDone = null;
+        askKeys = null;
         clearTimeout(timer);
         if (hide && !storeView) $('modal-ask').hidden = true;
         resolve(v);
@@ -2029,7 +2052,6 @@
     }
     const nm = `<span style="color:${TEXT[q.player]}">${NAME(q.player)}</span>`;
     if (q.kind === 'trait') return humanTrait(q);
-    if (q.kind === 'react' && q.card === 'disarm' && !q.options) return disarmBanner(q);   // 还能用别的卡回应时，几张卡一起在弹窗里选
     if (q.kind === 'react' && q.card === 'together') {
       const c = q.ctx;
       const what = { coins: L(`少了 ${c.amount} 金币`, `lost ${nCoins(c.amount)}`), hp: L(`扣了 ${c.amount} 血`, `lost ${c.amount} HP`), hangar: L('有飞机回了机库', 'had a plane sent to the hangar'), takeoff: L('有飞机被送回起飞点', 'had a plane sent back to the launch pad') }[c.what];
@@ -2038,7 +2060,8 @@
         title: L(`${NAME(q.player)}：要用「有难同当」吗？`, `${NAME(q.player)}: use "${CN('together')}"?`),
         text: L(`${nm}刚刚${what}${home ? (c.collision ? '（碰撞）' : '（不是碰撞）') : ''}。选一名玩家受到同样的损失${home ? '，之后选他场上的一架飞机' : ''}。<br>10 秒内不选就当作不用。`, `${nm} just ${what}${home ? (c.collision ? ' (a collision)' : ' (not a collision)') : ''}. Pick a player to suffer the same${home ? '; then pick one of their planes on the board' : ''}.<br>No choice within 10 seconds means no.`),
         cards: [{ card: 'together', value: false }],
-        choices: [{ label: L('不用', 'No'), value: false }, ...c.choices.map((p) => ({ label: NAME(p), value: p, cls: 'pl', style: { '--pc': B.HEX[p], '--pt': TEXT[p] } }))],
+        keys: { Escape: false, ...(c.choices.length === 1 ? { Enter: c.choices[0] } : {}) },
+        choices: [{ label: L('不用', 'No') + KBD('Esc'), value: false }, ...c.choices.map((p) => ({ label: NAME(p) + (c.choices.length === 1 ? KBD('Enter') : ''), value: p, cls: 'pl', style: { '--pc': B.HEX[p], '--pt': TEXT[p] } }))],
         timeout: 10000, timeoutValue: false,
       });
       return c.choices.includes(v) ? v : false;
@@ -2056,7 +2079,9 @@
         title: L(`${NAME(q.player)}：要用「${opts.map(CN).join('」或「')}」吗？`, `${NAME(q.player)}: use ${opts.map((c) => `"${CN(c)}"`).join(' or ')}?`),
         text: ctxText(q.ctx) + L('。<br>10 秒内不选就当作不用。', '.<br>No choice within 10 seconds means no.'),
         cards: opts.map((c) => ({ card: c, value: c })),
-        choices: [{ label: L('不用', 'No'), value: false }, ...opts.map((c) => ({ label: L(`使用「${CN(c)}」`, `Use "${CN(c)}"`), value: c, cls: 'primary' }))],
+        // Esc 不用；只有一张卡时回车使用，有几张时要点那张卡
+        keys: { Escape: false, ...(opts.length === 1 ? { Enter: opts[0] } : {}) },
+        choices: [{ label: L('不用', 'No') + KBD('Esc'), value: false }, ...opts.map((c) => ({ label: L(`使用「${CN(c)}」`, `Use "${CN(c)}"`) + (opts.length === 1 ? KBD('Enter') : ''), value: c, cls: 'primary' }))],
         timeout: 10000, timeoutValue: false,
       });
       if (!v) return false;
@@ -2124,17 +2149,20 @@
         row.innerHTML = L(`<label>要价 <input type="number" class="counter-in" min="${q.price + 1}" max="${top}" step="1" value="${Math.min(top, Math.max(q.price + 1, Math.ceil(q.value * 1.5)))}"> 金币</label> <small class="muted">（${q.price + 1}–${top}，最多价值的 2 倍）</small>`, `<label>Asking price <input type="number" class="counter-in" min="${q.price + 1}" max="${top}" step="1" value="${Math.min(top, Math.max(q.price + 1, Math.ceil(q.value * 1.5)))}"> coins</label> <small class="muted">(${q.price + 1}–${top}, at most twice the value)</small>`);
       }
       const input = row.querySelector('input');
+      // 正在填要价时：Shift+Enter 按要价卖；别的快捷键不管，免得误卖、误拒
+      if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.shiftKey && !e.repeat && !e.isComposing && askDone) { e.preventDefault(); askDone('ask'); } });
       const v = await ask({
         title: L(`🤝 ${NAME(q.player)}：有人问价`, `🤝 ${NAME(q.player)}: an offer`),
         text: L(`${NAME(q.buyer)}出 <b>${q.price}</b> 金币，想买你的「${CN(q.card)}」（价值 ${q.value}）。可以同意、拒绝（对方还能加价）、报一个要价让对方决定买不买，或者坚定拒绝（直接不卖）。20 秒内不选就当作拒绝。`, `${NAME(q.buyer)} offers <b>${q.price}</b> coins for your "${CN(q.card)}" (value ${q.value}). Accept, refuse (they may raise), name an asking price for them to take or leave, or refuse firmly (no sale). No choice within 20 seconds means refuse.`),
         cards: [{ card: q.card, value: 'yes' }],
-        bodyNode: canAsk ? row : null,
+        bodyNode: canAsk ? row : null, cls: 'offer-card',
         choices: [
-          { label: L('坚定拒绝', 'Refuse firmly'), value: 'firm', cls: 'firm-no' },
-          { label: L('拒绝', 'Refuse'), value: false },
-          ...(canAsk ? [{ label: L('按要价卖', 'Ask this price'), value: 'ask' }] : []),
-          { label: L(`同意，卖 ${q.price} 金币`, `Accept, sell for ${nCoins(q.price)}`), value: 'yes', cls: 'primary' },
+          { label: L('坚定拒绝', 'Refuse firmly') + KBD('Backspace'), value: 'firm', cls: 'firm-no' },
+          { label: L('拒绝', 'Refuse') + KBD(L('空格', 'Space')), value: false },
+          ...(canAsk ? [{ label: L('按要价卖', 'Ask this price') + KBD('Shift+Enter'), value: 'ask' }] : []),
+          { label: L(`同意，卖 ${q.price} 金币`, `Accept, sell for ${nCoins(q.price)}`) + KBD('Enter'), value: 'yes', cls: 'primary' },
         ],
+        keys: { Enter: 'yes', Space: false, Backspace: 'firm', ...(canAsk ? { 'Shift+Enter': 'ask' } : {}) },
         timeout: 20000, timeoutValue: false,
       });
       if (v === 'yes') return true;
@@ -2188,7 +2216,7 @@
       return v === null ? 0 : v;
     }
     if (q.kind === 'discard') {
-      const v = await ask({ title: L(`${NAME(q.player)}：手牌超过 ${E.handMax(state, q.player)} 张`, `${NAME(q.player)}: more than ${E.handMax(state, q.player)} cards`), text: L('点击要弃掉的一张。', 'Click a card to discard.'), cards: handFor(q.player).map(({ card: c, vis }, k) => ({ card: c, vis, value: k })) });
+      const v = await ask({ title: L(`${NAME(q.player)}：手牌超过 ${E.handMax(state, q.player)} 张`, `${NAME(q.player)}: more than ${E.handMax(state, q.player)} cards`), text: L('点击要弃掉的一张。', 'Click a card to discard.'), cards: handFor(q.player).map(({ card: c, vis }, k) => ({ card: c, vis, value: k })), cls: 'market-card' });
       return v === null ? 0 : v;
     }
     // 局域网客人：房主那边掷骰时的选择
@@ -2277,7 +2305,11 @@
     };
     const cardTile = (id, kind) => {
       const n = E.CARDS[id].count;
-      return tile(kind, ICON[id] || E.CARDS[id].icon, CN(id), kind === 'ban' ? L(`${n} 张 → 0`, `${n} → 0`) : L(`${n} 张 → ${n * 2} 张`, `${n} → ${n * 2}`), `${E.CARDS[id].no}. ${CN(id)}：${DESC(id)}`);
+      const d = tile(kind, ICON[id] || E.CARDS[id].icon, CN(id), kind === 'ban' ? L(`${n} 张 → 0`, `${n} → 0`) : L(`${n} 张 → ${n * 2} 张`, `${n} → ${n * 2}`), `${E.CARDS[id].no}. ${CN(id)}${L('：', ': ')}${DESC(id)}`);
+      d.dataset.card = id;   // 点一下进卡片详情页
+      d.setAttribute('role', 'button');
+      d.onclick = () => openCard(id);
+      return d;
     };
     if (state.rules.ban) {
       sec(L(`被 Ban 的卡（${state.ban.length}）`, `Banned cards (${state.ban.length})`), L('本局卡池里没有，抽不到、商店里也不会出现', "Not in this game's pool: you won't draw them or see them in shops"), state.ban.map((id) => cardTile(id, 'ban')));
@@ -2287,7 +2319,7 @@
       sec(L(`本局特性（${state.traitOffer.length}）`, `This game's traits (${state.traitOffer.length})`), L('拼点排好顺序后，每人从这里选一张', 'After the roll-off, each player picks one of these'),
         state.traitOffer.map((id) => tile('trait', E.TRAITS[id].icon, TN(id), '', `${TN(id)}：${TD(id)}${TNOTE(id) ? '\n' + TNOTE(id) : ''}`)));
     }
-    $('pv-hint').textContent = L('看看本局的卡池和特性，规划一下战术。点确认后开始抽卡。鼠标停在卡上可以看功能。', 'Check this game\'s card pool and traits and plan ahead. Drawing starts after you confirm. Hover a card to see what it does.');
+    $('pv-hint').textContent = L('看看本局的卡池和特性，规划一下战术。点确认后开始抽卡。点卡片可以看详情。', 'Check this game\'s card pool and traits and plan ahead. Drawing starts after you confirm. Click a card for its details.');
   }
   /** 显示预览页；canOk：这台设备上还有没确认的玩家 */
   function showPreview(canOk) {
@@ -2397,8 +2429,8 @@
     b.innerHTML = '';
     const t = document.createElement('span');
     t.innerHTML = L(`🆓 ${NAME(color)}刚买的「${CN(info.card)}」花了 <b>${info.cost}</b> 金币，要用「免费主义」免掉吗？`, `🆓 ${NAME(color)} just paid <b>${info.cost}</b> coin${info.cost === 1 ? '' : 's'} for "${CN(info.card)}". Use Freebie to get them back?`);
-    const yes = document.createElement('button'); yes.className = 'primary'; yes.textContent = L('使用', 'Use');
-    const no = document.createElement('button'); no.className = 'ghost'; no.textContent = '×'; no.title = L('不用', 'No');
+    const yes = document.createElement('button'); yes.className = 'primary'; yes.innerHTML = L('使用', 'Use') + KBD('Enter');
+    const no = document.createElement('button'); no.className = 'ghost'; no.innerHTML = '×' + KBD('Esc'); no.title = L('不用', 'No');
     const bar = document.createElement('i'); bar.className = 'free-bar';
     yes.onclick = () => { hideFreeBanner(); use(); };
     no.onclick = hideFreeBanner;
@@ -2411,28 +2443,6 @@
   function hideFreeBanner() { clearTimeout(freeTimer); const b = $('free-banner'); if (b) b.hidden = true; }
   /** 换局面时：横幅还开着就当点了 × */
   function dropBanner() { const b = $('free-banner'); if (b && !b.hidden) { const x = b.querySelector('button.ghost'); if (x) x.click(); else hideFreeBanner(); } }
-  /** 除你武器：和免费主义一样的横幅，只有 5 秒；点“使用”算用，点 × 或时间到算不用 */
-  function disarmBanner(q) {
-    return new Promise((done) => {
-      const c = q.ctx, b = $('free-banner');
-      b.innerHTML = '';
-      const what = L(`「${CN(c.card)}」`, `"${CN(c.card)}"`);
-      const t = document.createElement('span');
-      t.innerHTML = L(`🫴 ${NAME(q.player)}：${NAME(c.target)}打出了${what}，要用「除你武器」抢过来吗？`, `🫴 ${NAME(q.player)}: ${NAME(c.target)} just played ${what}. Snatch it with Expelliarmus!?`);
-      const yes = document.createElement('button'); yes.className = 'primary'; yes.textContent = L('使用', 'Use');
-      const no = document.createElement('button'); no.className = 'ghost'; no.textContent = '×'; no.title = L('不用', 'No');
-      const bar = document.createElement('i'); bar.className = 'free-bar fast';
-      const end = (v) => { hideFreeBanner(); done(v); };
-      yes.onclick = () => end(true);
-      no.onclick = () => end(false);
-      b.append(t, yes, no, bar);
-      b.hidden = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transform = 'scaleX(0)'; }));
-      clearTimeout(freeTimer);
-      freeTimer = setTimeout(() => end(false), DISARM_MS);
-    });
-  }
-  const DISARM_MS = 5000;
   /** 无奈之举：选要丢的牌（至少 1 张），每张回复 per 血 */
   async function humanPickMany(q) {
     for (;;) {
@@ -2448,7 +2458,7 @@
       const v = await ask({
         title: L(`${NAME(q.player)}：无奈之举`, `${NAME(q.player)}: Last Resort`),
         text: L(`点击要丢掉的卡（可以多选，至少 1 张），每张回复 ${q.per} 血。`, `Click the cards to discard (one or more); each restores ${q.per} HP.`),
-        bodyNode: row,
+        bodyNode: row, cls: 'market-card',
         choices: [{ label: L('丢掉选中的牌', 'Discard the selected cards'), value: 'ok', cls: 'primary' }],
       });
       if (v === null) return [0];
@@ -4273,7 +4283,7 @@
       const gone = !pid || playerOf(c).type !== 'human';
       const longOff = pid && offSince[pid] && Date.now() - offSince[pid] >= REMOTE_WAIT;
       if (gone || longOff) settleAsk(aiAnswer(q));
-      else if (q.kind in TIMED && Date.now() - t0 > (q.card === 'disarm' && !q.options ? 8000 : 25000)) settleAsk(TIMED[q.kind]);   // 除你武器只有 5 秒（留一点网络延迟）
+      else if (q.kind in TIMED && Date.now() - t0 > 25000) settleAsk(TIMED[q.kind]);
     }
     if (!busy && waitingRemote && !remoteWaiting(waitingRemote)) { waitingRemote = null; next(); }
     if (!busy && state.phase === 'preview') previewStep();   // 客人掉线太久：替他确认
@@ -4494,7 +4504,7 @@
     for (let n = t; n && n !== document.body; n = n.parentNode) {
       if (n.nodeType !== 1) continue;
       // 按钮、输入框、能出的卡、能走/能选的棋子：点了有自己的作用，不弹说明
-      if (n.matches('button, input, select, textarea, label, a, .card.playable, .card-box, .chip-card[data-card], .card-row, .piece.movable, .piece.targetable, .pick-cell')) return null;
+      if (n.matches('button, input, select, textarea, label, a, .card.playable, .card-box, .chip-card[data-card], .pv-card[data-card], .card-row, .piece.movable, .piece.targetable, .pick-cell')) return null;
       if (n.getAttribute('title')) return n.getAttribute('title');
       if (n instanceof SVGElement) {
         const st = [...n.children].find((c) => c.tagName === 'title');
@@ -4523,6 +4533,29 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;   // 在输入框里打字（聊天、命令）不触发快捷键
+    // 商店里的免费主义横幅：回车或空格使用，Esc 不用（商店不关）
+    const fb = $('free-banner');
+    if (!fb.hidden && !covered() && (e.key === 'Enter' || e.code === 'Space' || e.key === 'Escape') && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      if (!e.repeat) fb.querySelector(e.key === 'Escape' ? 'button.ghost' : 'button.primary').click();
+      return;
+    }
+    // 提问弹窗的快捷键（按钮上标着）。用 Tab 选中了弹窗里的按钮时，回车、空格照常按那个按钮
+    if (askDone && askKeys && !$('modal-ask').hidden) {
+      const key = (e.shiftKey && e.key === 'Enter' ? 'Shift+' : '') + (e.code === 'Space' ? 'Space' : e.key);
+      const onBtn = e.target.closest && e.target.closest('#modal-ask button') && (e.key === 'Enter' || e.code === 'Space');
+      if (key in askKeys && !onBtn && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        if (!e.repeat) askDone(askKeys[key]);
+        return;
+      }
+    }
+    // 开局预览：回车或空格确认；卡片详情盖在上面时不管
+    if ((e.key === 'Enter' || e.code === 'Space') && !$('modal-preview').hidden && !covered()) {
+      e.preventDefault();
+      if (!e.repeat && !$('pv-ok').hidden) $('pv-ok').click();
+      return;
+    }
     if (e.key === 'Escape') { if (!$('modal-card').hidden) closeModal('modal-card'); else if (targeting) endTargeting(null); else if (selCard !== null) selectCard(null); return; }
     // 拼点：空格开始转（热座里有几个真人就按几次，一次开一个），转完再按空格“继续”。别的窗口盖在上面时不管
     if (e.code === 'Space' && !$('modal-rolloff').hidden && ![...document.querySelectorAll('.modal:not([hidden])')].some((m) => m.id !== 'modal-rolloff')) {

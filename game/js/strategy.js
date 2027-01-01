@@ -308,7 +308,8 @@
    * 付不起就留着攒金币，不为一两步用掉（'keep'）。跑道里没有飞机时照常估分。
    */
   function windPlan(s,c) {
-    const left = s.planes[c].map(p=>E.toFinish(c,p)).filter(n=>n!==null);
+    const lone = E.loneGhost(s,c);
+    const left = s.planes[c].concat(lone ? [lone.pos] : []).map(p=>E.toFinish(c,p)).filter(n=>n!==null);
     if (!left.length || E.closedF(s,c)) return '';
     return Math.min(...left)<=E.windMax(s,c) ? 'go' : 'keep';
   }
