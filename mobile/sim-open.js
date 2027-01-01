@@ -7,7 +7,7 @@ window.fafSimOpen=()=>{
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#fff';
  f.srcdoc='<!DOCTYPE html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+document.querySelector('style').textContent+S.css+'</style><body class="sim">'+S.body
   +'<script>window.fafSimWorker='+JSON.stringify(worker)+'</scr'+'ipt>'
-  +['i18n','engine','ai','tactics','strategy'].map(code).concat(S.js).map(c=>'<script>'+c.replace(/<\/script/gi,'<\\/script')+'</scr'+'ipt>').join('');
+  +['i18n','engine','board','maps','ai','tactics','strategy'].map(code).concat(S.js).map(c=>'<script>'+c.replace(/<\/script/gi,'<\\/script')+'</scr'+'ipt>').join('');
  f.onload=()=>{
   f.contentDocument.getElementById('sim-back').onclick=e=>{
    e.preventDefault();

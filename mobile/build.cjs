@@ -1,7 +1,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const sharp = require('sharp');
 const game = path.resolve(__dirname,'../game');
-const VERSION = '1.0.2 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
+const VERSION = '1.1.1 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
 const out = path.resolve(__dirname,'../outputs/FAF-Lite');
 const read = f => fs.readFileSync(path.join(game,f),'utf8').replace(/\r\n/g,'\n');
 const write = (f,data) => {const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,data)};
@@ -62,11 +62,12 @@ function ui(){
 function markup(){
  let h=read('index.html');
  h=h.replace(/  <!-- online-icons -->[\s\S]*?<!-- \/online-icons -->\n/,'');
- h=cut(h,'      <!-- 局域网房间','      <p id="setup-error"');
+ h=cut(h,'      <!-- 局域网房间','      <p id="setup-error"','      </div>\n      </div>\n');   // 补上 setup-main、setup-body 的结尾
  h=cut(h,'  <!-- 局域网联机：选择房间','  <!-- 规则 -->');
  h=cut(h,'  <!-- 上报问题','  <!-- 游戏中的确认');
  h=cut(h,'      <div id="llm-local">','      <h3 data-en="OpenRouter');
  h=cut(h,'      <p class="muted" data-en="The key','      <div class="row-inline llm-row">API',`      <p class="muted" data-en="Online only. Your key stays in memory. Requests send game data and chat to OpenRouter.">仅真 AI 需要联网。密钥只在本次打开期间保留。对局信息和聊天会发给 OpenRouter。</p>\n`);
+ if(h.split('<div').length!==h.split('</div>').length)throw Error('Check div balance');
  return h.replace(/^.*(?:data-play="hotseat"|data-play="lan"|data-play="net"|id="btn-report"|id="menu-report"|llm-remember|js\/net.js).*\n/gm,'')
  .replaceAll('飞行棋 · 卡片版','FAF · 单机版').replace('Flying Chess · Card Edition','FAF · Solo')
  .replace('你是红方，其他颜色由电脑或真AI 来下','你执红方。电脑可离线对战，真 AI 需要联网和密钥。')
@@ -78,6 +79,7 @@ function markup(){
  .replace('for the host of a room, with or without Debug Mode. After removing a human, Real AI or outside player, the computer plays that color and the person can\'t return to the room;','Debug Mode only. After removing a Real AI, the computer plays that color;')
  .replace('单机、热座、联机的房主都能用，不用开','不用开').replace('Works in single player, hot seat and for the host of a room, with or without Debug Mode.','Debug Mode isn\'t needed.')
  .replace(/联机时先按原来的人[^。]*。/,'').replace(/In a room, seats go[^.]*\. /,'').replace('（单机、联机的房主能开，默认不勾）','（默认不勾）').replace('(single player, or the host of a room; off by default)','(off by default)')
+ .replace('联机时由房主选，其他人不用导入。','').replace(' In multiplayer the host chooses; nobody else needs to import it.','')
  .replace('联机时所有人都看得见；','').replace('；联机时只有房主能用命令','').replace('; in a room only the host can use them','').replace(/；联机时[^。]*/g,'').replace(/; in a room[^.]+/g,'')
  .replace(/；热座模式不能用卡片隐藏和调试模式|热座模式不能用。/g,'')
  .replace(/Each color can be played.*?versions match\)\./,'You play Red against computers or Real AIs.')

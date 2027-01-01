@@ -1,5 +1,8 @@
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../outputs/FAF-Lite');
+// 一张和自带的都不一样的地图，用来试导入
+const Maps=require('../game/js/maps'),ring=[];for(let i=2;i<15;i++)ring.push([i,2],[15,i],[17-i,15],[2,17-i]);
+const testMap=Maps.autoLayout(Maps.traceLoop(ring).loop,3);testMap.cards=Maps.placeCards(testMap,4);testMap.name='测试图';const mapFile=Maps.stringify(testMap);
 const server=http.createServer((req,res)=>{
  const f=req.url==='/'?'index.html':req.url.slice(1);
  if(!/^(cards\/\w+.jpg|index.html|sw.js|apple-touch-icon.png|faf-kaen-(?:\d+|maskable)\.png|manifest.webmanifest)$/.test(f))return res.writeHead(404).end();
@@ -37,9 +40,17 @@ const server=http.createServer((req,res)=>{
  await seat.getByText('电脑',{exact:true}).click();
  if(web)await ctx.setOffline(true);
  if(!web)await p.locator('#opt-mode button').last().click();
+ // 地图：自带三张、默认经典、能导入和删除；这一局用巨大
+ const names=()=>p.locator('#map-list .map-item b').allInnerTexts(),cap=()=>p.innerText('#setup-map .map-cap b');
+ assert.equal(await cap(),'经典地图');await p.click('#setup-map');assert.deepEqual(await names(),['经典地图','小型','巨大']);assert.equal(await p.locator('.map-del').count(),0);
+ await p.setInputFiles('#map-file',{name:'t.fafmap',mimeType:'application/json',buffer:Buffer.from(mapFile)});
+ await p.waitForFunction(()=>document.querySelectorAll('#map-list .map-item').length===4);assert.equal(await cap(),'测试图');assert.equal(await p.locator('.map-del').count(),1);
+ await p.locator('.map-del').click();await p.locator('#modal-confirm button',{hasText:'删除'}).click();await p.waitForFunction(()=>document.querySelectorAll('#map-list .map-item').length===3);assert.equal(await cap(),'经典地图');
+ await p.locator('.map-pick').nth(2).click();assert.equal(await cap(),'巨大');
+ await p.screenshot({path:path.join(process.env.TEMP||'.','faf-lite-setup-'+web+'.png')});
  await p.click('#setup-start');await p.waitForTimeout(750);
  console.log(await p.evaluate(()=>[FXQ.debug.state.phase,FXQ.debug.state.rules.mode,Array.from(document.querySelectorAll('.modal:not([hidden])')).map(e=>[e.id,e.innerText.slice(-80)])]));
- assert.equal(await p.evaluate(()=>FXQ.debug.state.rules.mode),web?'classic':'faf');
+ assert.equal(await p.evaluate(()=>FXQ.debug.state.rules.mode),web?'classic':'faf');assert.deepEqual(await p.evaluate(()=>[FXQ.debug.state.map.name,FXQ.Engine.RING,FXQ.Engine.LANE_LEN]),['巨大',68,7]);
  await p.click('#pv-ok');await p.getByText('不换',{exact:true}).click({timeout:13000});
  await p.evaluate(()=>new Promise((resolve,reject)=>{
  const w=new Worker(window.fafWorker);w.onerror=e=>reject(Error(e.message));w.onmessage=()=>{w.terminate();resolve(true)};
@@ -56,6 +67,7 @@ const server=http.createServer((req,res)=>{
  // 模拟对弈
  await p.evaluate(()=>{document.querySelector('#menu-sim').click()});
  const f=p.frameLocator('#faf-sim');await f.locator('#sim-go').waitFor();
+ assert.deepEqual(await f.locator('[data-map] option').allInnerTexts(),['经典地图','小型','巨大']);await f.locator('[data-map]').selectOption({label:'小型'});
  await f.locator('#sim-setup input[type=number]').first().fill('4');await f.locator('#sim-go').click();await f.locator('.sim-table').first().waitFor({timeout:30000});
  console.log((await f.locator('#sim-version').innerText()),(await f.locator('#sim-out h2').allInnerTexts()).slice(0,4).join('/'));
  await p.screenshot({path:path.join(process.env.TEMP||'.','faf-lite-sim-'+web+'.png')});
