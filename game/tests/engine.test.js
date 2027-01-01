@@ -3342,6 +3342,96 @@ test('调试 /effect：每种能加的效果加给自己、加给别人后，对
   }
 });
 
+test('调试 /effect：轮数写 ~ 或 infinite 就一直有效，过多少轮都在', () => {
+  for (const w of ['~', '～', 'infinite', 'INFINITE']) {
+    const r = dbg(cardGame(), '/effect b 2 ' + w);
+    assert.strictEqual(r.res.left, E.FOREVER);
+    assert.deepStrictEqual([r.state.effects[0].left, r.state.effects[0].late], [E.FOREVER, 0]);
+  }
+  let s = dbg(cardGame(), '/effect 2 ~').state;
+  s = dbg(s, '/effect hub infinite').state;
+  s = dbg(s, '/effect b despair ~').state;
+  s = playOn(s, 40, 3);
+  assert.deepStrictEqual(s.effects.map((e) => [e.card, e.left]), [['half', E.FOREVER], ['hub', E.FOREVER], ['despair', E.FOREVER]]);
+  assert.strictEqual(dbg(s, '/effect 2 5').state.effects[0].left, 5, '能改回有限的轮数');
+  assert.ok(/不能写轮数/.test(dbgErr(s, '/effect invest ~').zh));
+  assert.ok(/1~999/.test(dbgErr(s, '/effect 2 9999').zh));
+});
+
+test('调试 /clear：按从左往右第几个、按卡片、全部；颜色可省略；场地效果不动', () => {
+  let s = cardGame();
+  // 玩家栏的顺序：按轮数算的在前，只管一个回合的（一步登天）排在后面
+  for (const c of ['/effect ascend', '/effect 2', '/effect 7', '/effect b4', '/effect b 21', '/effect b 2', '/effect hub', '/effect despair']) s = dbg(s, c).state;
+  assert.deepStrictEqual(E.effectsOf(s, 'red').map((e) => e.card), ['half', 'detour', 'knife', 'ascend']);
+  const left = (r, c = 'red') => E.effectsOf(r.state, c).map((e) => e.card);
+  let r = dbg(s, '/clear 1');
+  assert.deepStrictEqual([left(r), r.res.cards], [['detour', 'knife', 'ascend'], ['half']]);
+  assert.deepStrictEqual(left(dbg(s, '/clear 1,3')), ['detour', 'ascend']);
+  assert.deepStrictEqual(left(dbg(s, '/clear 4， 1')), ['detour', 'knife']);
+  assert.deepStrictEqual(left(dbg(s, '/clear 7')), ['half', 'knife', 'ascend'], '没有第 7 个，当卡片编号');
+  assert.deepStrictEqual(left(dbg(s, '/clear B4,half,借过一下')), ['ascend']);
+  assert.deepStrictEqual(left(dbg(s, '/clear b 21'), 'blue'), ['half']);
+  assert.deepStrictEqual(left(dbg(s, '/clear')), []);
+  assert.deepStrictEqual(left(dbg(s, '/clear blue all'), 'blue'), []);
+  assert.deepStrictEqual(dbg(s, '/clear').state.effects.map((e) => e.card), ['sleep', 'half', 'hub', 'despair']);
+  assert.strictEqual(s.effects.length, 8, '原来的状态不变');
+  assert.ok(/没有「快人一步」/.test(dbgErr(s, '/clear quick').zh));
+  assert.ok(/1~4/.test(dbgErr(s, '/clear 31').zh));
+  assert.ok(/没有第 999 个/.test(dbgErr(s, '/clear 999').zh));
+  assert.ok(/clear map/.test(dbgErr(s, '/clear hub').zh));
+  assert.ok(/不对/.test(dbgErr(s, '/clear foo').zh));
+  assert.ok(/身上没有效果/.test(dbgErr(s, '/clear y').zh));
+});
+
+test('调试 /clear map、/clearall：场地效果；全场清光，特性留着', () => {
+  let s = cardGame();
+  s.traits = { red: 'hoarder' };
+  for (const c of ['/effect 2', '/effect b 21', '/effect hub', '/effect despair', '/effect b despair']) s = dbg(s, c).state;
+  const cards = (r) => r.state.effects.map((e) => e.card);
+  assert.deepStrictEqual(cards(dbg(s, '/clear map hub')), ['half', 'sleep', 'despair', 'despair']);
+  assert.deepStrictEqual(cards(dbg(s, '/clear map 绝望时刻')), ['half', 'sleep', 'hub']);
+  assert.deepStrictEqual(cards(dbg(s, '/clear map ' + E.CARDS.hub.no + ',despair')), ['half', 'sleep']);
+  assert.deepStrictEqual(cards(dbg(s, '/clear map')), ['half', 'sleep']);
+  const r = dbg(s, '/clearall');
+  assert.deepStrictEqual([cards(r), r.state.traits.red], [[], 'hoarder']);
+  assert.ok(/不是场地效果/.test(dbgErr(s, '/clear map 2').zh));
+  assert.ok(/没有场地效果/.test(dbgErr(r.state, '/clear map').zh));
+  assert.ok(/场上没有效果/.test(dbgErr(r.state, '/clearall').zh));
+  assert.ok(/什么都不写/.test(dbgErr(s, '/clearall b').zh));
+});
+
+test('调试 /clear：永久灵魂变回飞机；清掉绝望时刻后，停在终点格的飞机到达终点', () => {
+  let s = cardGame();
+  s.planes.red = [20, E.HANGAR, E.HANGAR, E.HANGAR];
+  s = dbg(s, '/effect r1 spirit').state;
+  assert.strictEqual(s.planes.red[0], E.GONE);
+  assert.strictEqual(dbg(s, '/clear').state.planes.red[0], 20);
+  for (const phase of ['start', 'move']) {
+    let t = cardGame();
+    t.planes.red = [E.fCell('red'), 20, E.HANGAR, E.HANGAR];
+    t = dbg(t, '/effect despair').state;
+    if (phase === 'move') { t.phase = 'move'; t.dice = t.steps = 2; t.legal = E.legalMoves(t, 'red', 2); }
+    const r = dbg(t, '/clear map');
+    assert.ok(r.res.settle);
+    const out = E.resolve(r.state, { type: 'settle' }).state;
+    assert.strictEqual(out.planes.red[0], E.FINISH);
+    assert.strictEqual(out.phase, phase);
+    if (phase === 'move') assert.deepStrictEqual(out.legal.map((m) => m.plane), [1]);
+  }
+});
+
+test('调试 /clear：每种能加的效果加上再清掉，对局都能正常走下去', () => {
+  for (const card of E.DBG_FX) for (const all of ['/clearall', null]) {
+    let s = cardGame();
+    s.planes.red = [20, E.LANE_START + 1, E.HANGAR, E.HANGAR];
+    s.planes.blue = [22, E.LANE_START + 1, E.HANGAR, E.HANGAR];
+    s = dbg(s, '/effect b ' + card).state;
+    const r = dbg(s, all || (E.FIELD_FX.includes(card) ? '/clear map' : '/clear b ') + (E.FIELD_FX.includes(card) ? '' : card));
+    assert.ok(!r.state.effects.length, card);
+    playOn(E.resolve(r.state, { type: 'settle' }).state, 12);
+  }
+});
+
 test('调试 /tp：写飞机编码，传送到外圈、跑道、起飞点、机库；写错指出哪一项', () => {
   let s = cardGame();
   let r = dbg(s, '/tp r1 23');
@@ -3574,7 +3664,7 @@ test('无事发生：永久灵魂在原地变回普通飞机；绝望时刻解�
   const s = cardGame();
   s.planes.red = [E.GONE, -1, -1, -1];
   calmFx(s, 'spirit', 'red', { by: 'red', left: E.FOREVER, plane: 0, pos: 17, lane: null, prev: null, cross: false });
-  s.planes.blue = [E.lanePos('blue', 'blue', E.LANE_LEN), -1, -1, -1];
+  s.planes.blue = [E.fCell('blue'), -1, -1, -1];
   calmFx(s, 'despair', 'blue');
   const r = play(s, 'calm', {});
   assert.strictEqual(r.state.planes.red[0], 17);

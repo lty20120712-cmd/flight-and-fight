@@ -32,7 +32,7 @@
   let ENTRY = 49;         // 本色跑道入口（外圈上，随地图；四色相同）
   let LANE_START = 50;    // 跑道 L1
   /** 版本号：主版本.卡片批次.小改动（第二位要先和用户确认，最后一位小改动自己加） */
-  const VERSION = '1.2.4';
+  const VERSION = '1.2.5';
   let LANE_LEN = 5;        // 终点跑道几格（自制地图 3~8，四家相同）
   let FINISH = 55;        // 终点格
   const LAP = 100;        // 150..152：外圈相对第 50..52 格
@@ -1161,6 +1161,13 @@
     s.effects.splice(k, 1);
     out.push({ type: 'expire', effect: { ...e }, why });
   }
+  /** 场地效果：作用于整张地图或某个终点，画在棋盘上，不在玩家栏里 */
+  const FIELD_FX = ['hub', 'despair'];
+  /** 一名玩家（含他的飞机）身上的效果，按玩家栏从左到右的顺序：按轮数算的在前，只管一个回合的在后 */
+  const effectsOf = (s, color) => {
+    const mine = s.effects.filter((e) => e.target === color && !FIELD_FX.includes(e.card));
+    return [...mine.filter((e) => e.left !== null), ...mine.filter((e) => e.left === null)];
+  };
   const hasShield = (s, color) => s.effects.some((e) => e.card === 'nullify' && e.target === color);
   /** 护体挡住别人对自己用的持续卡 */
   const shieldBlocks = (s, e) => e.by !== e.target && !isBasic(e.card) && e.card !== 'mute' && hasShield(s, e.target);
@@ -4151,6 +4158,20 @@
     if (s.phase !== 'over' && mine) yield* endTurn(s, out);
   }
 
+  /** 调试命令清掉绝望时刻以后：停在终点格上的飞机马上到达终点 */
+  function* actSettle(s, out) {
+    if (!['start', 'roll', 'move'].includes(s.phase)) return;
+    yield* settleHeld(s, out);
+    rankDone(s, out);
+    if (s.phase === 'over') return;
+    const color = currentColor(s);
+    if (isOut(s, color)) return yield* endTurn(s, out);
+    if (s.phase === 'move') {
+      s.legal = s.legal.filter((m) => m.kind !== 'move' || isInFlight(s.planes[color][m.plane]));
+      if (!s.legal.length) yield* afterRoll(s, out);
+    }
+  }
+
   function* dispatch(s, out, a) {
     if (s.phase === 'over') throw new Error('对局已结束');
     switch (a.type) {
@@ -4160,6 +4181,7 @@
       case 'roll': yield* actRoll(s, out, a); break;
       case 'move': yield* actMove(s, out, a); break;
       case 'ban': yield* actBan(s, out, a); break;
+      case 'settle': yield* actSettle(s, out); break;
       default: throw new Error('未知行动 ' + a.type);
     }
     if (s.financeDue && s.phase !== 'over') yield* financeFlush(s, out);
@@ -4212,8 +4234,8 @@
     'armor', 'nimble', 'quick', 'spirit', 'soulUp', 'coinDrip', 'teamwork', 'slump', 'hub', 'despair', 'bounty', 'lastDance', 'spite', 'link']);
   /** 不按轮数计时的效果（回合内有效 / 一直有效） */
   const DBG_UNTIMED = new Set(['invest', 'ascend', 'rage', 'spirit']);
-  const DBG_HELP_ZH = '可用命令：/back、/effect、/card、/discard、/tp、/ban、/save、/read';
-  const DBG_HELP_EN = 'Commands: /back, /effect, /card, /discard, /tp, /ban, /save, /read';
+  const DBG_HELP_ZH = '可用命令：/back、/effect、/clear、/clearall、/card、/discard、/tp、/ban、/save、/read';
+  const DBG_HELP_EN = 'Commands: /back, /effect, /clear, /clearall, /card, /discard, /tp, /ban, /save, /read';
 
   /**
    * 解析并执行一条调试命令。me 是输入命令的玩家（“自己”）。
@@ -4239,7 +4261,7 @@
       if (!n) throw new DebugError(`回合数「${toks[0]}」不对：要写正整数`, `Turns "${toks[0]}" is invalid: use a positive whole number`);
       return { res: { cmd: 'back', n } };
     }
-    if (!['card', 'discard', 'effect', 'tp'].includes(cmd)) throw new DebugError(`没有「${head}」这个命令。${DBG_HELP_ZH}`, `There's no "${head}" command. ${DBG_HELP_EN}`);
+    if (!['card', 'discard', 'effect', 'clear', 'clearall', 'tp'].includes(cmd)) throw new DebugError(`没有「${head}」这个命令。${DBG_HELP_ZH}`, `There's no "${head}" command. ${DBG_HELP_EN}`);
     if (state.phase === 'over') throw new DebugError('对局已经结束', 'The game is over');
     const s = clone(state);
     const needColor = (c) => { if (!inGame(c)) throw new DebugError(`这局没有${zhNames(c)}`, `${enNames(c)} isn't in this game`); return c; };
@@ -4313,8 +4335,8 @@
       for (const t of toks) {
         if (/^p\d$/i.test(t) || dbgPlane(t)) throw new DebugError(`「${t}」放错了位置：飞机编码写在卡片前面，比如 /effect r2 22`, `"${t}" is in the wrong place: the plane code goes before the card, e.g. /effect r2 22`);
         if (left !== undefined) throw new DebugError(`多了「${t}」`, `Unexpected "${t}"`);
-        const n = dbgInt(t);
-        if (!n || n > 999) throw new DebugError(`持续轮数「${t}」不对：要写 1~999`, `Rounds "${t}" is invalid: use 1–999`);
+        const n = /^([~～]|infinite)$/i.test(t) ? FOREVER : dbgInt(t);   // ~ 或 infinite：一直有效
+        if (!n || (n > 999 && n !== FOREVER) || t === String(FOREVER)) throw new DebugError(`持续轮数「${t}」不对：要写 1~999，或 ~（一直有效）`, `Rounds "${t}" is invalid: use 1–999, or ~ for no limit`);
         if (DBG_UNTIMED.has(card)) throw new DebugError(`「${CARDS[card].name}」不按轮数计时，不能写轮数「${t}」`, `"${t}": this effect isn't timed in rounds`);
         left = n;
       }
@@ -4362,6 +4384,48 @@
         if (card === 'soul' && fresh) { e.pos = s.planes[color][plane]; e.lane = null; e.prev = null; }
       }
       return { state: s, res: { cmd, color, card, left, plane: needsPlane ? plane : undefined, uid: e.uid } };
+    }
+
+    if (cmd === 'clear' || cmd === 'clearall') {
+      // 清除效果：和“无事发生”一样只去掉效果，不结算到期的收益；永久灵魂在原地变回普通飞机。特性不在 effects 里，不受影响
+      const isMap = cmd === 'clear' && toks.length > 0 && /^(map|地图)$/i.test(toks[0]);
+      let list, who;
+      if (cmd === 'clearall') {
+        if (toks.length) throw new DebugError(`多了「${toks[0]}」：/clearall 后面什么都不写`, `Unexpected "${toks[0]}": /clearall takes nothing after it`);
+        list = s.effects.slice();
+        if (!list.length) throw new DebugError('场上没有效果', 'There are no effects in play');
+      } else {
+        if (isMap) { toks.shift(); list = s.effects.filter((e) => FIELD_FX.includes(e.card)); } else { who = takeColor(); list = effectsOf(s, who); }
+        const nm = isMap ? '地图上' : zhNames(who) + '身上', nmEn = isMap ? 'The map' : enNames(who);
+        if (!list.length) throw new DebugError(`${nm}没有${isMap ? '场地' : ''}效果`, `${nmEn} has no effects`);
+        const parts = toks.join(',').split(/[,，、]+/).filter(Boolean);
+        if (toks.length && !parts.length) throw new DebugError(`「${toks.join(' ')}」不对：要写第几个效果，或卡片编号、代码名`, `"${toks.join(' ')}" is invalid: give an effect position, or a card id or code name`);
+        if (parts.length && !(parts.length === 1 && parts[0].toLowerCase() === 'all')) {
+          const all = list, picked = new Set();
+          parts.forEach((p) => {
+            const n = dbgInt(p);
+            let hit;
+            // 纯数字先当“第几个”；没有这么多效果时当卡片编号。场地效果没有左右顺序，只认卡片
+            if (!isMap && n && n <= all.length) hit = [all[n - 1]];
+            else {
+              const card = dbgCard(p);
+              if (!card) throw new DebugError(n !== null ? `没有第 ${p} 个效果：${nm}只有 ${all.length} 个，也没有编号是 ${p} 的卡片` : `「${p}」不对：要写${isMap ? '' : '第几个效果，或'}卡片编号、代码名`, `"${p}" is invalid: ${isMap ? '' : `give a position (1–${all.length}) or `}a card id or code name`);
+              hit = all.filter((e) => e.card === card);
+              if (!hit.length) {
+                if (!isMap && FIELD_FX.includes(card)) throw new DebugError(`「${CARDS[card].name}」是场地效果：用 /clear map ${p}`, `That's a map effect: use /clear map ${p}`);
+                if (isMap && !FIELD_FX.includes(card)) throw new DebugError(`「${CARDS[card].name}」不是场地效果：用 /clear (颜色) ${p}`, `Card ${CARDS[card].no} isn't a map effect: use /clear (color) ${p}`);
+                throw new DebugError(`${nm}没有「${CARDS[card].name}」（${CARDS[card].no}）的效果${n !== null && !isMap ? `；写第几个的话只有 1~${all.length}` : ''}`, `${nmEn} has no effect from card ${CARDS[card].no}${n !== null && !isMap ? `; as a position, only 1–${all.length} exist` : ''}`);
+              }
+            }
+            hit.forEach((e) => picked.add(e));
+          });
+          list = all.filter((e) => picked.has(e));
+        }
+      }
+      const cards = list.map((e) => e.card);
+      for (const e of list) { expire(s, [], e, 'calm'); if (e.card === 'spirit') unSpirit(s, [], e); }
+      // 绝望时刻没了：停在终点格上的飞机到达终点，由界面接着执行 settle 行动（要发卡、可能要选卡）
+      return { state: s, res: { cmd, color: who, map: isMap, cards, settle: cards.includes('despair') } };
     }
 
     // /tp [飞机编码] [格子]：飞机、永久灵魂写飞机编码（r1），灵魂出窍的灵魂加 s（r1s）
@@ -4460,7 +4524,7 @@
     asleep, isHidden, hasFx, fxOn, canUseCards, canReact, dirOf, rollChoice, diceFx, trapAt, crossedLane, DICE_FX,
     clone, createGame, currentColor, impact,
     legalMoves: synced(legalMoves), canPlayCards: synced(canPlayCards), cardOptions: synced(cardOptions),
-    loneGhost, loneRoll,
+    loneGhost, loneRoll, FIELD_FX, effectsOf,
     TRAITS, TRAIT_IDS, TRAIT_SHOW, SURPRISE_EVERY, SAFE_EVERY, PATIENT_ROUND, FINANCE_AT, BAN_N, DOUBLE_N, BOATS_PLANE, WIND_MAX, traitOf, hasTrait, handMax, pieWait, takeoffRoll, dieRange, dieValues, boatsPlane, boardItems, windMax,
     start, resolve, answerSplit, applyRoll, applyMove, debugCmd: synced(debugCmd), DBG_FX, colorOf: (t) => DBG_COLORS[String(t || '').toLowerCase()] || null,
   };

@@ -53,7 +53,7 @@
   const fxRounds = (e) => Math.max(1, e.left - (e.late || 0));
   const fxLeft = (e) => (e.left >= E.FOREVER ? L('一直有效', 'permanent') : e.left === null ? (e.target === E.currentColor(state) ? L('本回合有效', 'this turn') : L('在其回合生效', 'on their turn')) : L(`剩 ${fxRounds(e)} 轮`, `${fxRounds(e)} round${fxRounds(e) === 1 ? '' : 's'} left`));
   /** 场地效果：作用于地图或地图格，显示在棋盘中间 */
-  const FIELD_FX = ['hub', 'despair'];
+  const FIELD_FX = E.FIELD_FX;
   /** 效果框的详细说明（鼠标悬停 / 触屏点一下） */
   function fxTip(e) {
     const head = `${ICON[e.card]} ${CN(e.card)}`;
@@ -1797,7 +1797,7 @@
       div.style.setProperty('--pc', B.HEX[pl.color]);
       div.style.setProperty('--pt', TEXT[pl.color]);
       // 这名玩家及其飞机身上的效果：效果框；只管一个回合的卡（长远投资、一步登天、野蛮）不是效果，照旧写一行小字
-      const mineFx = state.effects.filter((e) => e.target === pl.color && !FIELD_FX.includes(e.card));
+      const mineFx = E.effectsOf(state, pl.color);   // 顺序就是 /clear 数的“第几个”
       const fx = mineFx.filter((e) => e.left !== null).map(fxTile);
       mineFx.filter((e) => e.left === null).forEach((e) => {
         const from = e.by !== e.target ? L(`${NAME(e.by)}的`, `${NAME(e.by)}'s `) : '';
@@ -2995,7 +2995,7 @@
   // ======================== 聊天与调试命令 ========================
   // 对局记录上面的输入框：普通文字是聊天（局域网里大家都看得见，真AI 也能在对局记录里读到）；
   // 以 / 开头的是命令：/save /read（单机、热座、联机的房主）、/ban（联机的房主）随时能用；
-  // 改局面的 /back /effect /card /discard /tp 要勾“调试模式”（单机，或联机的房主）。
+  // 改局面的 /back /effect /clear /clearall /card /discard /tp 要勾“调试模式”（单机，或联机的房主）。
   let snaps = [];            // 调试模式：每次轮到你、掷骰子之前存一份 {turnNo, round, color, state, live, log}
   const debugOn = () => !!(state && state.rules.debug && role !== 'guest' && playMode !== 'hotseat');
   const canBan = () => role === 'host' || debugOn();
@@ -3012,7 +3012,7 @@
   function renderChat() {
     const inp = $('chat-input');
     inp.disabled = !state || !inGame;
-    const cmds = (debugOn() ? '/back /effect /card /discard /tp ' : '') + '/save /read' + (canBan() ? ' /ban' : '');
+    const cmds = (debugOn() ? '/back /effect /clear /clearall /card /discard /tp ' : '') + '/save /read' + (canBan() ? ' /ban' : '');
     inp.placeholder = !state ? '' : role === 'guest' ? L('说点什么，按回车发送', 'Say something, press Enter to send')
       : L(`说点什么，或输入命令：${cmds}`, `Say something, or a command: ${cmds}`);
   }
@@ -3036,6 +3036,11 @@
         const zh = res.card === 'hub' ? '全场' : res.card === 'despair' ? `${who(res.color)} 的终点` : res.plane !== undefined ? planeName(res.color, res.plane) : who(res.color);
         const en = res.card === 'hub' ? 'the whole board' : res.card === 'despair' ? `${who(res.color)}'s finish` : res.plane !== undefined ? planeName(res.color, res.plane) : who(res.color);
         return L(`给${zh}加上${tag(res.card)}效果（${dbgRounds(res)}）`, `gave ${en} the${cardTag(res.card)} effect (${dbgRounds(res)})`);
+      }
+      case 'clear': case 'clearall': {
+        const names = res.cards.map(tag).join(L('、', ', '));
+        if (res.cmd === 'clearall') return L(`清除全场效果：${names}`, `cleared every effect: ${names}`);
+        return res.map ? L(`清除场地效果：${names}`, `cleared from the map: ${names}`) : L(`清除 ${who(res.color)} 的效果：${names}`, `cleared from ${who(res.color)}: ${names}`);
       }
       case 'tp': {
         const what = res.ghost === 'soul' ? L(`${planeName(res.color, res.plane)}的灵魂`, `${planeName(res.color, res.plane)}'s ghost`) : res.ghost === 'spirit' ? L(`${planeName(res.color, res.plane)}（永久灵魂）`, `${planeName(res.color, res.plane)} (permanent ghost)`) : planeName(res.color, res.plane);
@@ -3294,7 +3299,8 @@
     layoutPieces(false);
     syncGhosts();
     if (role === 'host') syncAll();
-    next();
+    if (r.res.settle) runAction({ type: 'settle' });   // 绝望时刻清掉了：停在终点格上的飞机到达终点
+    else next();
     return true;
   }
   $('chat').addEventListener('submit', (ev) => {
@@ -3381,8 +3387,8 @@
       + (hidden ? '开局、宝箱、到达终点、补偿得到的卡别人看不见（🔒），其余得到的卡公开（👁）。' : ''), 'sys');
     players.filter((p) => p.type === 'llm').forEach((p) => log(`🤖 ${who(p.color)} 由真AI 控制：${escH(llmLine(p))}`, 'sys'));
     }
-    if (state.rules.debug && role !== 'guest') log(L('🛠 调试模式：在对局记录上面的输入框里输命令。/back (回合数) 回到你掷骰子之前；/effect (颜色或飞机) [卡片] (轮数) 加效果；/card (颜色) [卡片] (张数) and …… 给卡；/discard (颜色) [第几张,……|all] 弃牌；/tp [飞机] [格子] 传送。卡片写编号（7、B5），颜色写 r/b/y/g（不写就是你自己），飞机写 r1~g4，灵魂出窍的灵魂加 s（r1s）。',
-      '🛠 Debug Mode: type commands in the box above the game log. /back (turns) goes back to before you roll; /effect (color or plane) [card] (rounds) adds an effect; /card (color) [card] (count) and … gives cards; /discard (color) [position,…|all] discards; /tp [plane] [cell] teleports. Cards are ids (7, B5); colors are r/b/y/g (leave it out for yourself); planes are r1–g4, add s for a Soul Projection ghost (r1s).'), 'dbg');
+    if (state.rules.debug && role !== 'guest') log(L('🛠 调试模式：在对局记录上面的输入框里输命令。/back (回合数) 回到你掷骰子之前；/effect (颜色或飞机) [卡片] (轮数) 加效果；/clear (颜色) [第几个或卡片,……] 清除效果；/clearall 清除全场效果；/card (颜色) [卡片] (张数) and …… 给卡；/discard (颜色) [第几张,……|all] 弃牌；/tp [飞机] [格子] 传送。卡片写编号（7、B5），颜色写 r/b/y/g（不写就是你自己），飞机写 r1~g4，灵魂出窍的灵魂加 s（r1s）。',
+      '🛠 Debug Mode: type commands in the box above the game log. /back (turns) goes back to before you roll; /effect (color or plane) [card] (rounds) adds an effect; /clear (color) [position or card,…] removes effects; /clearall removes them all; /card (color) [card] (count) and … gives cards; /discard (color) [position,…|all] discards; /tp [plane] [cell] teleports. Cards are ids (7, B5); colors are r/b/y/g (leave it out for yourself); planes are r1–g4, add s for a Soul Projection ghost (r1s).'), 'dbg');
     if (role) log(L(`🌐 ${netKind === 'net' ? '互联网' : '局域网'}对局：${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join('、')}。你是 ${who(myColor)}。`, `🌐 ${netKind === 'net' ? 'Online' : 'LAN'} game: ${players.filter((p) => seatKind(p.color) === 'human' || seatKind(p.color) === 'me').map((p) => who(p.color)).join(', ')}. You are ${who(myColor)}.`), 'sys');
   }
 
