@@ -37,6 +37,21 @@ const test = async (name, fn) => { await fn(); n++; console.log('✓ ' + name); 
       const t = await (await fetch(`${base}/sim.html?uid=abc123def`)).text();
       assert.ok(t.includes('window.fafMaps=[{"format":"faf-map"') && t.includes('/?open=abc123def'));
     });
+    await test('三张模板：经典、小型、巨大，都合规；经典的方格版和游戏里的原版规则一样', async () => {
+      const T = require('../../editor/templates.js'), E = require('../js/engine');
+      assert.deepEqual(T.map((r) => [r.names[0], r.cells.length, r.tpl]), [['经典地图', 52, true], ['小型', 36, true], ['巨大', 68, true]]);
+      T.forEach((r) => assert.deepEqual(M.check(r.m), []));
+      T.slice(1).forEach((r, k) => assert.equal(M.parse(r.file).id, M.builtin()[k].id));
+      const own = E.compileMap(M.parse(T[0].file)), old = E.compileMap(null);
+      assert.deepEqual({ ...own, id: '' }, old);
+      const t = await (await fetch(base + '/templates.js')).text(); assert.ok(t.includes('EDITOR_TEMPLATES'));
+      // 从模板进模拟页：和模板内容一样的地图不重复列
+      const twin = { ...T[1], uid: 'twin123', tpl: undefined, file: { ...T[1].file, name: '双胞胎' } };
+      await call('PUT', '/api/maps/twin123', twin);
+      assert.ok(!(await (await fetch(base + '/sim.html?uid=tplbuiltin0')).text()).includes('双胞胎'));
+      assert.ok((await (await fetch(base + '/sim.html?uid=twin123')).text()).includes('双胞胎'));
+      await call('DELETE', '/api/maps/twin123');
+    });
     await test('别的网站、别的网址进不来，也读不到其他文件', async () => {
       assert.equal((await call('DELETE', '/api/maps/abc123def', null, {})).status, 403);
       const evil = await new Promise((r) => http.get({ host: '127.0.0.1', port, path: '/api/maps', headers: { Host: 'evil.example' } }, (x) => { x.resume(); r(x.statusCode); }));

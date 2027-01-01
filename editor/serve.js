@@ -87,7 +87,9 @@ async function api(req, res, url) {
 /** 模拟对弈页就是游戏里的那一页，把编辑器里的地图带进去，结果存回来 */
 function simPage(query) {
   const maps = [];
-  for (const r of readAll()) if (r.file) maps.push(r.file);
+  // 从模板进来时，内容和自带地图一样的那几张不列，免得下拉框里显示成别的名字
+  const tpl = /^tpl/.test(query.get('uid') || ''), twin = (f) => { try { return Maps.isBuiltin(Maps.parse(f).id); } catch (e) { return false; } };
+  for (const r of readAll()) if (r.file && !(tpl && twin(r.file))) maps.push(r.file);
   const back = okUid(query.get('uid') || '') ? '/?open=' + query.get('uid') : '/';
   const json = (x) => JSON.stringify(x).replace(/</g, '\\u003c');
   const boot = `<script>window.fafMaps=${json(maps)};window.fafVersion=${json(VERSION)};window.fafBack=${json(back)};
@@ -104,7 +106,7 @@ const server = http.createServer((req, res) => {
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }
   if (url.startsWith('/api/')) { api(req, res, url).catch((e) => { if (!res.headersSent) send(res, 500, { error: e.message }); }); return; }
   if (url === '/sim.html') { res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-store' }); return res.end(simPage(new URLSearchParams(req.url.split('?')[1] || ''))); }
-  const own = { '/': 'index.html', '/editor.js': 'editor.js', '/editor.css': 'editor.css', '/version.js': 'version.js', '/icon.png': 'icon.png' }[url];
+  const own = { '/': 'index.html', '/editor.js': 'editor.js', '/editor.css': 'editor.css', '/version.js': 'version.js', '/templates.js': 'templates.js', '/icon.png': 'icon.png' }[url];
   const file = own ? path.join(ROOT, own) : /^\/(js|css)\/[\w.-]+\.(js|css)$/.test(url) ? path.join(GAME, url) : null;
   if (!file) { res.writeHead(404); return res.end('Not found'); }
   fs.readFile(file, (e, data) => {

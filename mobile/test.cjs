@@ -25,7 +25,11 @@ const server=http.createServer((req,res)=>{
  console.log(web,await p.locator('#modal-menu').innerText());
  assert.equal(await p.getAttribute('#menu-other','href'),'https://faf.checkcheck.my/');assert.match(await p.innerText('#menu-other'),/网页版/);
  await p.click('#menu-cards');
- assert.equal(98,await p.evaluate(async()=>{const imgs=Array.from(document.querySelectorAll('#card-list img.art-img'));await Promise.all(imgs.map(i=>i.decode()));return imgs.length}));
+ assert.equal(99,await p.evaluate(async()=>{const imgs=Array.from(document.querySelectorAll('#card-list img.art-img'));await Promise.all(imgs.map(i=>i.decode()));return imgs.length}));
+ // 卡片详情页（无事发生）；“显示具体卡片功能”默认不勾
+ await p.locator('#card-list .card-row',{hasText:'无事发生'}).locator('.card-more').click();assert.match(await p.innerText('#dt-name'),/无事发生/);assert((await p.innerText('#dt-brief')).length>1);assert((await p.innerText('#dt-desc')).length>5);
+ await p.screenshot({path:path.join(process.env.TEMP||'.','faf-lite-card-'+web+'.png')});
+ await p.keyboard.press('Escape');assert(!await p.isVisible('#modal-card'));assert(await p.isVisible('#modal-cards'));
  await p.evaluate(()=>document.querySelector('#modal-cards').hidden=true);
  await p.click('[data-play=single]');
  await p.click('#btn-llm');await p.click('#llm-reload');assert.equal(requests.length,0);
@@ -63,7 +67,7 @@ const server=http.createServer((req,res)=>{
  const at=()=>p.evaluate(()=>{const s=FXQ.debug.state;return [s.phase,s.turnNo,s.moveNo,JSON.stringify(s.hands)]});const s0=await at();assert.equal(s0[0],'start');
  await cmd('/save 测试');await cmd('/card 7');assert.match(await p.locator('#log li').first().innerText(),/调试模式没开/);
  await p.evaluate(()=>document.querySelector('#btn-roll').click());await p.waitForTimeout(400);assert.notDeepEqual(await at(),s0);
- await cmd('/read');assert.deepEqual(await at(),s0);console.log(await p.locator('#log li').first().innerText());
+ await cmd('/read');assert.deepEqual(await at(),s0);assert(!await p.evaluate(()=>document.querySelector('#opt-fulltext').checked));console.log(await p.locator('#log li').first().innerText());
  // 模拟对弈
  await p.evaluate(()=>{document.querySelector('#menu-sim').click()});
  const f=p.frameLocator('#faf-sim');await f.locator('#sim-go').waitFor();

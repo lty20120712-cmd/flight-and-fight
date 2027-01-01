@@ -1,7 +1,9 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const sharp = require('sharp');
 const game = path.resolve(__dirname,'../game');
-const VERSION = '1.1.2 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
+const VERSION = '1.2.5 lite';   // Lite 版自己的版本号，和完整版（engine.js）分开
+// 裁掉后还提到、但只在联机时才执行，单机版走不到的名字
+const KNOWN = ['autoAssign','renderLobby','tellGuests','syncAll','sendSync','waitRemote','clientNext'].map(n=>'ui.js '+n);
 const out = path.resolve(__dirname,'../outputs/FAF-Lite');
 const read = f => fs.readFileSync(path.join(game,f),'utf8').replace(/\r\n/g,'\n');
 const write = (f,data) => {const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,data)};
@@ -37,7 +39,7 @@ function ui(){
  s=cut(s,'  // ---- 本机 Codex',"  document.querySelectorAll('#opt-mode button')");
  s=cut(s,'    refreshMenu();',"  document.querySelectorAll('#modal-menu", "  }\n");
  s=cut(s,'  let roomsTimer','  async function quitToMenu');
- s=cut(s,'  // ======================== 局域网：房主','  function buildCardList');
+ s=cut(s,'  // ======================== 局域网：房主','  // ---------- 卡片详情页');
  s=cut(s,'  // 刷新页面前','  // 主菜单左下角','  openMenu();\n');
  s=cut(s,'    if (!localInfo.codex',"  $('btn-llm').onclick","  }\n");
  s=cut(s,'LLM.isCodex(m.id)','escH(m.id) + (priceText');
@@ -87,10 +89,17 @@ function markup(){
  .replace('<div class="menu-list">','<div class="menu-list"><small id="offline" role="status"></small>')
  .replace('<link rel="stylesheet" href="css/style.css">',()=>'<style>'+read('css/style.css')+'\n#offline{color:var(--muted);font-size:12px}.llm-row{flex-wrap:wrap}#llm-picked,.llm-chip{overflow-wrap:anywhere}#llm-list{height:auto;max-height:25vh}#llm-key,#llm-search{font-size:16px}</style>');
 }
+/** 裁掉的代码里定义的名字，留下的代码不能再用到（不然点到那里才报错） */
+function checkCut(before,after,file){
+ const names=s=>new Set([...s.matchAll(/^  (?:async )?(?:function\*? |const |let )(\w+)/gm)].map(m=>m[1])), left=names(after);
+ const code=after.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'');
+ const bad=[...names(before)].filter(n=>!left.has(n)&&new RegExp('(?<![\\w.$\'"-])'+n+'(?![\\w$\'":-])').test(code));
+ return bad.map(n=>file+' '+n);
+}
 async function build(){
  const cards=require('../game/tools/cardart.js'), src=cards.pickSources(), man=cards.readManifest();
  const art={}, inline={}, files=['index.html','manifest.webmanifest'];
- if(Object.keys(man).length!==98)throw Error('Check card count');
+ if(Object.keys(man).length!==99)throw Error('Check card count');
  for(const [id,m] of Object.entries(man)){
    if(src[id] && (src[id].file!==m.src||src[id].size!==m.size)) throw Error('Update art '+id);
    const data=fs.readFileSync(path.join(game,'img/cards',id+'.jpg'));
@@ -128,6 +137,8 @@ async function build(){
  }
  write('web/manifest.webmanifest',JSON.stringify({name:'FAF · 单机版',short_name:'FAF',start_url:'./index.html',scope:'./',display:'standalone',background_color:'#172848',theme_color:'#172848',icons}));
  const scripts={ui:ui(),llm:llm()};
+ const lost=[...checkCut(read('js/ui.js'),scripts.ui,'ui.js'),...checkCut(read('js/llm.js'),scripts.llm,'llm.js')].filter(x=>!KNOWN.includes(x));
+ if(lost.length)throw Error('裁掉了还在用的代码：'+lost.join('、'));
  const worker=['engine','ai','tactics','strategy','strategy-worker'].map(n=>read('js/'+n+'.js').replace(/^importScripts.*$/m,'').replace(/const VERSION = '[^']+'/,"const VERSION = '"+VERSION+"'")).join('\n;\n');
  scripts.ui=scripts.ui.replace("!window.Worker || location.protocol === 'file:'","!window.Worker").replace("new Worker('js/strategy-worker.js')","new Worker(window.fafWorker)");
  const page=markup().replace(/<script src="js\/(\w+).js"><\/script>/g,(_,n)=>{

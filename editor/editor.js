@@ -2,6 +2,7 @@
  * 地图编辑器界面。规则判断全部在 game/js/maps.js，这里只管画和点。
  * 一张地图的记录：{ uid, name, updated, step, cells 画的格子, m 布局草稿, file 合规时的地图文件内容 }
  * 记录存在本地服务器（editor/maps/），改动后自动保存。
+ * 模板（templates.js，tpl: true）不存、不能删；一改动就由 fork() 变成一张新地图。
  */
 (function () {
   'use strict';
@@ -14,6 +15,8 @@
 
   // ======================== 状态 ========================
   let recs = [];              // 全部地图
+  const TPL = window.EDITOR_TEMPLATES;
+  const title = (r) => (r.tpl ? L(...r.names) : r.name);
   let rec = null;             // 正在编辑的；null 是列表页
   let step = 1;
   let undo = [], redo = [];
@@ -40,7 +43,7 @@
     r.file = file;
     return r;
   }
-  function touch() { rec.updated = Date.now(); pack(rec); clearTimeout(timer); timer = setTimeout(flush, 400); }
+  function touch() { if (rec.tpl) return; rec.updated = Date.now(); pack(rec); clearTimeout(timer); timer = setTimeout(flush, 400); }
   function flush() {
     clearTimeout(timer);
     if (!timer || !rec) return saving;
@@ -76,8 +79,9 @@
     const v = verdictOf(r.file, 4);
     return v === 'fair' ? `<span class="map-tag ok">${L('模拟结果：公平', 'Simulated: fair')}</span>` : v === 'unfair' ? `<span class="map-tag bad">${L('模拟结果：不平衡', 'Simulated: unbalanced')}</span>` : `<span class="map-tag">${L('没有充分模拟过', 'Not fully simulated')}</span>`;
   }
+  const simHref = (r) => `/sim.html?${r.classic ? '' : `map=${M.parse(r.file).id}&`}uid=${r.uid}`;   // 经典地图直接用游戏里的原版模拟
   const exportMap = (r) => { const m = M.parse(r.file); download(M.fileName(m), M.stringify(m)); toast(L(`已导出 ${M.fileName(m)}，在游戏的“选择地图”里导入`, `Exported ${M.fileName(m)}; import it under "Choose a map" in the game`), 4000); };
-  async function simulate(r) { await flush(); await saving; location.href = `/sim.html?map=${M.parse(r.file).id}&uid=${r.uid}`; }
+  async function simulate(r) { await flush(); await saving; location.href = simHref(r); }
 
   // ======================== 列表页 ========================
   const cellsSvg = (cells) => `<svg viewBox="0 0 950 950" aria-hidden="true"><rect x="2.5" y="2.5" width="945" height="945" rx="25" fill="#fff" stroke="#1d2433" stroke-width="5"/>${cells.map((p) => rect(p, '#aab3c2')).join('')}</svg>`;
@@ -88,18 +92,38 @@
     document.title = L('FAF 地图编辑器', 'FAF Map Editor');
     head(`<img src="icon.png" width="28" height="28" alt=""><h1>${L('FAF 地图编辑器', 'FAF Map Editor')}</h1><small>v${esc(window.EDITOR_VERSION)}</small><span class="sp"></span>${langBtn()}`);
     recs.sort((a, b) => b.updated - a.updated);
-    $('app').innerHTML = `<div class="lib"><div class="lib-top"><h2>${L('我的地图', 'My maps')}</h2><button class="ghost" data-act="import">${L('导入地图文件', 'Import map files')}</button><button class="primary" data-act="new">${L('新建地图', 'New map')}</button></div>${
-      recs.length ? `<div class="lib-grid">${recs.map((r) => `<div class="lib-item"><button class="lib-open" data-act="open" data-uid="${r.uid}">${r.file ? B.svg(M.parse(r.file), { attrs: 'aria-hidden="true"' }) : r.m && r.step > 1 ? B.svg(r.m, { attrs: 'aria-hidden="true"' }) : cellsSvg(r.cells)}<b>${esc(r.name)}</b><small>${L(`外圈 ${r.cells.length} 格`, `${r.cells.length}-cell ring`)} · ${new Date(r.updated).toLocaleDateString(I18N.lang === 'en' ? 'en' : 'zh-CN')}</small>${tag(r)}</button>
+    const pic = (r) => (r.file ? B.svg(M.parse(r.file), { attrs: 'aria-hidden="true"' }) : r.m && r.step > 1 ? B.svg(r.m, { attrs: 'aria-hidden="true"' }) : cellsSvg(r.cells));
+    const size = (r) => L(`外圈 ${r.cells.length} 格`, `${r.cells.length}-cell ring`);
+    $('app').innerHTML = `<div class="lib"><h2 class="lib-sub">${L('模板', 'Templates')}</h2><p class="lib-note muted">${L('游戏里现在能选的三张地图，不能删除。打开后随便改，一改动就会自动存成一张新地图，模板保持原样。', 'The three maps currently in the game; they can\'t be deleted. Open one and edit freely: your first change is saved as a new map and the template stays as it is.')}</p>
+      <div class="lib-grid">${TPL.map((r) => `<div class="lib-item"><button class="lib-open" data-act="open" data-uid="${r.uid}">${pic(r)}<b>${esc(title(r))}</b><small>${size(r)}</small>${tag(r)}</button>
+        <div class="lib-acts"><button class="ghost" data-act="sim" data-uid="${r.uid}">${L('模拟对弈', 'Simulate')}</button><button class="ghost" data-act="copy" data-uid="${r.uid}">${L('复制成新地图', 'Copy to a new map')}</button></div></div>`).join('')}</div>
+      <div class="lib-top"><h2>${L('我的地图', 'My maps')}</h2><button class="ghost" data-act="import">${L('导入地图文件', 'Import map files')}</button><button class="primary" data-act="new">${L('新建地图', 'New map')}</button></div>${
+      recs.length ? `<div class="lib-grid">${recs.map((r) => `<div class="lib-item"><button class="lib-open" data-act="open" data-uid="${r.uid}">${pic(r)}<b>${esc(r.name)}</b><small>${size(r)} · ${new Date(r.updated).toLocaleDateString(I18N.lang === 'en' ? 'en' : 'zh-CN')}</small>${tag(r)}</button>
         <div class="lib-acts">${r.file ? `<button class="ghost" data-act="sim" data-uid="${r.uid}">${L('模拟对弈', 'Simulate')}</button><button class="ghost" data-act="export" data-uid="${r.uid}">${L('导出', 'Export')}</button>` : ''}<button class="ghost" data-act="copy" data-uid="${r.uid}">${L('复制', 'Copy')}</button><button class="ghost" data-act="del" data-uid="${r.uid}">${L('删除', 'Delete')}</button></div></div>`).join('')}</div>`
-        : `<div class="lib-empty"><p>${L('还没有地图。画一圈封闭的路线，定好起点、终点和虚线，就是一张新地图。', 'No maps yet. Draw a closed track, set the starts, finishes and flight lines, and you have one.')}</p><button class="primary" data-act="new">${L('新建地图', 'New map')}</button></div>`}</div>`;
+        : `<div class="lib-empty"><p>${L('还没有自己的地图。打开上面的模板改一改，或者新建一张，从画路线开始。', 'No maps of your own yet. Open a template above and change it, or start a new one by drawing the track.')}</p><button class="primary" data-act="new">${L('新建地图', 'New map')}</button></div>`}</div>`;
   }
   function openRec(r) {
-    rec = r; undo = []; redo = []; sample = null;
+    rec = r.tpl ? { ...copy(r), name: title(r) } : r; undo = []; redo = []; sample = null;
     step = r.m ? Math.min(r.step || 1, reach()) : 1;
     render();
   }
+  /** 和别的地图、模板重名就在后面加数字 */
+  function freeName(name) {
+    const used = new Set(recs.map((r) => r.name).concat(TPL.flatMap((r) => r.names)));
+    for (let n = 2, base = name.replace(/ ?\d*$/, '') || name; used.has(name); n++) name = base + ' ' + n;
+    return name;
+  }
+  /** 在模板上动了手：当前这份变成一张新地图，模板不变 */
+  function fork() {
+    if (!rec.tpl) return;
+    const from = rec.name;
+    ['tpl', 'classic', 'names'].forEach((k) => { delete rec[k]; });
+    rec.uid = newUid(); rec.name = freeName(from);
+    recs.push(rec);
+    toast(L(`已存成新地图“${rec.name}”，模板“${from}”保持原样`, `Saved as a new map, "${rec.name}"; the template "${from}" is unchanged`), 5000);
+  }
   function create(cells, name, m) {
-    let n = 1; while (recs.some((r) => r.name === name)) name = name.replace(/ ?\d*$/, '') + ' ' + (++n);
+    name = freeName(name);
     const r = pack({ uid: newUid(), name, updated: Date.now(), step: 1, cells, m: m || null, file: null });
     recs.push(r);
     return r;
@@ -113,7 +137,7 @@
     if (snap() === before) { render(); return; }
     undo.push(before); if (undo.length > 100) undo.shift();
     redo = []; sample = null;
-    touch(); render();
+    fork(); touch(); render();
   }
   function travel(from, to) {
     if (!from.length) return;
@@ -303,7 +327,7 @@
         <div class="row">${seg('tool', tool, [['pen', L('画', 'Draw')], ['erase', L('擦', 'Erase')]])}<button class="ghost" data-act="clear" ${rec.cells.length ? '' : 'disabled'}>${L('清空', 'Clear')}</button></div>
         <div><h3>${L('对称', 'Symmetry')}</h3>${seg('sym', sym, [['none', L('不对称', 'None')], ['flip', L('左右', 'Mirror')], ['turn', L('四个方向', 'Four-way')]])}</div>
         <div id="draw-info" style="display:contents">${drawInfo(t)}</div>
-        <div><h3>${L('从模板开始', 'Start from a template')}</h3><div class="tmpl">${TEMPLATES.map(([n, c], i) => `<button data-act="tmpl" data-v="${i}">${cellsSvg(c)}${n()}</button>`).join('')}</div></div>${foot(t.ok)}`;
+        <div><h3>${L('从现成的形状开始', 'Start from a shape')}</h3><div class="tmpl">${TEMPLATES.map(([n, c], i) => `<button data-act="tmpl" data-v="${i}">${cellsSvg(c)}${n()}</button>`).join('')}</div></div>${foot(t.ok)}`;
     }
     const errs = errorsNow();
     if (step === 2) {
@@ -333,9 +357,9 @@
         <div class="row"><button class="ghost" data-act="sample" ${errs.length ? 'disabled' : ''}>${L('随机摆一次看看', 'Try a random setup')}</button>${sample ? `<button class="ghost" data-act="unsample">${L('收起', 'Hide')}</button>` : ''}</div>
         ${statusBox(errs, L('特殊格合规。', 'Special cells are valid.'))}${fairTable(m)}${foot(!errs.length)}`;
     const f = (rec.file && rec.file.fair) || {};
-    return `<h2>${L('命名和导出', 'Name and export')}</h2>
+    return `<h2>${L('命名和导出', 'Name and export')}</h2>${rec.tpl ? `<p class="muted">${L('这是模板，游戏里已经有了，不用导出。改名字也会存成一张新地图。', 'This is a template; it\'s already in the game, so there\'s nothing to export. Renaming it also makes a new map.')}</p>` : ''}
       <label>${L('地图名称', 'Map name')}<br><input id="name2" class="ed-name" style="border-color:var(--line);margin-top:4px;width:100%" maxlength="20" value="${esc(rec.name)}"></label>
-      ${errs.length ? statusBox(errs, '') : `<div class="row"><button class="primary" data-act="export" data-uid="${rec.uid}">${L('导出地图文件', 'Export map file')}</button><button class="ghost" data-act="sim" data-uid="${rec.uid}">${L('模拟对弈', 'Simulate')}</button></div>
+      ${errs.length ? statusBox(errs, '') : `<div class="row">${rec.tpl ? '' : `<button class="primary" data-act="export" data-uid="${rec.uid}">${L('导出地图文件', 'Export map file')}</button>`}<button class="ghost" data-act="sim" data-uid="${rec.uid}">${L('模拟对弈', 'Simulate')}</button></div>
       <div><h3>${L('平衡性', 'Balance')}</h3>${[4, 3, 2].filter((n) => f[n]).map((n) => { const v = verdictOf(rec.file, n); return `<div class="status ${v === 'fair' ? 'ok' : ''}" style="margin-bottom:8px"><b>${L(`${n} 人局`, `${n} players`)} · ${v === 'fair' ? L('公平', 'Fair') : v === 'unfair' ? L('不平衡', 'Unbalanced') : L('局数不够', 'Too few games')}</b><br>${ORDER.slice(0, n).map((c) => `${NAME(c)} ${(f[n].rates[c] * 100).toFixed(1)}%`).join(' · ')}<br>${L(`模拟 ${f[n].games} 局`, `${f[n].games} games`)}</div>`; }).join('') || `<p class="muted">${L(`还没有模拟过。各颜色用同样的难度模拟 ${M.FAIR.games} 局以上，才能判断地图公不公平。`, `Not simulated yet. Run ${M.FAIR.games} or more games with all colors at the same level to judge the balance.`)}</p>`}</div>`}
       ${fairTable(m)}${foot()}`;
   }
@@ -346,7 +370,7 @@
     document.title = rec.name + ' · ' + L('FAF 地图编辑器', 'FAF Map Editor');
     rec.step = step;
     const far = reach(), names = [L('路线', 'Track'), L('布局', 'Layout'), L('特殊格', 'Specials'), L('完成', 'Finish')];
-    head(`<button class="ghost" data-act="home">${L('← 我的地图', '← My maps')}</button><b>${esc(rec.name)}</b><span class="sp"></span><nav class="steps">${names.map((n, i) => `<button data-act="step" data-v="${i + 1}" class="${step === i + 1 ? 'on' : ''}" ${step === i + 1 ? 'aria-current="step"' : ''} ${i + 1 > far && i + 1 !== step ? 'disabled' : ''}>${i + 1} ${n}</button>`).join('')}</nav><span class="sp"></span><button class="ghost" data-act="undo" ${undo.length ? '' : 'disabled'}>${L('撤销', 'Undo')}</button><button class="ghost" data-act="redo" ${redo.length ? '' : 'disabled'}>${L('重做', 'Redo')}</button>${langBtn()}`);
+    head(`<button class="ghost" data-act="home">${L('← 我的地图', '← My maps')}</button><b>${esc(rec.name)}</b>${rec.tpl ? `<small>${L('模板 · 改动会自动存成新地图', 'Template · changes are saved as a new map')}</small>` : ''}<span class="sp"></span><nav class="steps">${names.map((n, i) => `<button data-act="step" data-v="${i + 1}" class="${step === i + 1 ? 'on' : ''}" ${step === i + 1 ? 'aria-current="step"' : ''} ${i + 1 > far && i + 1 !== step ? 'disabled' : ''}>${i + 1} ${n}</button>`).join('')}</nav><span class="sp"></span><button class="ghost" data-act="undo" ${undo.length ? '' : 'disabled'}>${L('撤销', 'Undo')}</button><button class="ghost" data-act="redo" ${redo.length ? '' : 'disabled'}>${L('重做', 'Redo')}</button>${langBtn()}`);
     const old = document.querySelector('.side-ed'), top = old && old.dataset.step === String(step) ? old.scrollTop : 0;
     const pic = step === 1 ? `<svg id="pad" class="draw" viewBox="0 0 950 950">${drawSvg(rec.cells, M.traceLoop(rec.cells))}</svg>`
       : B.svg({ ...rec.m, id: 'draft' }, { labels: true, field: sample && step > 2 ? sample : null, inner: overlay(rec.m), attrs: 'id="pad"' });
@@ -354,7 +378,7 @@
     document.querySelector('.side-ed').scrollTop = top;
     if (step === 1) bindDraw($('pad'));
     if (step === 2 && part === 'lane') bindLane($('pad'));
-    if ($('name2')) { $('name2').oninput = (ev) => { rec.name = M.cleanName(ev.target.value) || L('未命名', 'Untitled'); touch(); }; $('name2').onchange = render; }
+    if ($('name2')) { $('name2').oninput = (ev) => { if (ev.target.value === rec.name) return; fork(); rec.name = M.cleanName(ev.target.value) || L('未命名', 'Untitled'); touch(); }; $('name2').onchange = render; }
   }
   function goStep(n) {
     if (n === 2 && step === 1) { if (!M.traceLoop(rec.cells).ok) return; step = 2; enterLayout(); touch(); return; }
@@ -421,7 +445,7 @@
     toast(L('这张地图摆不出那么长（短）的四条虚线。', 'Four lines of that length don\'t fit this map.'), 4000);
   }
 
-  const byUid = (u) => recs.find((r) => r.uid === u);
+  const byUid = (u) => TPL.concat(recs).find((r) => r.uid === u);
   const ACT = {
     lang: () => { I18N.set(I18N.lang === 'en' ? 'zh' : 'en'); document.documentElement.lang = I18N.lang === 'en' ? 'en' : 'zh-CN'; render(); },
     new: () => openRec(create([], L('新地图', 'New map'))),
@@ -430,7 +454,7 @@
     home: async () => { await flush(); rec = null; render(); },
     export: (d) => exportMap(byUid(d.uid)),
     sim: (d) => simulate(byUid(d.uid)),
-    copy: async (d) => { const r = byUid(d.uid), c = copy(r); const n = create(c.cells, r.name, c.m); n.step = r.step; if (r.file) n.file = { ...c.file, name: n.name }; await call('PUT', '/api/maps/' + n.uid, n); render(); },
+    copy: async (d) => { const r = byUid(d.uid), c = copy(r); const n = create(c.cells, title(r), c.m); n.step = r.step; if (r.file) n.file = { ...c.file, name: n.name }; await call('PUT', '/api/maps/' + n.uid, n); render(); },
     del: async (d) => { const r = byUid(d.uid); if (!await ask(L(`删除“${r.name}”？`, `Delete "${r.name}"?`), L('删掉就找不回来了。已经导出的地图文件、已经导入游戏的地图不受影响。', 'This can\'t be undone. Exported files and maps already imported into the game are not affected.'), L('删除', 'Delete'))) return; await call('DELETE', '/api/maps/' + r.uid); recs = recs.filter((x) => x !== r); render(); },
     undo: () => travel(undo, redo), redo: () => travel(redo, undo),
     step: (d) => goStep(+d.v),
